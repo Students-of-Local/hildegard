@@ -2225,4 +2225,288 @@ input:focus-visible { outline: 2px solid var(--ink); }
     expect(fix3AllOut.findings.find((f: { rule: string }) => f.rule === 'no-inline-styles')?.line).toBe(8);
     expect(fix3AllOut.findings.find((f: { rule: string }) => f.rule === 'no-raw-colors')?.line).toBe(10);
   }, 60_000);
+
+  it('covers neon-d round-1 HTML/CSS --web-lint audit fixes (per-doc isolation, landmarks, custom-prop colors, Tailwind, code/RCDATA, url parens, var() scale, and 4 LOWs)', () => {
+    // HIGH #1: Multi-page HTML directory isolation (index.html inline state must NOT bleed into about.html)
+    const isoDir = join(dir, 'wl-nd-r1-isolation');
+    mkdirSync(isoDir, { recursive: true });
+    writeFileSync(
+      join(isoDir, 'index.html'),
+      `<!doctype html><html lang="en"><head>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root { --bg: #fff; --ink: #111; --surface: #fafafa; --accent: #a63d28; }
+body { background: var(--bg); color: var(--ink); font-size: 16px; }
+h1 { font-size: 40px; }
+.hero { color: var(--ink); }
+.btn { transition: transform 180ms ease-out; }
+button:focus-visible { outline: 2px solid var(--accent); }
+@media (min-width: 768px) { body { padding: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none; } }
+</style></head><body>
+<header><h1>Home</h1></header>
+<main class="hero"><button class="btn" type="button">Go</button></main>
+</body></html>`,
+    );
+    writeFileSync(
+      join(isoDir, 'about.html'),
+      `<!doctype html><html lang="en"><head><style>
+:root { --bg: #fff; }
+.card { background: var(--bg); transition: transform 180ms ease-out; }
+</style></head><body>
+<div class="hero card"><button type="button">About</button></div>
+</body></html>`,
+    );
+    const rIso = runPy(['--web-lint', isoDir, '--fidelity', '--json']);
+    expect(rIso.status).toBe(1);
+    const isoOut = JSON.parse(rIso.stdout);
+    const aboutFindings = isoOut.findings.filter((f: { file: string }) => f.file === 'about.html');
+    const aboutRules = new Set(aboutFindings.map((f: { rule: string }) => f.rule));
+    expect(aboutRules).toContain('no-unknown-classes');
+    expect(aboutRules).toContain('focus-visible');
+    expect(aboutRules).toContain('reduced-motion');
+    for (const gate of [
+      'fidelity_tokens',
+      'fidelity_type_scale',
+      'fidelity_responsive',
+      'fidelity_landmarks',
+    ]) {
+      const chk = isoOut.checks.find((c: { id: string }) => c.id === gate);
+      expect(chk?.ok, gate).toBe(false);
+      expect(JSON.stringify(chk?.value), gate).toContain('about.html');
+    }
+
+    // HIGH #1b: Shared external .css provides site-level state; external motion without external reduced-motion fails on site.css even if index.html has inline reduced-motion
+    const extDir = join(dir, 'wl-nd-r1-ext-css');
+    mkdirSync(extDir, { recursive: true });
+    writeFileSync(
+      join(extDir, 'site.css'),
+      `:root { --bg: #fff; --ink: #111; --surface: #fafafa; --accent: #a63d28; }
+body { background: var(--bg); color: var(--ink); font-size: 16px; }
+h1 { font-size: 40px; }
+.shared-card { background: var(--surface); transition: transform 180ms ease-out; }
+button:focus-visible { outline: 2px solid var(--accent); }
+@media (min-width: 768px) { body { padding: 24px; } }`,
+    );
+    writeFileSync(
+      join(extDir, 'index.html'),
+      `<!doctype html><html lang="en"><head><style>
+@media (prefers-reduced-motion: reduce) { * { transition: none; } }
+</style></head><body><header><h1>Home</h1></header><main class="shared-card"><button type="button">A</button></main></body></html>`,
+    );
+    writeFileSync(
+      join(extDir, 'about.html'),
+      `<!doctype html><html lang="en"><body><header><h1>About</h1></header><main class="shared-card"><button type="button">B</button></main></body></html>`,
+    );
+    const rExt = runPy(['--web-lint', extDir, '--fidelity', '--json']);
+    expect(rExt.status).toBe(1);
+    const extOut = JSON.parse(rExt.stdout);
+    const rmFindings = extOut.findings.filter((f: { rule: string }) => f.rule === 'reduced-motion');
+    expect(rmFindings.length).toBe(1);
+    expect(rmFindings[0].file).toBe('site.css');
+    expect(extOut.findings.filter((f: { rule: string }) => f.rule === 'no-unknown-classes')).toEqual([]);
+    expect(extOut.findings.filter((f: { rule: string }) => f.rule === 'focus-visible')).toEqual([]);
+    for (const gate of [
+      'fidelity_tokens',
+      'fidelity_type_scale',
+      'fidelity_responsive',
+      'fidelity_landmarks',
+    ]) {
+      expect(extOut.checks.find((c: { id: string }) => c.id === gate)?.ok, gate).toBe(true);
+    }
+
+    // MEDIUM #2: Landmarks come from parsed opening tags only (never placeholder attrs, escaped code, or <main-shell> custom elements)
+    const spoofLmHtml = join(dir, 'wl-nd-r1-m2-landmarks.html');
+    writeFileSync(
+      spoofLmHtml,
+      `<!doctype html><html lang="en"><head><style>
+:root { --bg: #fff; --ink: #111; --surface: #fafafa; --accent: #a63d28; }
+body { background: var(--bg); color: var(--ink); font-size: 16px; }
+h1 { font-size: 40px; }
+input:focus-visible { outline: 2px solid var(--accent); }
+@media (min-width: 768px) { body { padding: 16px; } }
+</style></head><body>
+<input placeholder="<main><h1><header>">
+<main-shell><h1-title>Custom</h1-title></main-shell>
+<code>&lt;main&gt;&lt;h1&gt;&lt;header&gt;</code>
+</body></html>`,
+    );
+    const rSpoofLm = runPy(['--web-lint', spoofLmHtml, '--fidelity', '--json']);
+    expect(rSpoofLm.status).toBe(1);
+    expect(
+      JSON.parse(rSpoofLm.stdout).checks.find((c: { id: string }) => c.id === 'fidelity_landmarks')?.ok,
+    ).toBe(false);
+
+    // MEDIUM #3: Raw color literals inside custom-prop-only inline style emit no-raw-colors; token/numeric custom props pass
+    const cpropBadHtml = join(dir, 'wl-nd-r1-m3-cprop-bad.html');
+    writeFileSync(
+      cpropBadHtml,
+      `<!doctype html><html lang="en"><head><style>
+:root { --bg: #fff; --ink: #111; --brand: #a63d28; }
+body { background: var(--bg); color: var(--ink); }
+</style></head><body>
+<div style="--accent: #ff0000; --tint: rgb(10, 20, 30)">Bad</div>
+<div style="--stagger-index: 2; --accent: var(--brand); --mask: url(#fade)">Good</div>
+</body></html>`,
+    );
+    const rCprop = runPy(['--web-lint', cpropBadHtml, '--json']);
+    expect(rCprop.status).toBe(1);
+    const cpropOut = JSON.parse(rCprop.stdout);
+    expect(cpropOut.findings.filter((f: { rule: string }) => f.rule === 'no-inline-styles')).toEqual([]);
+    const cpropRaw = cpropOut.findings.filter((f: { rule: string }) => f.rule === 'no-raw-colors');
+    expect(cpropRaw.length).toBe(2);
+    expect(cpropRaw.every((f: { line: number }) => f.line === 5)).toBe(true);
+
+    // MEDIUM #4: Tailwind spoof in placeholder attr or CSS comment does NOT enable Tailwind; real <link href=...tailwindcss> does
+    const twSpoofHtml = join(dir, 'wl-nd-r1-m4-tw-spoof.html');
+    writeFileSync(
+      twSpoofHtml,
+      `<!doctype html><html lang="en"><head><style>
+/* @tailwind base; */
+:root { --bg: #fff; --ink: #111; }
+body { background: var(--bg); color: var(--ink); }
+input:focus-visible { outline: 2px solid var(--ink); }
+</style></head><body>
+<input placeholder="<script src='https://cdn.tailwindcss.com'>">
+<div class="ps-4">Not Tailwind</div>
+</body></html>`,
+    );
+    const rTwSpoof = runPy(['--web-lint', twSpoofHtml, '--json']);
+    expect(rTwSpoof.status).toBe(1);
+    expect(JSON.parse(rTwSpoof.stdout).findings.map((f: { rule: string }) => f.rule)).toContain(
+      'no-unknown-classes',
+    );
+
+    const twLinkHtml = join(dir, 'wl-nd-r1-m4-tw-link.html');
+    writeFileSync(
+      twLinkHtml,
+      `<!doctype html><html lang="en"><head>
+<link rel="stylesheet" href="https://cdn.example.com/tailwindcss.min.css">
+<style>:root { --bg: #fff; --ink: #111; } body { background: var(--bg); color: var(--ink); }</style>
+</head><body><main class="ps-4">Real Tailwind link</main></body></html>`,
+    );
+    expect(runPy(['--web-lint', twLinkHtml, '--json']).status).toBe(0);
+
+    // MEDIUM #5: Real child elements inside <code>/<pre> are audited while plain/escaped code remains clean
+    const codeSpanHtml = join(dir, 'wl-nd-r1-m5-code-span.html');
+    writeFileSync(
+      codeSpanHtml,
+      `<!doctype html><html lang="en"><head><style>
+:root { --bg: #fff; --ink: #111; }
+body { background: var(--bg); color: var(--ink); }
+</style></head><body>
+<pre><code><span style="color:#f00">kw</span></code></pre>
+</body></html>`,
+    );
+    const rCodeSpan = runPy(['--web-lint', codeSpanHtml, '--json']);
+    expect(rCodeSpan.status).toBe(1);
+    expect(JSON.parse(rCodeSpan.stdout).findings.map((f: { rule: string }) => f.rule)).toContain(
+      'no-inline-styles',
+    );
+
+    // MEDIUM #6: <textarea> and <title> RCDATA bodies never start <script>/<style> masks or false tags
+    const rcdataHtml = join(dir, 'wl-nd-r1-m6-rcdata.html');
+    writeFileSync(
+      rcdataHtml,
+      `<!doctype html><html lang="en"><head>
+<title>Use <style> carefully</title>
+<style>
+:root { --bg: #fff; --ink: #111; }
+body { background: var(--bg); color: var(--ink); }
+textarea:focus-visible { outline: 2px solid var(--ink); }
+</style></head><body>
+<textarea>Example <script> tag</textarea>
+<div style="color: red" class="after-rcdata">Visible violation</div>
+</body></html>`,
+    );
+    const rRcdata = runPy(['--web-lint', rcdataHtml, '--json']);
+    expect(rRcdata.status).toBe(1);
+    const rcdataRules = new Set(JSON.parse(rRcdata.stdout).findings.map((f: { rule: string }) => f.rule));
+    expect(rcdataRules).toContain('no-inline-styles');
+    expect(rcdataRules).toContain('no-unknown-classes');
+
+    // MEDIUM #7: Unquoted url(data:image/png;base64,...) does not split declaration on inner ';'
+    const dataUrlCss = join(dir, 'wl-nd-r1-m7-data-url.css');
+    writeFileSync(
+      dataUrlCss,
+      `:root { --bg: #fff; --ink: #111; }
+.icon { background-image: url(data:image/png;base64,iVBORw0KGgo=); color: var(--ink); }`,
+    );
+    const rDataUrl = runPy(['--web-lint', dataUrlCss, '--json']);
+    expect(rDataUrl.status, rDataUrl.stdout).toBe(0);
+
+    // MEDIUM #8 + LOW c + LOW d: var(--textDisplay) (case-sensitive + chained/fallback/cycle) & min(1.5rem + 4vw, 3rem)
+    const varScaleHtml = join(dir, 'wl-nd-r1-m8-var-scale.html');
+    writeFileSync(
+      varScaleHtml,
+      `<!doctype html><html lang="en"><head><style>
+:root {
+  --bg: #fff;
+  --ink: #111;
+  --brandAccent: #a63d28;
+  --baseDisplay: min(1.5rem + 4vw, 3rem);
+  --textDisplay: var(--baseDisplay);
+  --cycA: var(--cycB);
+  --cycB: var(--cycA);
+}
+body { background: var(--bg); color: var(--ink); font-size: var(--cycA, 1rem); }
+h1 { font-size: var(--textDisplay); color: var(--brandAccent); }
+@media (min-width: 768px) { body { padding: 24px; } }
+</style></head><body><header><h1>Display</h1></header><main><p>Body</p></main></body></html>`,
+    );
+    const rVarScale = runPy(['--web-lint', varScaleHtml, '--fidelity', '--json']);
+    expect(rVarScale.status, rVarScale.stdout).toBe(0);
+    const varTypeChk = JSON.parse(rVarScale.stdout).checks.find(
+      (c: { id: string }) => c.id === 'fidelity_type_scale',
+    );
+    expect(varTypeChk.ok).toBe(true);
+    expect(varTypeChk.value).toBe(3);
+
+    // LOW c: wrong-case var(--textdisplay) must NOT match --textDisplay; raw-color hint preserves --brandAccent case
+    const wrongCaseHtml = join(dir, 'wl-nd-r1-lowc-case.html');
+    writeFileSync(
+      wrongCaseHtml,
+      `<!doctype html><html lang="en"><head><style>
+:root { --bg: #fff; --ink: #111; --brandAccent: #a63d28; --textDisplay: 3rem; }
+body { background: var(--bg); color: #222222; font-size: 16px; }
+h1 { font-size: var(--textdisplay); }
+@media (min-width: 768px) { body { padding: 16px; } }
+</style></head><body><header><h1>Wrong case</h1></header><main><p>Body</p></main></body></html>`,
+    );
+    const rWrongCase = runPy(['--web-lint', wrongCaseHtml, '--fidelity', '--json']);
+    expect(rWrongCase.status).toBe(1);
+    const wrongCaseOut = JSON.parse(rWrongCase.stdout);
+    expect(wrongCaseOut.checks.find((c: { id: string }) => c.id === 'fidelity_type_scale')?.ok).toBe(false);
+    const caseColorFinding = wrongCaseOut.findings.find((f: { rule: string }) => f.rule === 'no-raw-colors');
+    expect(caseColorFinding?.fix).toContain('var(--brandAccent)');
+
+    // LOW a: @media not (prefers-reduced-motion: reduce) must NOT count as reduced-motion coverage
+    const negRmCss = join(dir, 'wl-nd-r1-lowa-neg-rm.css');
+    writeFileSync(
+      negRmCss,
+      `:root { --bg: #fff; --ink: #111; }
+.btn { transition: transform 180ms ease-out; }
+@media not (prefers-reduced-motion: reduce) { .btn { opacity: 0.9; } }`,
+    );
+    const rNegRm = runPy(['--web-lint', negRmCss, '--json']);
+    expect(rNegRm.status).toBe(1);
+    expect(JSON.parse(rNegRm.stdout).findings.map((f: { rule: string }) => f.rule)).toContain(
+      'reduced-motion',
+    );
+
+    // LOW b: TW_ARB_COLOR_RE catches Tailwind data-type hints like bg-[color:#f00] as no-raw-colors
+    const twTypeHintHtml = join(dir, 'wl-nd-r1-lowb-tw-hint.html');
+    writeFileSync(
+      twTypeHintHtml,
+      `<!doctype html><html lang="en"><head><script src="https://cdn.tailwindcss.com"></script></head><body>
+<div class="bg-[color:#f00] text-[color:var(--ink)]">Hi</div>
+</body></html>`,
+    );
+    const rTwHint = runPy(['--web-lint', twTypeHintHtml, '--json']);
+    expect(rTwHint.status).toBe(1);
+    const twHintFindings = JSON.parse(rTwHint.stdout).findings;
+    expect(twHintFindings.length).toBe(1);
+    expect(twHintFindings[0].rule).toBe('no-raw-colors');
+    expect(twHintFindings[0].what).toContain('bg-[color:#f00]');
+  }, 60_000);
 });

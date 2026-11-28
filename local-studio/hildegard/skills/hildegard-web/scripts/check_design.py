@@ -2283,21 +2283,18 @@ def check_logo_svg(path, allow_draft_text=False, surface=None):
 
 WEB_LINT_EXTS = {".html", ".htm", ".css"}
 CUSTOM_PROP_KEY_RE = re.compile(r"^--[A-Za-z0-9_-]+$")
-REDUCED_MOTION_MEDIA_RE = re.compile(r"^@media\b[^;]*prefers-reduced-motion\s*:\s*reduce\b", re.I)
-NO_PREF_MOTION_MEDIA_RE = re.compile(r"^@media\b[^;]*prefers-reduced-motion\s*:\s*no-preference\b", re.I)
 RESPONSIVE_MEDIA_RE = re.compile(
     r"@media\b[^{]*(?:width|height|orientation|aspect-ratio|pointer|hover)\b|@container\b",
     re.I,
 )
 TAILWIND_CSS_RE = re.compile(r"@tailwind\b|@theme\b|@import\s+(?:url\(\s*)?['\"][^'\"]*tailwindcss", re.I)
-TAILWIND_TAG_RE = re.compile(r"<(?:script|link|style)\b[^>]*tailwindcss", re.I)
 TW_RAW_PALETTE_RE = re.compile(
     r"^(?:bg|text|border|ring|fill|stroke|from|to|via|outline|decoration|accent|caret)-"
     r"(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)"
     r"-(?:50|[1-9]00|950)(?:/(?:[A-Za-z0-9._-]+|\[[^\]]+\]))?$"
 )
 TW_ARB_COLOR_RE = re.compile(
-    r"^(?:bg|text|border|ring|fill|stroke|from|to|via|outline|decoration|accent|caret)-\[(?:#|rgba?\(|hsla?\(|hwb\(|oklch\(|oklab\(|lch\(|lab\()[^\]]+\](?:/(?:[A-Za-z0-9._-]+|\[[^\]]+\]))?$",
+    r"^(?:bg|text|border|ring|fill|stroke|from|to|via|outline|decoration|accent|caret)-\[(?:[a-z-]+:)?(?:#|rgba?\(|hsla?\(|hwb\(|oklch\(|oklab\(|lch\(|lab\()[^\]]+\](?:/(?:[A-Za-z0-9._-]+|\[[^\]]+\]))?$",
     re.I,
 )
 TW_ARB_VAL_RE = re.compile(
@@ -2306,8 +2303,41 @@ TW_ARB_VAL_RE = re.compile(
 HTML_TAG_NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9:-]*")
 HTML_ATTR_NAME_RE = re.compile(r"[A-Za-z_:][A-Za-z0-9_.:-]*")
 HTML_INTERACTIVE_TAGS = frozenset({"button", "input", "select", "textarea"})
+HTML_REGION_TAGS = frozenset({"header", "nav", "section", "article", "footer"})
 CSS_SCALE_ZERO_RE = re.compile(r"\bscale(?:3d)?\s*\(\s*0(?:\.0+)?(?:\s*,\s*0(?:\.0+)?)?(?:\s*,\s*[0-9.]+)?\s*\)", re.I)
 CSS_EASE_IN_ONLY_RE = re.compile(r"(?<![A-Za-z0-9_-])ease-in(?![A-Za-z0-9_-])", re.I)
+
+
+def _is_reduced_motion_reduce_media(sel, value="reduce"):
+    """True iff @media has a non-negated branch matching prefers-reduced-motion: <value>."""
+    s = sel.strip()
+    if not re.match(r"^@media\b", s, re.I):
+        return False
+    body = s[6:].strip()
+    target_re = re.compile(rf"\bprefers-reduced-motion\s*:\s*{re.escape(value)}\b", re.I)
+    for branch in _split_top_level(body, ","):
+        b = branch.strip()
+        m = target_re.search(b)
+        if not m:
+            continue
+        if re.match(r"^not\b", b, re.I):
+            continue
+        negated = False
+        depth = 0
+        for j in range(m.start() - 1, -1, -1):
+            ch = b[j]
+            if ch == ")":
+                depth += 1
+            elif ch == "(":
+                if depth == 0:
+                    if re.search(r"\bnot\s*$", b[:j], re.I):
+                        negated = True
+                        break
+                else:
+                    depth -= 1
+        if not negated:
+            return True
+    return False
 
 
 def _mask_newlines_only(match):
@@ -2342,7 +2372,7 @@ def _normalize_tw_token(tok):
 
 
 def _scan_html_web_lint(text):
-    """Single left-to-right HTML scanner consuming comments and <script>/<style>/<pre>/<code> while skipping quoted attribute values."""
+    """Single left-to-right HTML scanner consuming comments and <script>/<style>/<textarea>/<title> while skipping quoted attribute values."""
     n = len(text)
     tag_header_chars = list(text)
     markup_chars = list(text)
@@ -2374,7 +2404,6 @@ def _scan_html_web_lint(text):
             pos = lt + 1
             continue
         closed = False
-        self_closing = False
         while cur < n:
             while cur < n and text[cur] in " \t\r\n":
                 cur += 1
@@ -2386,7 +2415,6 @@ def _scan_html_web_lint(text):
                 break
             if text[cur] == "/" and cur + 1 < n and text[cur + 1] == ">":
                 closed = True
-                self_closing = True
                 cur += 2
                 break
             if text[cur] == "<":
@@ -2418,10 +2446,7 @@ def _scan_html_web_lint(text):
             pos = lt + 1
             continue
         after_gt = cur
-        if tag_name in ("script", "style", "pre", "code"):
-            if tag_name in ("pre", "code") and self_closing:
-                pos = after_gt
-                continue
+        if tag_name in ("script", "style", "textarea", "title"):
             body_start = after_gt
             close_m = re.search(rf"</{tag_name}\s*>", text[body_start:], re.I)
             body_end = body_start + close_m.start() if close_m else n
@@ -2429,12 +2454,13 @@ def _scan_html_web_lint(text):
             if tag_name == "script":
                 _mask_range(tag_header_chars, body_start, body_end)
                 _mask_range(markup_chars, lt, full_end)
-                _mask_range(html_tag_chars, lt, full_end)
+                _mask_range(html_tag_chars, body_start, body_end)
             elif tag_name == "style":
                 css_blocks.append((body_start, text[body_start:body_end]))
                 _mask_range(markup_chars, lt, full_end)
                 _mask_range(html_tag_chars, lt, full_end)
             else:
+                _mask_range(tag_header_chars, body_start, body_end)
                 _mask_range(html_tag_chars, body_start, body_end)
             pos = full_end
         else:
@@ -2549,9 +2575,9 @@ def _line_of(text, offset):
 
 
 def _extract_balanced_call(s, fn_name):
-    """If s is 'fn_name(...)' with balanced parens spanning the full string, return inner text, else None."""
-    prefix = fn_name + "("
-    if not s.startswith(prefix) or not s.endswith(")"):
+    """If s is 'fn_name(...)' (case-insensitive fn_name) with balanced parens spanning the full string, return inner text, else None."""
+    prefix = fn_name.lower() + "("
+    if not s.lower().startswith(prefix) or not s.endswith(")"):
         return None
     depth = 0
     for idx in range(len(fn_name), len(s)):
@@ -2567,33 +2593,52 @@ def _extract_balanced_call(s, fn_name):
     return None
 
 
-def _parse_css_px(val):
-    """Parse font-size px/rem/clamp/min/max into finite positive px (assuming 16px root) or None."""
+def _parse_css_px(val, token_values=None, _seen=None):
+    """Parse font-size px/rem/clamp/min/max/var() into finite positive px (assuming 16px root) or None."""
     if not isinstance(val, str):
         return None
-    s = re.sub(r"\s*!important\s*$", "", val, flags=re.I).strip().lower()
+    s = re.sub(r"\s*!important\s*$", "", val, flags=re.I).strip()
+    if not s:
+        return None
+    inner_var = _extract_balanced_call(s, "var")
+    if inner_var is not None:
+        args = _split_top_level(inner_var, ",")
+        if not args:
+            return None
+        prop_name = args[0].strip()
+        fallback = ",".join(args[1:]).strip() if len(args) > 1 else None
+        seen = _seen if _seen is not None else frozenset()
+        if CUSTOM_PROP_KEY_RE.fullmatch(prop_name) and token_values and prop_name in token_values and prop_name not in seen:
+            resolved = _parse_css_px(token_values[prop_name], token_values=token_values, _seen=seen | {prop_name})
+            if resolved is not None:
+                return resolved
+        if fallback:
+            next_seen = seen | ({prop_name} if prop_name else frozenset())
+            return _parse_css_px(fallback, token_values=token_values, _seen=next_seen)
+        return None
     inner_clamp = _extract_balanced_call(s, "clamp")
     if inner_clamp is not None:
         args = _split_top_level(inner_clamp, ",")
         if len(args) == 3:
-            return _parse_css_px(args[2])
+            return _parse_css_px(args[2], token_values=token_values, _seen=_seen)
         return None
     inner_max = _extract_balanced_call(s, "max")
     if inner_max is not None:
-        vals = [v for v in (_parse_css_px(a) for a in _split_top_level(inner_max, ",")) if v is not None]
+        vals = [v for v in (_parse_css_px(a, token_values=token_values, _seen=_seen) for a in _split_top_level(inner_max, ",")) if v is not None]
         return max(vals) if vals else None
     inner_min = _extract_balanced_call(s, "min")
     if inner_min is not None:
-        vals = [v for v in (_parse_css_px(a) for a in _split_top_level(inner_min, ",")) if v is not None]
+        vals = [v for v in (_parse_css_px(a, token_values=token_values, _seen=_seen) for a in _split_top_level(inner_min, ",")) if v is not None]
         return min(vals) if vals else None
-    m_px = re.match(r"([0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?)px\b", s)
+    s_low = s.lower()
+    m_px = re.fullmatch(r"((?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?)px", s_low)
     if m_px:
         try:
             px_v = float(m_px.group(1))
         except ValueError:
             return None
         return px_v if (math.isfinite(px_v) and px_v > 0) else None
-    m_rem = re.match(r"([0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?)rem\b", s)
+    m_rem = re.fullmatch(r"((?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?)rem", s_low)
     if m_rem:
         try:
             px_v = float(m_rem.group(1)) * 16.0
@@ -2651,6 +2696,7 @@ def _iter_declarations_with_offsets(css):
     buf = []
     buf_start = None
     in_sq = in_dq = False
+    paren_depth = 0
     i, n = 0, len(css)
     while i < n:
         ch = css[i]
@@ -2671,20 +2717,34 @@ def _iter_declarations_with_offsets(css):
             if buf_start is None:
                 buf_start = i
             buf.append(ch)
-        elif not in_sq and not in_dq and ch == "{":
+        elif not in_sq and not in_dq and ch == "(":
+            paren_depth += 1
+            if buf_start is None:
+                buf_start = i
+            buf.append(ch)
+        elif not in_sq and not in_dq and ch == ")":
+            if paren_depth > 0:
+                paren_depth -= 1
+            if buf_start is None:
+                buf_start = i
+            buf.append(ch)
+        elif not in_sq and not in_dq and paren_depth == 0 and ch == "{":
             sel = "".join(buf).strip()
             sel_stack.append(sel)
             buf = []
             buf_start = None
-        elif not in_sq and not in_dq and ch in (";", "}"):
+        elif not in_sq and not in_dq and ((ch == ";" and paren_depth == 0) or ch == "}"):
             seg = "".join(buf).strip()
             decl_off = buf_start if buf_start is not None else i
             buf = []
             buf_start = None
+            if ch == "}":
+                paren_depth = 0
             if sel_stack and ":" in seg and not seg.startswith("@"):
-                prop, val = seg.split(":", 1)
-                prop = prop.strip().lower()
-                if prop and re.fullmatch(r"(?:--[a-z0-9_-]+|[a-z-]+)", prop):
+                raw_prop, val = seg.split(":", 1)
+                raw_prop = raw_prop.strip()
+                prop = raw_prop if raw_prop.startswith("--") else raw_prop.lower()
+                if prop and re.fullmatch(r"(?:--[A-Za-z0-9_-]+|[a-z-]+)", prop):
                     yield tuple(sel_stack), prop, val.strip(), decl_off
             if ch == "}" and sel_stack:
                 sel_stack.pop()
@@ -2759,6 +2819,28 @@ def _is_custom_prop_only_style(style_str):
     return True
 
 
+def _resolve_type_scale(font_decls, token_values):
+    h1_px = None
+    body_px = None
+    html_px = None
+    fallback_p_px = None
+    for kind, v in font_decls:
+        px_v = _parse_css_px(v, token_values=token_values)
+        if px_v is None:
+            continue
+        if kind == "h1":
+            h1_px = max(h1_px or 0.0, px_v)
+        elif kind == "body":
+            body_px = px_v if body_px is None else min(body_px, px_v)
+        elif kind == "html":
+            html_px = px_v if html_px is None else min(html_px, px_v)
+        elif kind == "p":
+            fallback_p_px = px_v if fallback_p_px is None else min(fallback_p_px, px_v)
+    primary_body = body_px if body_px is not None else html_px
+    final_body = primary_body if primary_body is not None else fallback_p_px
+    return h1_px, final_body
+
+
 def check_web_lint(target, fidelity=False):
     if not os.path.exists(target):
         return {"ok": False, "findings": [], "checks": [_chk("web_lint_path_exists", False, target, "existing file or directory", "target path does not exist")]}
@@ -2781,13 +2863,27 @@ def check_web_lint(target, fidelity=False):
     if not files:
         return {"ok": False, "findings": [], "checks": [_chk("web_lint_files_scanned", False, 0, ">= 1 HTML/CSS file", f"no HTML/CSS files found under {target}")]}
 
-    # Pass 1: gather declared :root/@theme tokens, declared CSS classes, and Tailwind presence across all scanned files
-    declared_tokens = set()
-    declared_classes = set()
-    file_texts = []
-    all_css_chunks = []
-    all_markup_chunks = []
-    has_tailwind = False
+    # Pass 1: gather shared external .css state and isolated per-HTML-document inline state
+    ext_tokens = set()
+    ext_token_values = {}
+    ext_classes = set()
+    ext_has_css = False
+    ext_has_tailwind = False
+    css_file_entries = []
+    html_file_entries = []
+
+    def _collect_css_decls(css_clean, tokens_set, token_vals, classes_set):
+        is_tw = bool(TAILWIND_CSS_RE.search(css_clean))
+        for sel_stack, prop, val, _ in _iter_declarations_with_offsets(css_clean):
+            if prop.startswith("--") and (_is_root_theme_stack(sel_stack) or any(s.strip().lower().startswith("@theme") for s in sel_stack)):
+                tokens_set.add(prop)
+                token_vals[prop] = val
+            for frame in sel_stack:
+                if not frame.strip().startswith("@"):
+                    for cm in re.finditer(r"\.([A-Za-z_][A-Za-z0-9_-]*)", frame):
+                        classes_set.add(cm.group(1))
+        return is_tw
+
     for path, rel in files:
         try:
             text = open(path, encoding="utf-8").read()
@@ -2795,51 +2891,183 @@ def check_web_lint(target, fidelity=False):
             return {"ok": False, "findings": [], "checks": [_chk("web_lint_readable", False, str(exc), "UTF-8 text file", f"could not read {rel}")]}
         ext = os.path.splitext(path)[1].lower()
         if ext == ".css":
-            scan_text = text
-            markup_no_style = text
-            html_tag_text = text
-            css_parts = [(0, scan_text)]
+            ext_has_css = True
+            css_clean = CSS_COMMENT_RE.sub(_mask_newlines_only, text)
+            if _collect_css_decls(css_clean, ext_tokens, ext_token_values, ext_classes):
+                ext_has_tailwind = True
+            css_file_entries.append((rel, text, css_clean))
         else:
-            scan_text, markup_no_style, html_tag_text, css_parts = _scan_html_web_lint(text)
-            if TAILWIND_TAG_RE.search(scan_text):
-                has_tailwind = True
-        file_texts.append((rel, ext, scan_text, markup_no_style, html_tag_text, css_parts))
-        if ext != ".css":
-            all_markup_chunks.append(markup_no_style)
-        for _, css_raw in css_parts:
-            css_clean = CSS_COMMENT_RE.sub(_mask_newlines_only, css_raw)
-            if TAILWIND_CSS_RE.search(css_clean):
-                has_tailwind = True
-            all_css_chunks.append(css_clean)
-            for sel_stack, prop, _, _ in _iter_declarations_with_offsets(css_clean):
-                if prop.startswith("--") and (_is_root_theme_stack(sel_stack) or any(s.strip().lower().startswith("@theme") for s in sel_stack)):
-                    declared_tokens.add(prop)
-                for frame in sel_stack:
-                    if not frame.strip().startswith("@"):
-                        for cm in re.finditer(r"\.([A-Za-z_][A-Za-z0-9_-]*)", frame):
-                            declared_classes.add(cm.group(1))
+            scan_text, markup_no_style, html_tag_text, raw_css_blocks = _scan_html_web_lint(text)
+            opening_tags = list(_iter_html_opening_tags(html_tag_text))
+            doc_tokens = set()
+            doc_token_values = {}
+            doc_classes = set()
+            doc_has_tailwind = False
+            for tag_name, _, attrs in opening_tags:
+                if tag_name == "script":
+                    if any(a_name == "src" and a_val and "tailwindcss" in a_val.lower() for a_name, _, a_val in attrs):
+                        doc_has_tailwind = True
+                elif tag_name == "link":
+                    if any(a_name == "href" and a_val and "tailwindcss" in a_val.lower() for a_name, _, a_val in attrs):
+                        doc_has_tailwind = True
+            clean_css_blocks = []
+            for base_off, css_raw in raw_css_blocks:
+                css_clean = CSS_COMMENT_RE.sub(_mask_newlines_only, css_raw)
+                clean_css_blocks.append((base_off, css_clean))
+                if _collect_css_decls(css_clean, doc_tokens, doc_token_values, doc_classes):
+                    doc_has_tailwind = True
+            html_file_entries.append({
+                "rel": rel,
+                "scan_text": scan_text,
+                "markup_no_style": markup_no_style,
+                "opening_tags": opening_tags,
+                "css_blocks": clean_css_blocks,
+                "doc_tokens": doc_tokens,
+                "doc_token_values": doc_token_values,
+                "doc_classes": doc_classes,
+                "doc_has_tailwind": doc_has_tailwind,
+            })
 
-    has_css = bool(all_css_chunks)
-    token_hint = ", ".join(f"var({t})" for t in sorted(declared_tokens)[:8]) if declared_tokens else "declared :root tokens (e.g. var(--bg), var(--ink), var(--accent))"
+    def _fmt_token_hint(tokens_set):
+        return ", ".join(f"var({t})" for t in sorted(tokens_set)[:8]) if tokens_set else "declared :root tokens (e.g. var(--bg), var(--ink), var(--accent))"
+
     findings = []
 
     def add_finding(rule, rel, line, what, why, fix):
         findings.append({"rule": rule, "file": rel, "line": line, "what": what, "why": why, "fix": fix})
 
-    # Pass 2: run prescriptive HTML/CSS design-system and micro-craft checks
-    has_h1_px = None
-    body_px = None
-    html_px = None
-    fallback_p_px = None
-    has_media_or_fluid = False
-    has_focus_visible = False
-    has_reduced_motion = False
-    has_motion = False
-    has_interactive = False
-    first_interactive_loc = None
-    first_motion_loc = None
+    def audit_css_block(rel, scan_text, base_off, css_clean, token_hint, state):
+        if RESPONSIVE_MEDIA_RE.search(css_clean) or "clamp(" in css_clean or "minmax(" in css_clean:
+            state["has_media_or_fluid"] = True
+        if ":focus-visible" in css_clean:
+            state["has_focus_visible"] = True
+        for vw_m in VW_100_RE.finditer(css_clean):
+            add_finding(
+                "safe-overflow",
+                rel,
+                _line_of(scan_text, base_off + vw_m.start()),
+                "width: 100vw",
+                "100vw causes horizontal scrollbar overflow on desktop and mobile",
+                "replace 100vw with 100% and set overflow-x: clip on html, body",
+            )
+        for gm in PURPLE_BLUE_GRAD_RE.finditer(css_clean):
+            add_finding(
+                "no-slop-patterns",
+                rel,
+                _line_of(scan_text, base_off + gm.start()),
+                "purple-blue linear-gradient",
+                "generic AI SaaS gradient slop",
+                f"replace linear-gradient(...) with a solid surface token ({token_hint})",
+            )
+        for sel_stack, prop, v, decl_off in _iter_declarations_with_offsets(css_clean):
+            decl_line = _line_of(scan_text, base_off + decl_off)
+            in_reduced_motion = any(_is_reduced_motion_reduce_media(s) for s in sel_stack)
+            in_no_pref_motion = any(_is_reduced_motion_reduce_media(s, "no-preference") for s in sel_stack)
+            if in_reduced_motion:
+                state["has_reduced_motion"] = True
+            if not in_reduced_motion and not in_no_pref_motion and prop in ("transition", "animation", "transition-property", "animation-name"):
+                if _is_non_none_motion_val(v):
+                    state["has_motion"] = True
+                    if state["first_motion_loc"] is None:
+                        state["first_motion_loc"] = (rel, decl_line)
+            is_root = _is_root_theme_stack(sel_stack) or any(s.strip().lower().startswith("@theme") for s in sel_stack)
+            is_ff = _is_font_face_stack(sel_stack)
+            non_at_frames = [s.strip().lower() for s in sel_stack if not s.strip().startswith("@")]
+            sel_leaf = non_at_frames[-1] if non_at_frames else ""
+            if prop == "font-size":
+                parts = [p.strip() for p in _split_top_level(sel_leaf, ",") if p.strip()]
+                if any(_selector_targets_tag(p, {"h1"}) for p in parts):
+                    state["font_decls"].append(("h1", v))
+                if len(non_at_frames) == 1:
+                    for p in parts:
+                        hb = _bare_html_body_tag(p)
+                        if hb == "body":
+                            state["font_decls"].append(("body", v))
+                        elif hb == "html":
+                            state["font_decls"].append(("html", v))
+                        elif p.strip().lower() == "p":
+                            state["font_decls"].append(("p", v))
+            if prop.startswith("--") and is_root:
+                continue
+            if not is_ff and prop != "content":
+                scrubbed = QUOTED_STR_RE.sub(" ", URL_FUNC_RE.sub(" ", v))
+                raw_hits = HEX_COLOR_RE.findall(scrubbed) + RGB_COLOR_RE.findall(scrubbed)
+                if raw_hits:
+                    add_finding(
+                        "no-raw-colors",
+                        rel,
+                        decl_line,
+                        f"{prop}: {v[:40]}",
+                        "raw color literal outside :root/@theme breaks theme consistency",
+                        f"replace {raw_hits[0]} with a declared token ({token_hint})",
+                    )
+            if prop in ("transition", "transition-property"):
+                ta, lp = _is_bad_transition(prop, v)
+                if ta or lp:
+                    add_finding(
+                        "no-transition-all",
+                        rel,
+                        decl_line,
+                        f"{prop}: {v[:45]}",
+                        "transition: all or layout-property animation causes jank and unintended transitions",
+                        "animate transform or opacity explicitly (e.g. transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1))",
+                    )
+            if prop in ("transition", "transition-timing-function", "animation", "animation-timing-function") and CSS_EASE_IN_ONLY_RE.search(v):
+                add_finding(
+                    "micro-craft",
+                    rel,
+                    decl_line,
+                    f"{prop}: {v[:45]}",
+                    "ease-in starts sluggishly on UI entrances and interactions",
+                    "use ease-out or cubic-bezier(0.22, 1, 0.36, 1) under 300ms",
+                )
+            if prop == "transform" and CSS_SCALE_ZERO_RE.search(v):
+                add_finding(
+                    "micro-craft",
+                    rel,
+                    decl_line,
+                    f"transform: {v[:40]}",
+                    "popping elements from scale(0) looks unnatural and harsh",
+                    "start from transform: scale(0.95) with opacity: 0 instead of scale(0)",
+                )
+            if prop == "overflow-x":
+                ov_clean = re.sub(r"\s*!important\s*$", "", v, flags=re.I).strip().lower()
+                ov_toks = ov_clean.split()
+                if ov_toks and ov_toks[0] == "hidden" and _is_html_body_stack(sel_stack):
+                    add_finding(
+                        "safe-overflow",
+                        rel,
+                        decl_line,
+                        f"{sel_leaf} {{ overflow-x: hidden }}",
+                        "overflow-x: hidden on html/body breaks position: sticky",
+                        "use overflow-x: clip on html, body instead",
+                    )
 
-    def audit_class_tokens(rel, line_no, cls_val):
+    # Pass 2a: audit external .css files first to build shared site-level CSS state
+    ext_state = {
+        "has_media_or_fluid": False,
+        "has_focus_visible": False,
+        "has_reduced_motion": False,
+        "has_motion": False,
+        "first_motion_loc": None,
+        "font_decls": [],
+    }
+    ext_token_hint = _fmt_token_hint(ext_tokens)
+    for rel, text, css_clean in css_file_entries:
+        audit_css_block(rel, text, 0, css_clean, ext_token_hint, ext_state)
+
+    if ext_state["has_motion"] and not ext_state["has_reduced_motion"]:
+        m_rel, m_line = ext_state["first_motion_loc"] if ext_state["first_motion_loc"] else (css_file_entries[0][0], 1)
+        add_finding(
+            "reduced-motion",
+            m_rel,
+            m_line,
+            "motion without prefers-reduced-motion",
+            "animations must respect OS reduced-motion preferences",
+            "add @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none; transition: none; } }",
+        )
+
+    def audit_class_tokens(rel, line_no, cls_val, eff_has_css, eff_has_tailwind, eff_classes, token_hint):
         for tok in cls_val.split():
             norm = _normalize_tw_token(tok)
             if TW_RAW_PALETTE_RE.match(norm) or TW_ARB_COLOR_RE.match(norm):
@@ -2869,8 +3097,8 @@ def check_web_lint(target, fidelity=False):
                     "100vh/h-screen clips under mobile browser toolbars",
                     f'replace "{tok}" with "{tok.replace("screen", "dvh")}"',
                 )
-            elif has_css and not has_tailwind and tok not in declared_classes:
-                near = _closest_match(tok, declared_classes) if declared_classes else None
+            elif eff_has_css and not eff_has_tailwind and tok not in eff_classes:
+                near = _closest_match(tok, eff_classes) if eff_classes else None
                 fix_msg = (
                     f'did you mean ".{near}"? Otherwise declare ".{tok}" in your stylesheet'
                     if near
@@ -2885,191 +3113,144 @@ def check_web_lint(target, fidelity=False):
                     fix_msg,
                 )
 
-    for rel, ext, scan_text, markup_no_style, html_tag_text, css_blocks in file_texts:
-        if ext != ".css":
-            # HTML (.html, .htm): <pre>/<code> bodies already masked in single left-to-right scan
-            for tag_name, tag_start, attrs in _iter_html_opening_tags(html_tag_text):
-                if tag_name in HTML_INTERACTIVE_TAGS or (tag_name == "a" and any(a[0] == "href" for a in attrs)):
-                    has_interactive = True
-                    if first_interactive_loc is None:
-                        first_interactive_loc = (rel, _line_of(scan_text, tag_start))
-                for attr_name, attr_start, attr_val in attrs:
-                    if attr_val is None:
-                        continue
-                    if attr_name == "class":
-                        if "focus-visible:" in attr_val:
-                            has_focus_visible = True
-                        audit_class_tokens(rel, _line_of(scan_text, attr_start), attr_val)
-                    elif attr_name == "style":
-                        if not _is_custom_prop_only_style(attr_val):
-                            add_finding(
-                                "no-inline-styles",
-                                rel,
-                                _line_of(scan_text, attr_start),
-                                f'style="{attr_val.strip()[:50]}"',
-                                "inline styles bypass design tokens and component contracts",
-                                f'DELETE style="{attr_val.strip()[:50]}" from the HTML tag and move it into a CSS class in <style> using {token_hint} (keep inline style ONLY for --custom-properties)',
-                            )
+    # Pass 2b: audit each HTML document independently against (external CSS + own inline CSS)
+    html_doc_reports = []
+    for entry in html_file_entries:
+        rel = entry["rel"]
+        scan_text = entry["scan_text"]
+        markup_no_style = entry["markup_no_style"]
+        eff_tokens = ext_tokens | entry["doc_tokens"]
+        eff_token_values = {**ext_token_values, **entry["doc_token_values"]}
+        eff_classes = ext_classes | entry["doc_classes"]
+        eff_has_css = ext_has_css or bool(entry["css_blocks"])
+        eff_has_tailwind = ext_has_tailwind or entry["doc_has_tailwind"]
+        doc_token_hint = _fmt_token_hint(eff_tokens)
 
-            # Per-file markup slop checks (with exact file and line)
-            for sm in SLOP_COPY_RE.finditer(markup_no_style):
-                add_finding(
-                    "no-slop-patterns",
-                    rel,
-                    _line_of(scan_text, sm.start()),
-                    f"filler slop copy: {sm.group(0)}",
-                    "generic placeholder/hype copy",
-                    "replace with concrete product facts from the brief",
-                )
-            for idx, ch in enumerate(markup_no_style):
-                cp = ord(ch)
-                if (0x1F300 <= cp <= 0x1FAFF) or cp in EMOJI_EXTRA_CPS:
-                    add_finding(
-                        "no-slop-patterns",
-                        rel,
-                        _line_of(scan_text, idx),
-                        "emoji used as UI icon",
-                        "emoji icons look inconsistent and generic",
-                        "use crisp monochrome SVG icons or typographic glyphs",
-                    )
-                    break
+        doc_state = {
+            "has_media_or_fluid": False,
+            "has_focus_visible": False,
+            "has_reduced_motion": False,
+            "has_motion": False,
+            "first_motion_loc": None,
+            "font_decls": [],
+        }
+        doc_has_interactive = False
+        doc_first_interactive_loc = None
+        doc_has_main = False
+        doc_has_h1 = False
+        doc_has_region = False
 
-        # CSS checks (no-raw-colors, no-transition-all, safe-overflow, micro-craft scale(0)/ease-in, slop gradients)
-        for base_off, css_raw in css_blocks:
-            css_clean = CSS_COMMENT_RE.sub(_mask_newlines_only, css_raw)
-            if RESPONSIVE_MEDIA_RE.search(css_clean) or "clamp(" in css_clean or "minmax(" in css_clean:
-                has_media_or_fluid = True
-            if ":focus-visible" in css_clean:
-                has_focus_visible = True
-            for vw_m in VW_100_RE.finditer(css_clean):
-                add_finding(
-                    "safe-overflow",
-                    rel,
-                    _line_of(scan_text, base_off + vw_m.start()),
-                    "width: 100vw",
-                    "100vw causes horizontal scrollbar overflow on desktop and mobile",
-                    "replace 100vw with 100% and set overflow-x: clip on html, body",
-                )
-            for gm in PURPLE_BLUE_GRAD_RE.finditer(css_clean):
-                add_finding(
-                    "no-slop-patterns",
-                    rel,
-                    _line_of(scan_text, base_off + gm.start()),
-                    "purple-blue linear-gradient",
-                    "generic AI SaaS gradient slop",
-                    f"replace linear-gradient(...) with a solid surface token ({token_hint})",
-                )
-            for sel_stack, prop, v, decl_off in _iter_declarations_with_offsets(css_clean):
-                decl_line = _line_of(scan_text, base_off + decl_off)
-                in_reduced_motion = any(REDUCED_MOTION_MEDIA_RE.match(s.strip()) for s in sel_stack)
-                in_no_pref_motion = any(NO_PREF_MOTION_MEDIA_RE.match(s.strip()) for s in sel_stack)
-                if in_reduced_motion:
-                    has_reduced_motion = True
-                if not in_reduced_motion and not in_no_pref_motion and prop in ("transition", "animation", "transition-property", "animation-name"):
-                    if _is_non_none_motion_val(v):
-                        has_motion = True
-                        if first_motion_loc is None:
-                            first_motion_loc = (rel, decl_line)
-                is_root = _is_root_theme_stack(sel_stack) or any(s.strip().lower().startswith("@theme") for s in sel_stack)
-                is_ff = _is_font_face_stack(sel_stack)
-                non_at_frames = [s.strip().lower() for s in sel_stack if not s.strip().startswith("@")]
-                sel_leaf = non_at_frames[-1] if non_at_frames else ""
-                if prop == "font-size":
-                    px_v = _parse_css_px(v)
-                    if px_v is not None:
-                        parts = [p.strip() for p in _split_top_level(sel_leaf, ",") if p.strip()]
-                        if any(_selector_targets_tag(p, {"h1"}) for p in parts):
-                            has_h1_px = max(has_h1_px or 0.0, px_v)
-                        if len(non_at_frames) == 1:
-                            for p in parts:
-                                hb = _bare_html_body_tag(p)
-                                if hb == "body":
-                                    body_px = px_v if body_px is None else min(body_px, px_v)
-                                elif hb == "html":
-                                    html_px = px_v if html_px is None else min(html_px, px_v)
-                                elif p.strip().lower() == "p":
-                                    fallback_p_px = px_v if fallback_p_px is None else min(fallback_p_px, px_v)
-                if prop.startswith("--") and is_root:
+        for tag_name, tag_start, attrs in entry["opening_tags"]:
+            if tag_name == "script":
+                continue
+            if tag_name == "main":
+                doc_has_main = True
+            elif tag_name == "h1":
+                doc_has_h1 = True
+            elif tag_name in HTML_REGION_TAGS:
+                doc_has_region = True
+            if tag_name in HTML_INTERACTIVE_TAGS or (tag_name == "a" and any(a[0] == "href" for a in attrs)):
+                doc_has_interactive = True
+                if doc_first_interactive_loc is None:
+                    doc_first_interactive_loc = (rel, _line_of(scan_text, tag_start))
+            for attr_name, attr_start, attr_val in attrs:
+                if attr_val is None:
                     continue
-                if not is_ff and prop != "content":
-                    scrubbed = QUOTED_STR_RE.sub(" ", URL_FUNC_RE.sub(" ", v))
-                    raw_hits = HEX_COLOR_RE.findall(scrubbed) + RGB_COLOR_RE.findall(scrubbed)
-                    if raw_hits:
-                        add_finding(
-                            "no-raw-colors",
-                            rel,
-                            decl_line,
-                            f"{prop}: {v[:40]}",
-                            "raw color literal outside :root/@theme breaks theme consistency",
-                            f"replace {raw_hits[0]} with a declared token ({token_hint})",
-                        )
-                if prop in ("transition", "transition-property"):
-                    ta, lp = _is_bad_transition(prop, v)
-                    if ta or lp:
-                        add_finding(
-                            "no-transition-all",
-                            rel,
-                            decl_line,
-                            f"{prop}: {v[:45]}",
-                            "transition: all or layout-property animation causes jank and unintended transitions",
-                            "animate transform or opacity explicitly (e.g. transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1))",
-                        )
-                if prop in ("transition", "transition-timing-function", "animation", "animation-timing-function") and CSS_EASE_IN_ONLY_RE.search(v):
-                    add_finding(
-                        "micro-craft",
-                        rel,
-                        decl_line,
-                        f"{prop}: {v[:45]}",
-                        "ease-in starts sluggishly on UI entrances and interactions",
-                        "use ease-out or cubic-bezier(0.22, 1, 0.36, 1) under 300ms",
+                if attr_name == "class":
+                    if "focus-visible:" in attr_val:
+                        doc_state["has_focus_visible"] = True
+                    audit_class_tokens(
+                        rel, _line_of(scan_text, attr_start), attr_val,
+                        eff_has_css, eff_has_tailwind, eff_classes, doc_token_hint,
                     )
-                if prop == "transform" and CSS_SCALE_ZERO_RE.search(v):
-                    add_finding(
-                        "micro-craft",
-                        rel,
-                        decl_line,
-                        f"transform: {v[:40]}",
-                        "popping elements from scale(0) looks unnatural and harsh",
-                        "start from transform: scale(0.95) with opacity: 0 instead of scale(0)",
-                    )
-                if prop == "overflow-x":
-                    ov_clean = re.sub(r"\s*!important\s*$", "", v, flags=re.I).strip().lower()
-                    ov_toks = ov_clean.split()
-                    if ov_toks and ov_toks[0] == "hidden" and _is_html_body_stack(sel_stack):
+                elif attr_name == "style":
+                    style_line = _line_of(scan_text, attr_start)
+                    if not _is_custom_prop_only_style(attr_val):
                         add_finding(
-                            "safe-overflow",
+                            "no-inline-styles",
                             rel,
-                            decl_line,
-                            f"{sel_leaf} {{ overflow-x: hidden }}",
-                            "overflow-x: hidden on html/body breaks position: sticky",
-                            "use overflow-x: clip on html, body instead",
+                            style_line,
+                            f'style="{attr_val.strip()[:50]}"',
+                            "inline styles bypass design tokens and component contracts",
+                            f'DELETE style="{attr_val.strip()[:50]}" from the HTML tag and move it into a CSS class in <style> using {doc_token_hint} (keep inline style ONLY for --custom-properties)',
                         )
+                    else:
+                        for decl in _split_top_level(attr_val.strip(), ";"):
+                            decl = decl.strip()
+                            if not decl or ":" not in decl:
+                                continue
+                            cprop, cval = decl.split(":", 1)
+                            cprop = cprop.strip()
+                            cval = cval.strip()
+                            scrubbed = QUOTED_STR_RE.sub(" ", URL_FUNC_RE.sub(" ", cval))
+                            raw_hits = HEX_COLOR_RE.findall(scrubbed) + RGB_COLOR_RE.findall(scrubbed)
+                            if raw_hits:
+                                add_finding(
+                                    "no-raw-colors",
+                                    rel,
+                                    style_line,
+                                    f'style="{cprop}: {cval[:40]}"',
+                                    "raw color literal in inline custom property breaks theme consistency",
+                                    f"replace {raw_hits[0]} with a declared token ({doc_token_hint})",
+                                )
 
-    primary_body_px = body_px if body_px is not None else html_px
-    has_body_px = primary_body_px if primary_body_px is not None else fallback_p_px
+        for sm in SLOP_COPY_RE.finditer(markup_no_style):
+            add_finding(
+                "no-slop-patterns",
+                rel,
+                _line_of(scan_text, sm.start()),
+                f"filler slop copy: {sm.group(0)}",
+                "generic placeholder/hype copy",
+                "replace with concrete product facts from the brief",
+            )
+        for idx, ch in enumerate(markup_no_style):
+            cp = ord(ch)
+            if (0x1F300 <= cp <= 0x1FAFF) or cp in EMOJI_EXTRA_CPS:
+                add_finding(
+                    "no-slop-patterns",
+                    rel,
+                    _line_of(scan_text, idx),
+                    "emoji used as UI icon",
+                    "emoji icons look inconsistent and generic",
+                    "use crisp monochrome SVG icons or typographic glyphs",
+                )
+                break
 
-    if has_interactive and not has_focus_visible:
-        f_rel, f_line = first_interactive_loc if first_interactive_loc else (files[0][1], 1)
-        add_finding(
-            "focus-visible",
-            f_rel,
-            f_line,
-            "interactive controls without :focus-visible",
-            "keyboard users need a visible focus ring",
-            "add a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
-        )
-    if has_motion and not has_reduced_motion:
-        m_rel, m_line = first_motion_loc if first_motion_loc else (files[0][1], 1)
-        add_finding(
-            "reduced-motion",
-            m_rel,
-            m_line,
-            "motion without prefers-reduced-motion",
-            "animations must respect OS reduced-motion preferences",
-            "add @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none; transition: none; } }",
-        )
+        for base_off, css_clean in entry["css_blocks"]:
+            audit_css_block(rel, scan_text, base_off, css_clean, doc_token_hint, doc_state)
 
-    markup_blob = "\n".join(all_markup_chunks)
+        if doc_has_interactive and not (ext_state["has_focus_visible"] or doc_state["has_focus_visible"]):
+            f_rel, f_line = doc_first_interactive_loc if doc_first_interactive_loc else (rel, 1)
+            add_finding(
+                "focus-visible",
+                f_rel,
+                f_line,
+                "interactive controls without :focus-visible",
+                "keyboard users need a visible focus ring",
+                "add a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }",
+            )
+        if doc_state["has_motion"] and not (ext_state["has_reduced_motion"] or doc_state["has_reduced_motion"]):
+            m_rel, m_line = doc_state["first_motion_loc"] if doc_state["first_motion_loc"] else (rel, 1)
+            add_finding(
+                "reduced-motion",
+                m_rel,
+                m_line,
+                "motion without prefers-reduced-motion",
+                "animations must respect OS reduced-motion preferences",
+                "add @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none; transition: none; } }",
+            )
+
+        eff_h1_px, eff_body_px = _resolve_type_scale(ext_state["font_decls"] + doc_state["font_decls"], eff_token_values)
+        doc_ratio = round(eff_h1_px / eff_body_px, 2) if (eff_h1_px is not None and eff_body_px is not None and eff_body_px > 0) else None
+        html_doc_reports.append({
+            "rel": rel,
+            "tokens_count": len(eff_tokens),
+            "h1_px": eff_h1_px,
+            "body_px": eff_body_px,
+            "ratio": doc_ratio,
+            "responsive_ok": ext_state["has_media_or_fluid"] or doc_state["has_media_or_fluid"],
+            "landmarks_ok": doc_has_main and doc_has_h1 and doc_has_region,
+        })
 
     by_rule = {}
     for f in findings:
@@ -3093,15 +3274,34 @@ def check_web_lint(target, fidelity=False):
             checks.append(_chk(rule_name, not hits, hits[:5] if hits else "clean", "0 findings", f"{rule_name} prescriptive check"))
 
     if fidelity:
-        checks.append(_chk("fidelity_tokens", len(declared_tokens) >= 4, len(declared_tokens), ">= 4 semantic :root/@theme tokens", "declare full semantic token system (ground, ink, hairline/surface, accent) rather than stripping styles"))
-        if has_h1_px is not None and has_body_px is not None and has_body_px > 0:
-            ratio = round(has_h1_px / has_body_px, 2)
-            checks.append(_chk("fidelity_type_scale", ratio >= 2.0, ratio, ">= 2.0 display/body ratio", "strong display-to-body typographic hierarchy"))
+        if len(html_doc_reports) == 1:
+            d = html_doc_reports[0]
+            checks.append(_chk("fidelity_tokens", d["tokens_count"] >= 4, d["tokens_count"], ">= 4 semantic :root/@theme tokens", "declare full semantic token system (ground, ink, hairline/surface, accent) rather than stripping styles"))
+            if d["ratio"] is not None:
+                checks.append(_chk("fidelity_type_scale", d["ratio"] >= 2.0, d["ratio"], ">= 2.0 display/body ratio", "strong display-to-body typographic hierarchy"))
+            else:
+                checks.append(_chk("fidelity_type_scale", False, {"h1_px": d["h1_px"], "body_px": d["body_px"]}, "explicit h1 and body font-size with ratio >= 2.0", "define explicit h1 and body font-size scale"))
+            checks.append(_chk("fidelity_responsive", d["responsive_ok"], d["responsive_ok"], True, "responsive @media query or fluid clamp()/minmax() layout required"))
+            checks.append(_chk("fidelity_landmarks", d["landmarks_ok"], d["landmarks_ok"], True, "semantic landmarks (<main>, <h1>, plus <header>/<section>/<footer>)"))
+        elif len(html_doc_reports) > 1:
+            fail_tok = [f"{d['rel']} ({d['tokens_count']})" for d in html_doc_reports if d["tokens_count"] < 4]
+            checks.append(_chk("fidelity_tokens", not fail_tok, min(d["tokens_count"] for d in html_doc_reports) if not fail_tok else {"failing": fail_tok}, ">= 4 semantic :root/@theme tokens", "declare full semantic token system (ground, ink, hairline/surface, accent) rather than stripping styles"))
+            fail_type = [f"{d['rel']} ({d['ratio'] if d['ratio'] is not None else 'missing'})" for d in html_doc_reports if d["ratio"] is None or d["ratio"] < 2.0]
+            checks.append(_chk("fidelity_type_scale", not fail_type, min(d["ratio"] for d in html_doc_reports) if not fail_type else {"failing": fail_type}, ">= 2.0 display/body ratio", "strong display-to-body typographic hierarchy"))
+            fail_resp = [d["rel"] for d in html_doc_reports if not d["responsive_ok"]]
+            checks.append(_chk("fidelity_responsive", not fail_resp, True if not fail_resp else {"failing": fail_resp}, True, "responsive @media query or fluid clamp()/minmax() layout required"))
+            fail_lm = [d["rel"] for d in html_doc_reports if not d["landmarks_ok"]]
+            checks.append(_chk("fidelity_landmarks", not fail_lm, True if not fail_lm else {"failing": fail_lm}, True, "semantic landmarks (<main>, <h1>, plus <header>/<section>/<footer>)"))
         else:
-            checks.append(_chk("fidelity_type_scale", False, {"h1_px": has_h1_px, "body_px": has_body_px}, "explicit h1 and body font-size with ratio >= 2.0", "define explicit h1 and body font-size scale"))
-        checks.append(_chk("fidelity_responsive", has_media_or_fluid, has_media_or_fluid, True, "responsive @media query or fluid clamp()/minmax() layout required"))
-        has_lm = bool(re.search(r"<main\b", markup_blob, re.I)) and bool(re.search(r"<h1\b", markup_blob, re.I)) and bool(re.search(r"<(?:header|nav|section|article|footer)\b", markup_blob, re.I))
-        checks.append(_chk("fidelity_landmarks", has_lm, has_lm, True, "semantic landmarks (<main>, <h1>, plus <header>/<section>/<footer>)"))
+            ext_h1_px, ext_body_px = _resolve_type_scale(ext_state["font_decls"], ext_token_values)
+            checks.append(_chk("fidelity_tokens", len(ext_tokens) >= 4, len(ext_tokens), ">= 4 semantic :root/@theme tokens", "declare full semantic token system (ground, ink, hairline/surface, accent) rather than stripping styles"))
+            if ext_h1_px is not None and ext_body_px is not None and ext_body_px > 0:
+                ratio = round(ext_h1_px / ext_body_px, 2)
+                checks.append(_chk("fidelity_type_scale", ratio >= 2.0, ratio, ">= 2.0 display/body ratio", "strong display-to-body typographic hierarchy"))
+            else:
+                checks.append(_chk("fidelity_type_scale", False, {"h1_px": ext_h1_px, "body_px": ext_body_px}, "explicit h1 and body font-size with ratio >= 2.0", "define explicit h1 and body font-size scale"))
+            checks.append(_chk("fidelity_responsive", ext_state["has_media_or_fluid"], ext_state["has_media_or_fluid"], True, "responsive @media query or fluid clamp()/minmax() layout required"))
+            checks.append(_chk("fidelity_landmarks", False, False, True, "semantic landmarks (<main>, <h1>, plus <header>/<section>/<footer>)"))
 
     ok = not findings and all(c["ok"] for c in checks)
     return {"ok": ok, "findings": findings, "checks": checks}
