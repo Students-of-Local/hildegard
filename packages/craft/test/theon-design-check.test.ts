@@ -2097,7 +2097,7 @@ body { background: var(--bg); color: var(--ink); }
     expect(s8Out.checks[0]?.id).toBe('web_lint_files_scanned');
     expect(s8Out.checks[0]?.ok).toBe(false);
     expect(s8Out.checks[0]?.value).toBe(0);
-    expect(s8Out.checks[0]?.detail).toContain('no HTML/CSS files found');
+    expect(s8Out.checks[0]?.detail).toContain('no HTML/CSS/JSX/TSX files found');
 
     // Round-2 S9: Tailwind-enabled HTML passes on-demand utilities without no-unknown-classes, while plain HTML still flags them
     const twHtmlOk = join(dir, 'wl-r2-s9-tailwind-ok.html');
@@ -2508,5 +2508,782 @@ h1 { font-size: var(--textdisplay); }
     expect(twHintFindings.length).toBe(1);
     expect(twHintFindings[0].rule).toBe('no-raw-colors');
     expect(twHintFindings[0].what).toContain('bg-[color:#f00]');
+  }, 60_000);
+
+  it('audits JSX and TSX with --web-lint across rounds 0-3 (no-restyle, require-static-classes, web-lint-unparsed, nested JSX, style assertions, comments, regexes, generics, predicates, focus-visible)', () => {
+    type Finding = { rule: string; line: number; what: string; why: string; fix: string };
+    type Check = { id: string; ok: boolean };
+    const lint = (name: string, src: string) => {
+      const p = join(dir, name);
+      writeFileSync(p, src);
+      const r = runPy(['--web-lint', p, '--json']);
+      const out = JSON.parse(r.stdout) as { ok: boolean; findings: Finding[]; checks: Check[] };
+      return { r, out, rules: new Set(out.findings.map((f) => f.rule)) };
+    };
+
+    // 1. Clean TSX passes --web-lint (min-h-dvh, <Button variant="brand">, static Record map, balanced-brace style={{ '--step': 1 }})
+    const clean = lint(
+      'wl-jsx-clean.tsx',
+      `const TONE_CLASS: Record<string, string> = { ok: 'text-foreground', warn: 'text-muted-foreground' };
+export function Banner({ tone, step, fn }: { tone: string; step: number; fn: (a: number, b: number) => number }) {
+  return <section className="min-h-dvh flex items-center" style={{ '--step': step, '--y': \`\${fn(1, 2)}px\` }}><Button onClick={() => step > 0} variant="brand">Action</Button><span className={TONE_CLASS[tone] ?? 'text-foreground'}>Live</span></section>;
+}`,
+    );
+    expect(clean.r.status, clean.r.stdout).toBe(0);
+    expect(clean.out.ok).toBe(true);
+
+    // 2. Broken TSX: no-restyle, require-static-classes (direct, cn(), ternary), style={{ ... }} & bare '--', raw colors, arbitrary values, min-h-screen
+    const broken = lint(
+      'wl-jsx-broken.tsx',
+      `export function Broken({ tone, ok, fn }: { tone: string; ok: boolean; fn: (o: { a: number }) => string }) {
+  return (
+    <div className="min-h-screen" style={{ color: fn({ a: 1 }) }}>
+      <Button onClick={() => tone.length > 0} className="bg-red-500 p-[13px]">Save</Button>
+      <Card className={"rounded-lg border-2"} style={{ '--': 1 }} /><Badge className={'text-slate-900'} />
+      <span className={\`bg-\${tone}-500\`} /><span className={cn(\`text-\${tone}-600\`, 'flex')} /><span className={ok ? \`p-\${tone}\` : 'p-4'} />
+    </div>
+  );
+}`,
+    );
+    expect(broken.r.status).toBe(1);
+    for (const rule of [
+      'no-restyle',
+      'no-raw-colors',
+      'no-arbitrary-values',
+      'no-inline-styles',
+      'require-static-classes',
+      'micro-craft',
+    ]) {
+      expect(broken.rules, `expected TSX rule ${rule}`).toContain(rule);
+    }
+    const restyleComps = broken.out.findings.filter((f) => f.rule === 'no-restyle').map((f) => f.what);
+    expect(restyleComps.some((w) => w.includes('<Button'))).toBe(true);
+    expect(restyleComps.some((w) => w.includes('<Card'))).toBe(true);
+    expect(restyleComps.some((w) => w.includes('<Badge'))).toBe(true);
+    expect(broken.out.findings.filter((f) => f.rule === 'require-static-classes').length).toBe(3);
+    expect(broken.out.findings.filter((f) => f.rule === 'no-inline-styles').length).toBe(2);
+
+    // 3. Commented-out JSX must not trigger findings; two separate comments must NOT delete JSX between them
+    const comm = lint(
+      'wl-jsx-comments.tsx',
+      `export function CleanWithComment() {
+  return <section className="min-h-dvh">{/* <Button className="bg-red-500 p-[13px]" style={{ color: 'red' }}>Nope</Button><div className={\`bg-\${tone}-500\`} /> */}<Button variant="brand">Real</Button></section>;
+}`,
+    );
+    expect(comm.r.status, comm.r.stdout).toBe(0);
+
+    const h3 = lint(
+      'wl-jsx-r1-h3-comments.tsx',
+      `export function BetweenComments() { return <div>{/* a */}<Button className="bg-red-500">Act</Button>{/* b */}</div>; }`,
+    );
+    expect(h3.r.status).toBe(1);
+    expect(h3.rules).toContain('no-restyle');
+    expect(h3.rules).toContain('no-raw-colors');
+
+    // 4. Round-1 H1: nested JSX inside prop expressions caught with exact line numbers
+    const h1 = lint(
+      'wl-jsx-r1-h1-nested.tsx',
+      `export function PopoverDemo() {
+  return (
+    <Popover
+      trigger={<Button className="bg-red-500">Open</Button>}
+      renderItem={() => <Card style={{ color: 'red' }} />}
+      element={<Badge className="p-[13px]" />}
+    ><span>Body</span></Popover>
+  );
+}`,
+    );
+    expect(h1.r.status).toBe(1);
+    for (const rule of ['no-restyle', 'no-raw-colors', 'no-inline-styles', 'no-arbitrary-values']) {
+      expect(h1.rules).toContain(rule);
+    }
+    expect(h1.out.findings.find((f) => f.rule === 'no-restyle' && f.what.includes('<Button'))?.line).toBe(4);
+    expect(h1.out.findings.find((f) => f.rule === 'no-inline-styles')?.line).toBe(5);
+    expect(h1.out.findings.find((f) => f.rule === 'no-arbitrary-values')?.line).toBe(6);
+
+    // 5. Round-1 H2: inline style with TS assertions, conditionals, identifiers, and spreads
+    const stOk = lint(
+      'wl-jsx-r1-h2-style-ok.tsx',
+      `export function VarsOnly() { return <div style={{ '--idx': 1 } as React.CSSProperties}><span style={({ '--delay': '40ms' }) satisfies React.CSSProperties}>Hi</span></div>; }`,
+    );
+    expect(stOk.r.status, stOk.r.stdout).toBe(0);
+
+    const stBad = lint(
+      'wl-jsx-r1-h2-style-bad.tsx',
+      `export function BadStyles({ cond, obj, base }: { cond: boolean; obj: React.CSSProperties; base: React.CSSProperties }) {
+  return <section><div style={{ color: 'red' } as React.CSSProperties} /><div style={cond ? { padding: 4 } : undefined} /><div style={obj} /><div style={{ ...base, '--x': 1 }} /></section>;
+}`,
+    );
+    expect(stBad.r.status).toBe(1);
+    expect(stBad.out.findings.filter((f) => f.rule === 'no-inline-styles').length).toBe(4);
+
+    // 6. Round-1 H4 + Round-2 H6: raw <button> in JSX-only file reports Tailwind focus-visible utility Fix; focus-visible: class or <Button> passes
+    const h4Bad = lint(
+      'wl-jsx-r1-h4-raw-btn-bad.tsx',
+      `export function RawBtn() { return <button type="button">Click</button>; }`,
+    );
+    expect(h4Bad.r.status).toBe(1);
+    const h4Focus = h4Bad.out.findings.find((f) => f.rule === 'focus-visible');
+    expect(h4Focus).toBeTruthy();
+    expect(h4Focus?.fix).toContain('focus-visible:');
+    expect(h4Focus?.fix).not.toContain('a:focus-visible');
+
+    expect(
+      lint(
+        'wl-jsx-r1-h4-raw-btn-ok.tsx',
+        `export function RawBtnOk() { return <button type="button" className="focus-visible:ring-2">Click</button>; }`,
+      ).r.status,
+    ).toBe(0);
+    expect(
+      lint(
+        'wl-jsx-r1-h4-comp-btn-ok.tsx',
+        `export function CompBtnOk() { return <Button variant="brand">Click</Button>; }`,
+      ).r.status,
+    ).toBe(0);
+
+    // 7. Round-1 M5/M6/M9/M11/M12: prop comments, cn([...]), generic JSX tag, Tailwind modifiers, regex literals
+    const m5 = lint(
+      'wl-jsx-r1-m5-prop-comments.tsx',
+      `export function CommentedProps() { return <Button\n  // inline prop comment\n  /* block prop comment */\n  className="bg-red-500">Save</Button>; }`,
+    );
+    expect(m5.r.status).toBe(1);
+    expect(m5.rules).toContain('no-restyle');
+    expect(m5.rules).toContain('no-raw-colors');
+
+    const m6 = lint(
+      'wl-jsx-r1-m6-cn-array.tsx',
+      `const TONE_MAP: Record<string, string> = { 'bg-red-500': 'text-foreground' };
+export function CnArrays() {
+  return (
+    <div>
+      <span className={TONE_MAP['bg-red-500']} />
+      <div className={cn(['bg-red-500', 'p-[13px]'])} />
+      <section className={clsx(['h-screen'])} />
+    </div>
+  );
+}`,
+    );
+    expect(m6.r.status).toBe(1);
+    expect(m6.rules).toContain('no-raw-colors');
+    expect(m6.rules).toContain('no-arbitrary-values');
+    expect(m6.rules).toContain('micro-craft');
+    expect(m6.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([6]);
+
+    const m9 = lint(
+      'wl-jsx-r1-m9-generic.tsx',
+      `export function Users() { return <DataTable<User> className="bg-red-500" />; }`,
+    );
+    expect(m9.r.status).toBe(1);
+    expect(m9.rules).toContain('no-restyle');
+    expect(m9.rules).toContain('no-raw-colors');
+
+    const m11 = lint(
+      'wl-jsx-r1-m11-norm.tsx',
+      `export function Modifiers() { return <div className="!bg-red-500 bg-red-500! hover:!bg-red-500 -m-[13px] bg-[#ff0000]/50 text-[15px]/6 bg-red-500/[0.5]"><Button className="border rounded">Save</Button></div>; }`,
+    );
+    expect(m11.r.status).toBe(1);
+    expect(m11.out.findings.filter((f) => f.rule === 'no-raw-colors').length).toBe(5);
+    expect(m11.out.findings.filter((f) => f.rule === 'no-arbitrary-values').length).toBe(2);
+    expect(m11.out.findings.filter((f) => f.rule === 'no-restyle').length).toBe(2);
+
+    const m12 = lint(
+      'wl-jsx-r1-m12-regex.tsx',
+      `export function RegexCheck({ url }: { url: string }) {
+  const ok = /^https?:\\/\\//.test(url), slashClass = /[/*]/.test(url);
+  return <Button onClick={() => /^https?:\\/\\//.test(url) && ok && slashClass} className="bg-red-500">Go</Button>;
+}`,
+    );
+    expect(m12.r.status).toBe(1);
+    expect(m12.rules).toContain('no-restyle');
+    expect(m12.rules).toContain('no-raw-colors');
+    expect(m12.rules).not.toContain('web-lint-unparsed');
+
+    // 8. Round-2 M4 + Round-3 M5/M6: className predicates, clsx object maps, template predicates, regex parens
+    const predOk = lint(
+      'wl-jsx-r2-m4-pred-ok.tsx',
+      `export function Predicates({ items, id, i, isDisabled, isOpen, isPinned }: { items: string[]; id: string; i: number; isDisabled: () => boolean; isOpen: () => boolean; isPinned: () => boolean }) {
+  return <div><Button className={items.includes('border') ? 'flex' : 'grid'}>Act</Button><span className={clsx('flex', { 'opacity-50': isDisabled() })}>Muted</span><span className={cn(isOpen() && 'block', isPinned() && 'sticky')}>Pinned</span><span className={id === \`row-\${i}\` ? 'flex' : 'grid'} /><span className={clsx('flex', { 'opacity-50': id === \`row-\${i}\` })} /></div>;
+}`,
+    );
+    expect(predOk.r.status, predOk.r.stdout).toBe(0);
+
+    const predBad = lint(
+      'wl-jsx-r2-m4-pred-bad.tsx',
+      `export function PredicatesBad({ isDisabled, s }: { isDisabled: () => boolean; s: string }) {
+  return <div><span className={clsx('flex', { 'bg-red-500': isDisabled() })}>Bad</span><div className={cn(/[)]/.test(s) ? 'bg-red-500' : 'flex')} /></div>;
+}`,
+    );
+    expect(predBad.r.status).toBe(1);
+    expect(predBad.out.findings.filter((f) => f.rule === 'no-raw-colors').length).toBe(2);
+    expect(predBad.rules).not.toContain('web-lint-unparsed');
+
+    // 9. Round-3 H1/H2/S1/S2: JSX child parens, fail-loud className forms, JS string '<style>', unclosed '/*'
+    const r3h1 = lint(
+      'wl-jsx-r3-h1-parens.tsx',
+      `type Id = <T>(x: T) => T;
+export function Notes({ fn }: { fn: <T>(x: T) => T }) { const render = <T,>(x: T) => fn(x); return <div>(Note): click <Button className="bg-red-500"/>{String(render('a'))}</div>; }
+export function OptionalNote() { return <p>(Optional): <Badge className="p-[13px]"/></p>; }`,
+    );
+    expect(r3h1.r.status).toBe(1);
+    expect(r3h1.rules).toContain('no-restyle');
+    expect(r3h1.rules).toContain('no-raw-colors');
+    expect(r3h1.rules).toContain('no-arbitrary-values');
+    expect(r3h1.rules).not.toContain('web-lint-unparsed');
+
+    const r3h2 = lint(
+      'wl-jsx-r3-h2-unparsed.tsx',
+      `const TONE_MAP: Record<string, string> = { ok: 'text-foreground' };
+export function ClassAudit({ x, tone, idx }: { x: string; tone: string; idx: number }) {
+  return (
+    <div>
+      <span className={TONE_MAP[tone] ?? 'text-foreground'} />
+      <span className={TONE_MAP[tone]} />
+      <span className={x as string} />
+      <span className={{ ok: 'a' }[tone]} />
+      <span className={['a', 'b'][idx]} />
+      <span className={computeClasses(tone)} />
+      <span className={x} />
+      <span className={cn('bg-red-500')!} />
+      <span className={cn('bg-red-500') as string} />
+    </div>
+  );
+}`,
+    );
+    expect(r3h2.r.status).toBe(1);
+    expect(
+      r3h2.out.findings
+        .filter((f) => f.rule === 'web-lint-unparsed')
+        .map((f) => f.line)
+        .sort((a, b) => a - b),
+    ).toEqual([7, 8, 9, 10, 11]);
+    expect(r3h2.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([12, 13]);
+    expect(r3h2.out.checks.find((c) => c.id === 'web-lint-unparsed')?.ok).toBe(false);
+
+    const badAttr = lint(
+      'wl-jsx-r3-h2-unquoted-attr.tsx',
+      `export function BadAttr() {\n  return <Button className=bg-red-500 />;\n}`,
+    );
+    expect(badAttr.r.status).toBe(1);
+    expect(badAttr.out.findings.find((f) => f.rule === 'web-lint-unparsed')?.line).toBe(2);
+
+    const s1 = lint(
+      'wl-jsx-r3-s1-style-str.tsx',
+      `export function StyleInStr() { const a = 'do not use <style> tags'; return <div className="text-[length:var(--x)] text-[15px]/tight text-[15px]/2.5"><Button className="bg-red-500">{a}</Button></div>; }
+export const styleCloseHint = 'or </style> here';`,
+    );
+    expect(s1.r.status).toBe(1);
+    const s1Arb = s1.out.findings.filter((f) => f.rule === 'no-arbitrary-values');
+    expect(s1Arb.length).toBe(2);
+    expect(s1Arb.some((f) => f.what.includes('length:var(--x)'))).toBe(false);
+    expect(s1.rules).toContain('no-raw-colors');
+
+    const s2 = lint(
+      'wl-jsx-r3-s2-unclosed-comment.tsx',
+      `export function BrokenComment() {\n  /* forgot to close\n  return <Button className="bg-red-500">Hi</Button>;\n}`,
+    );
+    expect(s2.r.status).toBe(1);
+    expect(s2.out.findings.find((f) => f.rule === 'web-lint-unparsed')?.line).toBe(4);
+  }, 60_000);
+
+  it('enforces PR B Fix #1 (TSX generic params strictly in TYPE positions vs expression-position JSX) and Fix #2 (unclosed strings and template literals emit web-lint-unparsed)', () => {
+    type Finding = { rule: string; line: number; what: string; why: string; fix: string };
+    const lint = (name: string, src: string) => {
+      const p = join(dir, name);
+      writeFileSync(p, src);
+      const r = runPy(['--web-lint', p, '--json']);
+      const out = JSON.parse(r.stdout) as { ok: boolean; findings: Finding[] };
+      return { r, out, rules: new Set(out.findings.map((f) => f.rule)) };
+    };
+
+    // Fix #1a: Expression-position PascalCase JSX with '(Note):' MUST be parsed as JSX, never consumed as TS generic
+    const exprJsx = lint(
+      'wl-fix1-expr-jsx.tsx',
+      `export function ExprCases({ cond, mode, render }: { cond: boolean; mode: string; render: (a: unknown, b: unknown) => unknown }) {
+  const el = <Card>(Note): don't miss <Button className="bg-red-500"/></Card>;
+  const obj = { card: <Card>(Note): <Button className="bg-red-500"/></Card> };
+  const called = render(<Card>(Note): <Button className="bg-red-500"/></Card>, <Panel>(Note): <Badge className="bg-red-500"/></Panel>);
+  const branched = cond ? <Card>(Note): <Button className="bg-red-500"/></Card> : <Panel>(Note): <Badge className="bg-red-500"/></Panel>;
+  const parenTern = (cond ? null : <Card>(Note): <Button className="bg-red-500"/></Card>);
+  switch (mode) {
+    case 'a':
+      return <Card>(Note): <Button className="bg-red-500"/></Card>;
+    default:
+      return [el, obj, called, branched, parenTern, <Panel>(Note): <Badge className="bg-red-500"/></Panel>];
+  }
+}
+export default <Card>(Note): <Button className="bg-red-500"/></Card>;`,
+    );
+    expect(exprJsx.r.status).toBe(1);
+    expect(exprJsx.rules).not.toContain('web-lint-unparsed');
+    expect(exprJsx.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([
+      2, 3, 4, 4, 5, 5, 6, 9, 11, 14,
+    ]);
+    expect(exprJsx.out.findings.filter((f) => f.rule === 'no-restyle').map((f) => f.line)).toEqual([
+      2, 3, 4, 4, 5, 5, 6, 9, 11, 14,
+    ]);
+
+    // Fix #1b: Valid TS generics in TYPE positions, parenthesized function return types, generic function return types, and TSX expression generic arrows
+    const validGen = lint(
+      'wl-fix1-valid-generics.tsx',
+      `type Id = <T>(x: T) => T;
+type Pair = <T, U>(a: T, b: U) => [T, U];
+type Bounded = <T extends { id: string }>(x: T) => string;
+type Defaulted = <T = string>(x: T) => T;
+type ConstGeneric = <const T>(x: T) => T;
+interface Props {
+  renderItem: <T>(item: T) => ReactNode;
+  <U>(x: U): U;
+}
+const fn: <T>(x: T) => T = (x) => x;
+export function mapWith(f: <T>(x: T) => T) {
+  const wrap = (cb: <T>(x: T) => T) => cb;
+  const arrowComma = <T,>(x: T) => <Button className="bg-red-500">{String(wrap(f)(x))}</Button>;
+  const arrowExtends = <T extends string>(x: T): ReactNode => <Badge className="p-[13px]">{x}</Badge>;
+  const cfg = {
+    renderItem: <T,>(item: T) => <Card className="border-2">{String(fn(item))}</Card>,
+  };
+  return [arrowComma('a'), arrowExtends('b'), cfg.renderItem('c')];
+}
+const retFn = (): (() => void) => <Button className="bg-red-500" />;
+function retGen(): <T>(x: T) => T { return <Button className="bg-red-500" />; }`,
+    );
+    expect(validGen.r.status).toBe(1);
+    expect(validGen.rules).not.toContain('web-lint-unparsed');
+    expect(validGen.rules).toContain('no-restyle');
+    expect(validGen.rules).toContain('no-raw-colors');
+    expect(validGen.rules).toContain('no-arbitrary-values');
+    expect(validGen.out.findings.filter((f) => f.rule === 'no-restyle').map((f) => f.line)).toEqual([
+      13, 14, 16, 20, 21,
+    ]);
+    expect(validGen.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([
+      13, 20, 21,
+    ]);
+
+    // Fix #2a-d: Unclosed single/double quoted strings (unescaped newline + EOF) emit web-lint-unparsed at the exact syntax error line
+    for (const [name, quote] of [
+      ['wl-fix2-sq', "'"],
+      ['wl-fix2-dq', '"'],
+    ] as const) {
+      const nl = lint(
+        `${name}-newline.tsx`,
+        `export function Bad() {\n  const s = ${quote}unclosed\n  return <Button className="bg-red-500">Still audited</Button>;\n}`,
+      );
+      expect(nl.r.status).toBe(1);
+      const nlUnp = nl.out.findings.find((f) => f.rule === 'web-lint-unparsed');
+      expect(nlUnp?.line).toBe(2);
+
+      const eof = lint(`${name}-eof.tsx`, `const s = ${quote}unclosed at eof`);
+      expect(eof.r.status).toBe(1);
+      const eofUnp = eof.out.findings.find((f) => f.rule === 'web-lint-unparsed');
+      expect(eofUnp?.line).toBe(1);
+    }
+
+    // Fix #2e: Unclosed template literal (EOF) and unclosed template interpolation (EOF) emit web-lint-unparsed at the exact compiler error line
+    const tplEof = lint('wl-fix2-tpl-eof.tsx', `export function BadTpl() {\n  const msg = \`hello\n  world`);
+    expect(tplEof.r.status).toBe(1);
+    expect(tplEof.out.findings.find((f) => f.rule === 'web-lint-unparsed')?.line).toBe(3);
+
+    const tplInterp = lint(
+      'wl-fix2-tpl-interp-eof.tsx',
+      `export function BadTplInterp() {\n  const msg = \`hello \${foo`,
+    );
+    expect(tplInterp.r.status).toBe(1);
+    expect(tplInterp.out.findings.find((f) => f.rule === 'web-lint-unparsed')?.line).toBe(2);
+
+    // Fix #2f: Valid escaped line continuations ('\\\n' and '\\\r\n') in quoted strings do NOT emit web-lint-unparsed
+    const lineCont = lint(
+      'wl-fix2-line-cont-ok.tsx',
+      `export function EscapedLineCont() {\n  const a = 'hello \\\nworld';\n  const b = "foo \\\r\nbar";\n  return <Button variant="brand">{a}{b}</Button>;\n}`,
+    );
+    expect(lineCont.r.status, lineCont.r.stdout).toBe(0);
+    expect(lineCont.out.findings).toEqual([]);
+  }, 60_000);
+
+  it('passes 30-idiom real-world React/TS corpus and neon-d round-1 and round-2 JSX/TSX regression fixes', () => {
+    type Finding = { rule: string; file: string; line: number; what: string; why: string; fix: string };
+    const lint = (name: string, src: string) => {
+      const p = join(dir, name);
+      writeFileSync(p, src);
+      const r = runPy(['--web-lint', p, '--json']);
+      const out = JSON.parse(r.stdout) as { ok: boolean; findings: Finding[] };
+      return { r, out, rules: new Set(out.findings.map((f) => f.rule)) };
+    };
+
+    // Corpus part A: 26 real-world React/TS idioms in no-semicolon style with exact expected findings and ZERO web-lint-unparsed
+    const corpus = lint(
+      'wl-nd-r1-jsx-30-idioms.tsx',
+      `type Keys<T> = { [K in keyof T]: T[K] }
+type Unwrap<T> = T extends Promise<infer U> ? U : T
+interface Row { id: string; fn: Map<string, <T>(x: T) => T> }
+const TONES = ['ok', 'warn'] as const
+let uninit
+const cfg = { ok: 1 } satisfies Record<string, number>
+const mask = (1 << 4) | (1 << uninit) | (cfg.ok >>> 1) | (cfg.ok >> 1)
+let bits = 1
+bits <<= 2
+bits >>= 1
+bits >>>= 1
+const reg = new Map<string, <T>(x: T) => T>()
+function isBtn(x: unknown): x is HTMLButtonElement { return Boolean(x) }
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const load = async <T,>(x: T): Promise<T> => <Button className="bg-red-500">{String(x)}</Button>
+const withCb = (cb: (x: number) => void, y: string) => <Badge className="bg-blue-500">{y}{String(cb(1))}</Badge>
+const Memo = React.memo((p: Row): JSX.Element => <Badge className="bg-blue-500">{p.id}</Badge>)
+const Fwd = React.forwardRef<HTMLButtonElement, Row>((p, ref): JSX.Element => (<Button ref={ref} className="bg-red-500">{p.id}</Button>))
+class Box<T> {
+  handler: <U>(x: U) => U = (x) => <Button className="bg-red-500">{String(x)}</Button>
+  render(): JSX.Element { return <Badge className="bg-blue-500">Box</Badge> }
+}
+export function Poly({ as: Tag = 'div', as, items, cond, mode, el }: { as?: any; items: Row[]; cond: boolean; mode: string; el: unknown }) {
+  const [rec] = useState<Record<string, number>>({})
+  const sql = tag<Row>\`select 1\`
+  const data = (el as HTMLElement)!.dataset
+  const calledAs = as(<Button className="bg-red-500">AsCall</Button>)
+  const mapped = items?.map((item): JSX.Element => (<Button className="bg-red-500">{item.id}</Button>)) ?? <Badge className="bg-blue-500">None</Badge>
+  const cmp = (mask < bits && bits > 0) ? <Button className="bg-red-500">CmpA</Button> : <Badge className="bg-blue-500">CmpB</Badge>
+  const noSemiObj = { card: <Card>(Note): <Button className="bg-red-500">NoSemi</Button></Card> }
+  const escaped = <div className={'bg-red-500\\ttext-sm\\np-2'} />
+  const joinedOk = <div className={['flex', 'gap-2'].join(' ')} />
+  const joinedBad = <div className={['bg', 'red', '500'].join('-')} />
+  const pascalStyle = <Style className="bg-red-500">body</Style>
+  const cpropBad = <div style={{ '--accent': '#ff0000', '--tint': 'rgb(10, 20, 30)' }} />
+  const cpropOk = <div style={{ '--accent': 'var(--brand)', '--mask': 'url(#fade)', '--step': 2 }} />
+  const genTag = <DataTable<Map<string, number>> className="bg-red-500" />
+  switch (mode) {
+    case 'a':
+      return <>{Memo}{Fwd}{calledAs}{mapped}{cmp}{noSemiObj.card}{escaped}{joinedOk}{joinedBad}{pascalStyle}{cpropBad}{cpropOk}{genTag}<Tag>{sql}{data}{TONES[0]}{rec.a}{String(isBtn(el))}{String(isStr(mode))}{String(reg.size)}{load('x')}{withCb(() => {}, 'y')}</Tag></>
+    default:
+      return <Button className="bg-red-500">Def</Button>
+  }
+}
+export default function exportDef(): <T>(x: T) => T { return <Button className="bg-red-500">ExpDef</Button> }`,
+    );
+    expect(corpus.r.status).toBe(1);
+    expect(corpus.rules).not.toContain('web-lint-unparsed');
+    expect(corpus.rules).not.toContain('no-inline-styles');
+    expect(corpus.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([
+      15, 16, 17, 18, 20, 21, 27, 28, 28, 29, 29, 30, 31, 33, 34, 35, 35, 37, 42, 45,
+    ]);
+    expect(corpus.out.findings.filter((f) => f.rule === 'no-restyle').map((f) => f.line)).toEqual([
+      15, 16, 17, 18, 20, 21, 27, 28, 28, 29, 29, 30, 34, 37, 42, 45,
+    ]);
+
+    // Corpus part B: dynamic .join('-') emits web-lint-unparsed, lowercase <style> audits CSS, and identifier as = 1 / { satisfies: ok } stay clean
+    const joinDyn = lint(
+      'wl-nd-r1-jsx-join-dyn.tsx',
+      `export function JoinDyn({ tone, ok }: { tone: string; ok: boolean }) {
+  let as = 1
+  const obj = { satisfies: ok, as }
+  return <div><span className={['bg', tone, '500'].join('-')} /><style>{\`.raw { color: #ff0000; }\`}</style>{obj.as}</div>
+}`,
+    );
+    expect(joinDyn.r.status).toBe(1);
+    expect(joinDyn.out.findings.filter((f) => f.rule === 'web-lint-unparsed').map((f) => f.line)).toEqual([
+      4,
+    ]);
+    expect(joinDyn.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([4]);
+
+    // Corpus part C: Per-file JSX/TSX isolation with shared external CSS (a.tsx focus-visible does NOT bleed into b.tsx; site.css does)
+    const jsxIsoDir = join(dir, 'wl-nd-r1-jsx-iso');
+    mkdirSync(jsxIsoDir, { recursive: true });
+    writeFileSync(
+      join(jsxIsoDir, 'site.css'),
+      `:root { --bg: #fff; --ink: #111; --surface: #fafafa; --accent: #a63d28; }\nbody { background: var(--bg); color: var(--ink); }`,
+    );
+    writeFileSync(
+      join(jsxIsoDir, 'a.tsx'),
+      `export function A() { return <button type="button" className="focus-visible:ring-2">A</button>; }`,
+    );
+    writeFileSync(
+      join(jsxIsoDir, 'b.tsx'),
+      `export function B() { return <button type="button">B</button>; }`,
+    );
+    const rJsxIso = runPy(['--web-lint', jsxIsoDir, '--json']);
+    expect(rJsxIso.status).toBe(1);
+    const jsxIsoOut = JSON.parse(rJsxIso.stdout) as { findings: Finding[] };
+    const focusHits = jsxIsoOut.findings.filter((f) => f.rule === 'focus-visible');
+    expect(focusHits.length).toBe(1);
+    expect(focusHits[0]?.file).toBe('b.tsx');
+
+    // Neon-d round-2 regressions:
+    // HIGH #1, #3, #4, MEDIUMs, and LOW <ui.Button>
+    const r2Regs = lint(
+      'wl-nd-r2-regressions.tsx',
+      `export function R2({ x, a, b, cond, raw }: { x: unknown; a: number; b: number; cond: boolean; raw: unknown }) {
+  const c1 = (x as number) < 5 && a < b ? <Button className="bg-red-500" /> : <Badge className="bg-blue-500" />;
+  const c1b = x as number < 5 && a < b ? (cond ? <Button className="bg-red-500" /> : null) : null;
+  const c2 = <div data-lt={a < b}>{a! / 2}<Button className="bg-red-500" /></div>;
+  const c3 = cond ? (v: number): JSX.Element => <Button className="bg-red-500">{v}</Button> : <Badge className="bg-blue-500" />;
+  function f(): (n: number) => number { return <Button className="bg-red-500" />; }
+  const c4 = { var: <Button className="bg-red-500" /> };
+  const c5 = raw as (<T>(v: T) => T);
+  const c6 = <div className={'bg-red-500' as const} />;
+  const c7 = <ui.Button className="bg-red-500" />;
+  return [c1, c1b, c2, c3, f, c4, c5, c6, c7];
+}`,
+    );
+    expect(r2Regs.r.status).toBe(1);
+    expect(r2Regs.rules).not.toContain('web-lint-unparsed');
+    expect(r2Regs.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([
+      2, 2, 3, 4, 5, 5, 6, 7, 9, 10,
+    ]);
+    expect(r2Regs.out.findings.filter((f) => f.rule === 'no-restyle').map((f) => f.line)).toEqual([
+      2, 2, 3, 4, 5, 5, 6, 7, 10,
+    ]);
+    expect(
+      r2Regs.out.findings.some(
+        (f) => f.rule === 'no-restyle' && f.what.includes('<ui.Button') && f.line === 10,
+      ),
+    ).toBe(true);
+
+    // HIGH #2: Static const lookup maps are audited when referenced in className; dynamic/undeclared fail loud; clean key ignored
+    const mapBad = lint(
+      'wl-nd-r2-h2-map-bad.tsx',
+      `const TONE_MAP = { ok: 'bg-red-500 p-[13px]' };
+export function BadMap({ tone }: { tone: string }) {
+  return <Button className={TONE_MAP[tone]}>Act</Button>;
+}`,
+    );
+    expect(mapBad.r.status).toBe(1);
+    expect(mapBad.rules).toContain('no-raw-colors');
+    expect(mapBad.rules).toContain('no-arbitrary-values');
+    expect(mapBad.rules).toContain('no-restyle');
+    expect(mapBad.out.findings.find((f) => f.rule === 'no-raw-colors')?.line).toBe(1);
+    expect(mapBad.out.findings.find((f) => f.rule === 'no-arbitrary-values')?.line).toBe(1);
+    expect(mapBad.out.findings.find((f) => f.rule === 'no-restyle')?.line).toBe(3);
+
+    const mapDyn = lint(
+      'wl-nd-r2-h2-map-dyn.tsx',
+      `const DYN_MAP = { ok: \`bg-\${tone}-500\` };
+export function DynMap({ tone }: { tone: string }) {
+  return <span className={DYN_MAP[tone]} />;
+}`,
+    );
+    expect(mapDyn.r.status).toBe(1);
+    expect(mapDyn.out.findings.find((f) => f.rule === 'require-static-classes')?.line).toBe(1);
+
+    const mapUnknown = lint(
+      'wl-nd-r2-h2-map-unknown.tsx',
+      `export function UnknownMap({ tone }: { tone: string }) {
+  return <span className={UNKNOWN_MAP[tone]} />;
+}`,
+    );
+    expect(mapUnknown.r.status).toBe(1);
+    expect(mapUnknown.out.findings.find((f) => f.rule === 'web-lint-unparsed')?.line).toBe(2);
+
+    const mapCleanKey = lint(
+      'wl-nd-r2-h2-map-key-ok.tsx',
+      `const TONE_MAP = { 'bg-red-500': 'text-foreground' };
+export function CleanKey({ tone }: { tone: string }) {
+  return <span className={TONE_MAP[tone] ?? 'text-foreground'}>OK</span>;
+}`,
+    );
+    expect(mapCleanKey.r.status, mapCleanKey.r.stdout).toBe(0);
+    expect(mapCleanKey.out.findings).toEqual([]);
+
+    // Local const map inside component + non-static map value + duplicate className props + boolean style prop + slop copy/emoji vs commented slop
+    const extraEdges = lint(
+      'wl-nd-r2-extra-edges.tsx',
+      `export function Extra({ tone, getCls }: { tone: string; getCls: () => string }) {
+  const LOCAL_MAP = { ok: 'bg-red-500', dyn: getCls() };
+  return (
+    <div style className="bg-red-500" className="p-[13px]">
+      {/* Unlock the power of \u{1F525} */}
+      <span className={LOCAL_MAP[tone]}>Elevate your craft \u{1F525}</span>
+    </div>
+  );
+}`,
+    );
+    expect(extraEdges.r.status).toBe(1);
+    expect(extraEdges.rules).toContain('no-inline-styles');
+    expect(extraEdges.rules).toContain('no-arbitrary-values');
+    expect(extraEdges.rules).toContain('web-lint-unparsed');
+    expect(extraEdges.out.findings.filter((f) => f.rule === 'no-raw-colors').map((f) => f.line)).toEqual([
+      4, 2,
+    ]);
+    expect(extraEdges.out.findings.filter((f) => f.rule === 'no-slop-patterns').map((f) => f.line)).toEqual([
+      6, 6,
+    ]);
+
+    // LOW: Running check_design.py --web-lint <tmp.tsx> with cwd=tmpdir and NODE_PATH='' (no esbuild/typescript resolvable) emits web-lint-unparsed
+    const noParserFile = join(dir, 'wl-nd-r2-no-parser.tsx');
+    writeFileSync(noParserFile, `export function Ok() { return <div className="flex">Hi</div>; }`);
+    const rNoParser = spawnSync(python, ['-B', CHECK_DESIGN, '--web-lint', noParserFile, '--json'], {
+      encoding: 'utf8',
+      cwd: dir,
+      env: { ...process.env, NODE_PATH: '' },
+    });
+    expect(rNoParser.status).toBe(1);
+    const noParserOut = JSON.parse(rNoParser.stdout) as { ok: boolean; findings: Finding[] };
+    expect(noParserOut.ok).toBe(false);
+    const noParserFinding = noParserOut.findings.find((f) => f.rule === 'web-lint-unparsed');
+    expect(noParserFinding?.why).toContain(
+      'JSX/TSX parser unavailable: neither esbuild (transformSync) nor typescript (createSourceFile/transpileModule) was found in cwd or target root',
+    );
+  }, 60_000);
+
+  it('covers neon-d round-3 JSX/TSX fixes (pragmas, cva/join, motion-reduce, <style>, resolution trust, UTF-8, const-map collisions, TS fallback, failure reasons)', () => {
+    type Finding = { rule: string; file: string; line: number; what: string; why: string; fix: string };
+    const runW = (target: string, cwd?: string, env?: Record<string, string>) => {
+      const r = spawnSync(python, ['-B', CHECK_DESIGN, '--web-lint', target, '--json'], {
+        encoding: 'utf8',
+        cwd,
+        env: env ? { ...process.env, ...env } : process.env,
+      });
+      const out = JSON.parse(r.stdout) as { ok: boolean; findings: Finding[] };
+      return { r, out, rules: new Set(out.findings.map((f) => f.rule)) };
+    };
+    const lint = (name: string, src: string, env?: Record<string, string>) => {
+      const p = join(dir, name);
+      writeFileSync(p, src);
+      return runW(p, undefined, env);
+    };
+    const ruleLines = (fs: Finding[], rule: string) => fs.filter((f) => f.rule === rule).map((f) => f.line);
+    const mkPkg = (root: string, pkg: string, body: string) => {
+      const d = join(root, 'node_modules', pkg);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, 'index.js'), body);
+    };
+
+    // 1. HIGH #1: JSX pragmas neutralized with exact line numbers; strings untouched
+    for (const [label, pragma, line] of [
+      ['emotion', '/** @jsxImportSource @emotion/react */', 4],
+      ['custom-h', '/** @jsx h */\n/** @jsxFrag Fragment */', 5],
+      ['runtime', '// @jsxRuntime automatic', 4],
+    ] as const) {
+      const res = lint(
+        `wl-r3-p-${label}.tsx`,
+        `${pragma}\nconst s = "/* @jsx h */";\nexport function P() {\n  return <Button className="bg-red-500">{s}</Button>;\n}`,
+      );
+      expect(res.rules, label).not.toContain('web-lint-unparsed');
+      expect(ruleLines(res.out.findings, 'no-raw-colors'), label).toEqual([line]);
+      expect(ruleLines(res.out.findings, 'no-restyle'), label).toEqual([line]);
+    }
+
+    // 2. HIGH #2: cva/join fail loud; array.join('-') still audits
+    const rCva = lint(
+      'wl-r3-cva.tsx',
+      `export const H = () => (\n  <div>\n    <span className={cva('flex', { variants: { tone: { bad: 'bg-red-500 p-[13px]' } } })} />\n    <span className={join('bg-red-500')} />\n    <span className={['bg', 'red', '500'].join('-')} />\n  </div>\n);`,
+    );
+    expect(ruleLines(rCva.out.findings, 'web-lint-unparsed')).toEqual([3, 4]);
+    expect(ruleLines(rCva.out.findings, 'no-raw-colors')).toEqual([5]);
+
+    // 3. HIGH #3: motion-reduce: / motion-safe: satisfy reduced-motion in TSX and HTML
+    for (const [k, cls] of [
+      ['reduce', 'focus-visible:outline-2 motion-reduce:transition-none'],
+      ['stacked', 'focus-visible:outline-2 hover:motion-reduce:animate-none'],
+      ['safe', 'focus-visible:outline-2 motion-safe:transition-transform'],
+    ] as const) {
+      const ok = lint(
+        `wl-r3-m-${k}.tsx`,
+        `export const M = () => <div><style>{'.b{transition:transform 180ms ease-out}'}</style><button type="button" className="${cls}">Go</button></div>;`,
+      );
+      expect(ok.r.status, `${k}: ${ok.r.stdout}`).toBe(0);
+    }
+    expect(
+      lint(
+        'wl-r3-m.html',
+        `<!doctype html><html lang="en"><head><script src="https://cdn.tailwindcss.com"></script><style>:root{--bg:#fff;--ink:#111}.b{transition:transform 180ms ease-out}</style></head><body><button type="button" class="b focus-visible:outline-2 motion-reduce:transition-none">Go</button></body></html>`,
+      ).r.status,
+    ).toBe(0);
+
+    // 4. HIGH #4: <style dangerouslySetInnerHTML> & <style> children static vs dynamic (<Style> ignored)
+    const stOk = lint(
+      'wl-r3-st-ok.tsx',
+      `export const S = () => (\n  <div>\n    <style dangerouslySetInnerHTML={{ __html: '.a{color:#ff0000}' }} />\n    <style dangerouslySetInnerHTML={{ __html: '.b{' + 'background:#00ff00}' }} />\n    <style>{'.c{color:#0000ff}'}</style>\n    <Style dangerouslySetInnerHTML={{ __html: cssVar }}>{cssVar}</Style>\n  </div>\n);`,
+    );
+    expect(stOk.rules).not.toContain('web-lint-unparsed');
+    expect(ruleLines(stOk.out.findings, 'no-raw-colors')).toEqual([3, 4, 5]);
+    const stDyn = lint(
+      'wl-r3-st-dyn.tsx',
+      `export const D = ({ cssVar, obj, c, getCss }: any) => (\n  <div>\n    <style dangerouslySetInnerHTML={{ __html: cssVar }} />\n    <style dangerouslySetInnerHTML={obj} />\n    <style>{cssVar}</style>\n    <style>{getCss()}</style>\n    <style>{\`.a{color:\${c}}\`}</style>\n  </div>\n);`,
+    );
+    expect(ruleLines(stDyn.out.findings, 'web-lint-unparsed')).toEqual([3, 4, 5, 6, 7]);
+
+    // 5. MEDIUM #5: Nested sub/node_modules/esbuild never executed; cwd preferred over targetRoot
+    const trust = join(dir, 'wl-r3-trust');
+    const cwdDir = join(dir, 'wl-r3-cwd');
+    const [pwn, tgtM, cwdM] = [join(trust, 'pwn'), join(trust, 'tgt'), join(cwdDir, 'cwd')];
+    const stub = (m: string, code = '') =>
+      `require('fs').writeFileSync(${JSON.stringify(m)},'1');module.exports={transformSync:(_s,o)=>({code:${code || "''"},map:'{"version":3,"mappings":"AAAA"}'})};`;
+    mkPkg(join(trust, 'sub'), 'esbuild', stub(pwn));
+    mkPkg(trust, 'esbuild', stub(tgtM));
+    mkPkg(cwdDir, 'esbuild', stub(cwdM, `o.jsxFactory+'(Button,{className:"bg-red-500"});'`));
+    writeFileSync(join(trust, 'sub', 'A.tsx'), `export const A = () => <div />;`);
+    expect(runW(trust, cwdDir, { NODE_PATH: '' }).r.status).toBe(1);
+    expect(() => readFileSync(pwn)).toThrow();
+    expect(() => readFileSync(tgtM)).toThrow();
+    expect(readFileSync(cwdM, 'utf8')).toBe('1');
+
+    const nOnly = join(dir, 'wl-r3-nested');
+    const pwn2 = join(nOnly, 'pwn2');
+    mkPkg(join(nOnly, 'sub'), 'esbuild', stub(pwn2));
+    writeFileSync(join(nOnly, 'sub', 'P.tsx'), `export const P = () => <div />;`);
+    const rN = runW(nOnly, dir, { NODE_PATH: '' });
+    expect(() => readFileSync(pwn2)).toThrow();
+    expect(
+      rN.out.findings.some((f) => f.rule === 'web-lint-unparsed' && f.why.includes('neither esbuild')),
+    ).toBe(true);
+
+    // 6. MEDIUM #6: UTF-8 emoji survives LC_ALL=C
+    const u8 = lint('wl-r3-u8.tsx', `export const E = () => <span>Launch \u{1F525}</span>;`, { LC_ALL: 'C' });
+    expect(u8.rules).toContain('no-slop-patterns');
+    expect(u8.rules).not.toContain('web-lint-unparsed');
+
+    // 7. MEDIUM #7: Shadowed/duplicate const map names fail loud with web-lint-unparsed
+    for (const [k, src] of [
+      [
+        'dup',
+        `export const A=(t:string)=>{const M={ok:'text-foreground'};return <span className={M[t]}/>};\nexport const B=(t:string)=>{const M={ok:'bg-red-500'};return <span className={M[t]}/>};`,
+      ],
+      [
+        'param',
+        `const M={ok:'text-foreground'};export function F({M,t}:any){return <span className={M[t]}/>}`,
+      ],
+      [
+        'let',
+        `const M={ok:'text-foreground'};export function F(t:string){let M={ok:'bg-red-500'};return <span className={M[t]}/>}`,
+      ],
+      ['arrow', `const M={ok:'text-foreground'};export const F=(M:any)=><span className={M['ok']}/>;`],
+    ] as const) {
+      expect(lint(`wl-r3-c-${k}.tsx`, src).rules, k).toContain('web-lint-unparsed');
+    }
+
+    // 8. MEDIUM #8: TS fallback skips TS7 stub in cwd, uses TS5 stub in targetRoot (ESNext + parseDiagnostics)
+    const tsCwd = join(dir, 'wl-r3-tscwd');
+    const tsTgt = join(dir, 'wl-r3-tstgt');
+    mkPkg(tsCwd, 'typescript', `module.exports={version:'7.0.0'};`);
+    mkPkg(
+      tsTgt,
+      'typescript',
+      `module.exports={ScriptTarget:{ESNext:99},ScriptKind:{JSX:2,TSX:4},JsxEmit:{React:2},ModuleKind:{ESNext:99},flattenDiagnosticMessageText:String,createSourceFile:(_f,t)=>{const i=t.indexOf('SYNTAX_BOOM');return{parseDiagnostics:i>=0?[{start:i,messageText:'stub TS parse error'}]:[],getLineAndCharacterOfPosition:p=>({line:t.slice(0,p).split('\\n').length-1,character:0})};},transpileModule:(t,o)=>{if(o?.compilerOptions?.module!==99)throw new Error('no ESNext');if(/@jsx\\b/i.test(t))throw new Error('pragma');return{outputText:o.compilerOptions.jsxFactory+'(Button,{className:"bg-red-500"},"Go");\\n',sourceMapText:'{"version":3,"mappings":"AAAA"}'};}};`,
+    );
+    writeFileSync(
+      join(tsTgt, 'good.tsx'),
+      `/** @jsx h */\nexport const G = () => <Button className="bg-red-500">Go</Button>;`,
+    );
+    writeFileSync(join(tsTgt, 'bad.tsx'), `export function B() {\n  // l2\n  SYNTAX_BOOM\n}`);
+    const tsOut = runW(tsTgt, tsCwd, { NODE_PATH: '', HILDEGARD_WEB_LINT_SKIP_ESBUILD: '1' }).out;
+    expect(tsOut.findings.some((f) => f.file === 'good.tsx' && f.rule === 'no-restyle')).toBe(true);
+    expect(tsOut.findings.some((f) => f.file === 'good.tsx' && f.rule === 'no-raw-colors')).toBe(true);
+    const tsErr = tsOut.findings.find((f) => f.file === 'bad.tsx' && f.rule === 'web-lint-unparsed');
+    expect(tsErr?.line).toBe(3);
+    expect(tsErr?.why).toContain('stub TS parse error');
+
+    // 9. MEDIUM #9: Missing node surfaces real OSError reason
+    const noNode = join(dir, 'wl-r3-nonode.tsx');
+    writeFileSync(noNode, `export const X = () => <div />;`);
+    const pyExe = spawnSync(python, ['-c', 'import sys; print(sys.executable)'], {
+      encoding: 'utf8',
+    }).stdout.trim();
+    const rNoNode = spawnSync(pyExe || python, ['-B', CHECK_DESIGN, '--web-lint', noNode, '--json'], {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: '' },
+    });
+    expect(
+      (JSON.parse(rNoNode.stdout) as { findings: Finding[] }).findings.find(
+        (f) => f.rule === 'web-lint-unparsed',
+      )?.why,
+    ).toContain('JSX/TSX transform failed to start node:');
   }, 60_000);
 });
