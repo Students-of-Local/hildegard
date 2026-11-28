@@ -3117,6 +3117,173 @@ export function CleanKey({ tone }: { tone: string }) {
     const noParserOut = JSON.parse(rNoParser.stdout) as { ok: boolean; findings: Finding[] };
     expect(noParserOut.ok).toBe(false);
     const noParserFinding = noParserOut.findings.find((f) => f.rule === 'web-lint-unparsed');
-    expect(noParserFinding?.why).toContain('JSX/TSX parser unavailable');
+    expect(noParserFinding?.why).toContain(
+      'JSX/TSX parser unavailable: neither esbuild (transformSync) nor typescript (createSourceFile/transpileModule) was found in cwd or target root',
+    );
+  }, 60_000);
+
+  it('covers neon-d round-3 JSX/TSX fixes (pragmas, cva/join, motion-reduce, <style>, resolution trust, UTF-8, const-map collisions, TS fallback, failure reasons)', () => {
+    type Finding = { rule: string; file: string; line: number; what: string; why: string; fix: string };
+    const runW = (target: string, cwd?: string, env?: Record<string, string>) => {
+      const r = spawnSync(python, ['-B', CHECK_DESIGN, '--web-lint', target, '--json'], {
+        encoding: 'utf8',
+        cwd,
+        env: env ? { ...process.env, ...env } : process.env,
+      });
+      const out = JSON.parse(r.stdout) as { ok: boolean; findings: Finding[] };
+      return { r, out, rules: new Set(out.findings.map((f) => f.rule)) };
+    };
+    const lint = (name: string, src: string, env?: Record<string, string>) => {
+      const p = join(dir, name);
+      writeFileSync(p, src);
+      return runW(p, undefined, env);
+    };
+    const ruleLines = (fs: Finding[], rule: string) => fs.filter((f) => f.rule === rule).map((f) => f.line);
+    const mkPkg = (root: string, pkg: string, body: string) => {
+      const d = join(root, 'node_modules', pkg);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, 'index.js'), body);
+    };
+
+    // 1. HIGH #1: JSX pragmas neutralized with exact line numbers; strings untouched
+    for (const [label, pragma, line] of [
+      ['emotion', '/** @jsxImportSource @emotion/react */', 4],
+      ['custom-h', '/** @jsx h */\n/** @jsxFrag Fragment */', 5],
+      ['runtime', '// @jsxRuntime automatic', 4],
+    ] as const) {
+      const res = lint(
+        `wl-r3-p-${label}.tsx`,
+        `${pragma}\nconst s = "/* @jsx h */";\nexport function P() {\n  return <Button className="bg-red-500">{s}</Button>;\n}`,
+      );
+      expect(res.rules, label).not.toContain('web-lint-unparsed');
+      expect(ruleLines(res.out.findings, 'no-raw-colors'), label).toEqual([line]);
+      expect(ruleLines(res.out.findings, 'no-restyle'), label).toEqual([line]);
+    }
+
+    // 2. HIGH #2: cva/join fail loud; array.join('-') still audits
+    const rCva = lint(
+      'wl-r3-cva.tsx',
+      `export const H = () => (\n  <div>\n    <span className={cva('flex', { variants: { tone: { bad: 'bg-red-500 p-[13px]' } } })} />\n    <span className={join('bg-red-500')} />\n    <span className={['bg', 'red', '500'].join('-')} />\n  </div>\n);`,
+    );
+    expect(ruleLines(rCva.out.findings, 'web-lint-unparsed')).toEqual([3, 4]);
+    expect(ruleLines(rCva.out.findings, 'no-raw-colors')).toEqual([5]);
+
+    // 3. HIGH #3: motion-reduce: / motion-safe: satisfy reduced-motion in TSX and HTML
+    for (const [k, cls] of [
+      ['reduce', 'focus-visible:outline-2 motion-reduce:transition-none'],
+      ['stacked', 'focus-visible:outline-2 hover:motion-reduce:animate-none'],
+      ['safe', 'focus-visible:outline-2 motion-safe:transition-transform'],
+    ] as const) {
+      const ok = lint(
+        `wl-r3-m-${k}.tsx`,
+        `export const M = () => <div><style>{'.b{transition:transform 180ms ease-out}'}</style><button type="button" className="${cls}">Go</button></div>;`,
+      );
+      expect(ok.r.status, `${k}: ${ok.r.stdout}`).toBe(0);
+    }
+    expect(
+      lint(
+        'wl-r3-m.html',
+        `<!doctype html><html lang="en"><head><script src="https://cdn.tailwindcss.com"></script><style>:root{--bg:#fff;--ink:#111}.b{transition:transform 180ms ease-out}</style></head><body><button type="button" class="b focus-visible:outline-2 motion-reduce:transition-none">Go</button></body></html>`,
+      ).r.status,
+    ).toBe(0);
+
+    // 4. HIGH #4: <style dangerouslySetInnerHTML> & <style> children static vs dynamic (<Style> ignored)
+    const stOk = lint(
+      'wl-r3-st-ok.tsx',
+      `export const S = () => (\n  <div>\n    <style dangerouslySetInnerHTML={{ __html: '.a{color:#ff0000}' }} />\n    <style dangerouslySetInnerHTML={{ __html: '.b{' + 'background:#00ff00}' }} />\n    <style>{'.c{color:#0000ff}'}</style>\n    <Style dangerouslySetInnerHTML={{ __html: cssVar }}>{cssVar}</Style>\n  </div>\n);`,
+    );
+    expect(stOk.rules).not.toContain('web-lint-unparsed');
+    expect(ruleLines(stOk.out.findings, 'no-raw-colors')).toEqual([3, 4, 5]);
+    const stDyn = lint(
+      'wl-r3-st-dyn.tsx',
+      `export const D = ({ cssVar, obj, c, getCss }: any) => (\n  <div>\n    <style dangerouslySetInnerHTML={{ __html: cssVar }} />\n    <style dangerouslySetInnerHTML={obj} />\n    <style>{cssVar}</style>\n    <style>{getCss()}</style>\n    <style>{\`.a{color:\${c}}\`}</style>\n  </div>\n);`,
+    );
+    expect(ruleLines(stDyn.out.findings, 'web-lint-unparsed')).toEqual([3, 4, 5, 6, 7]);
+
+    // 5. MEDIUM #5: Nested sub/node_modules/esbuild never executed; cwd preferred over targetRoot
+    const trust = join(dir, 'wl-r3-trust');
+    const cwdDir = join(dir, 'wl-r3-cwd');
+    const [pwn, tgtM, cwdM] = [join(trust, 'pwn'), join(trust, 'tgt'), join(cwdDir, 'cwd')];
+    const stub = (m: string, code = '') =>
+      `require('fs').writeFileSync(${JSON.stringify(m)},'1');module.exports={transformSync:(_s,o)=>({code:${code || "''"},map:'{"version":3,"mappings":"AAAA"}'})};`;
+    mkPkg(join(trust, 'sub'), 'esbuild', stub(pwn));
+    mkPkg(trust, 'esbuild', stub(tgtM));
+    mkPkg(cwdDir, 'esbuild', stub(cwdM, `o.jsxFactory+'(Button,{className:"bg-red-500"});'`));
+    writeFileSync(join(trust, 'sub', 'A.tsx'), `export const A = () => <div />;`);
+    expect(runW(trust, cwdDir, { NODE_PATH: '' }).r.status).toBe(1);
+    expect(() => readFileSync(pwn)).toThrow();
+    expect(() => readFileSync(tgtM)).toThrow();
+    expect(readFileSync(cwdM, 'utf8')).toBe('1');
+
+    const nOnly = join(dir, 'wl-r3-nested');
+    const pwn2 = join(nOnly, 'pwn2');
+    mkPkg(join(nOnly, 'sub'), 'esbuild', stub(pwn2));
+    writeFileSync(join(nOnly, 'sub', 'P.tsx'), `export const P = () => <div />;`);
+    const rN = runW(nOnly, dir, { NODE_PATH: '' });
+    expect(() => readFileSync(pwn2)).toThrow();
+    expect(
+      rN.out.findings.some((f) => f.rule === 'web-lint-unparsed' && f.why.includes('neither esbuild')),
+    ).toBe(true);
+
+    // 6. MEDIUM #6: UTF-8 emoji survives LC_ALL=C
+    const u8 = lint('wl-r3-u8.tsx', `export const E = () => <span>Launch \u{1F525}</span>;`, { LC_ALL: 'C' });
+    expect(u8.rules).toContain('no-slop-patterns');
+    expect(u8.rules).not.toContain('web-lint-unparsed');
+
+    // 7. MEDIUM #7: Shadowed/duplicate const map names fail loud with web-lint-unparsed
+    for (const [k, src] of [
+      [
+        'dup',
+        `export const A=(t:string)=>{const M={ok:'text-foreground'};return <span className={M[t]}/>};\nexport const B=(t:string)=>{const M={ok:'bg-red-500'};return <span className={M[t]}/>};`,
+      ],
+      [
+        'param',
+        `const M={ok:'text-foreground'};export function F({M,t}:any){return <span className={M[t]}/>}`,
+      ],
+      [
+        'let',
+        `const M={ok:'text-foreground'};export function F(t:string){let M={ok:'bg-red-500'};return <span className={M[t]}/>}`,
+      ],
+      ['arrow', `const M={ok:'text-foreground'};export const F=(M:any)=><span className={M['ok']}/>;`],
+    ] as const) {
+      expect(lint(`wl-r3-c-${k}.tsx`, src).rules, k).toContain('web-lint-unparsed');
+    }
+
+    // 8. MEDIUM #8: TS fallback skips TS7 stub in cwd, uses TS5 stub in targetRoot (ESNext + parseDiagnostics)
+    const tsCwd = join(dir, 'wl-r3-tscwd');
+    const tsTgt = join(dir, 'wl-r3-tstgt');
+    mkPkg(tsCwd, 'typescript', `module.exports={version:'7.0.0'};`);
+    mkPkg(
+      tsTgt,
+      'typescript',
+      `module.exports={ScriptTarget:{ESNext:99},ScriptKind:{JSX:2,TSX:4},JsxEmit:{React:2},ModuleKind:{ESNext:99},flattenDiagnosticMessageText:String,createSourceFile:(_f,t)=>{const i=t.indexOf('SYNTAX_BOOM');return{parseDiagnostics:i>=0?[{start:i,messageText:'stub TS parse error'}]:[],getLineAndCharacterOfPosition:p=>({line:t.slice(0,p).split('\\n').length-1,character:0})};},transpileModule:(t,o)=>{if(o?.compilerOptions?.module!==99)throw new Error('no ESNext');if(/@jsx\\b/i.test(t))throw new Error('pragma');return{outputText:o.compilerOptions.jsxFactory+'(Button,{className:"bg-red-500"},"Go");\\n',sourceMapText:'{"version":3,"mappings":"AAAA"}'};}};`,
+    );
+    writeFileSync(
+      join(tsTgt, 'good.tsx'),
+      `/** @jsx h */\nexport const G = () => <Button className="bg-red-500">Go</Button>;`,
+    );
+    writeFileSync(join(tsTgt, 'bad.tsx'), `export function B() {\n  // l2\n  SYNTAX_BOOM\n}`);
+    const tsOut = runW(tsTgt, tsCwd, { NODE_PATH: '', HILDEGARD_WEB_LINT_SKIP_ESBUILD: '1' }).out;
+    expect(tsOut.findings.some((f) => f.file === 'good.tsx' && f.rule === 'no-restyle')).toBe(true);
+    expect(tsOut.findings.some((f) => f.file === 'good.tsx' && f.rule === 'no-raw-colors')).toBe(true);
+    const tsErr = tsOut.findings.find((f) => f.file === 'bad.tsx' && f.rule === 'web-lint-unparsed');
+    expect(tsErr?.line).toBe(3);
+    expect(tsErr?.why).toContain('stub TS parse error');
+
+    // 9. MEDIUM #9: Missing node surfaces real OSError reason
+    const noNode = join(dir, 'wl-r3-nonode.tsx');
+    writeFileSync(noNode, `export const X = () => <div />;`);
+    const pyExe = spawnSync(python, ['-c', 'import sys; print(sys.executable)'], {
+      encoding: 'utf8',
+    }).stdout.trim();
+    const rNoNode = spawnSync(pyExe || python, ['-B', CHECK_DESIGN, '--web-lint', noNode, '--json'], {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: '' },
+    });
+    expect(
+      (JSON.parse(rNoNode.stdout) as { findings: Finding[] }).findings.find(
+        (f) => f.rule === 'web-lint-unparsed',
+      )?.why,
+    ).toContain('JSX/TSX transform failed to start node:');
   }, 60_000);
 });

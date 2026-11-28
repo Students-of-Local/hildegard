@@ -2314,7 +2314,7 @@ HTML_TAG_NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9:-]*")
 HTML_ATTR_NAME_RE = re.compile(r"[A-Za-z_:][A-Za-z0-9_.:-]*")
 HTML_INTERACTIVE_TAGS = frozenset({"button", "input", "select", "textarea"})
 HTML_REGION_TAGS = frozenset({"header", "nav", "section", "article", "footer"})
-KNOWN_CLASS_HELPERS = frozenset("cn clsx cx classNames classnames twMerge twJoin cva join".split())
+KNOWN_CLASS_HELPERS = frozenset("cn clsx cx classNames classnames twMerge twJoin".split())
 JS_REGEX_KEYWORDS = frozenset("return case throw in instanceof typeof void delete new else do of yield await export default".split())
 JS_PAREN_REGEX_KEYWORDS = frozenset("if while for with".split())
 JS_STR_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "f": "\f", "v": "\v", "b": "\b", "0": "\0", "\\": "\\", "'": "'", '"': '"', "`": "`"}
@@ -2328,7 +2328,50 @@ CSS_EASE_IN_ONLY_RE = re.compile(r"(?<![A-Za-z0-9_-])ease-in(?![A-Za-z0-9_-])", 
 
 _JSX_TRANSFORM_NODE_SCRIPT = r"""
 const fs = require("fs");
-const path = require("path");
+const PRAGMA_RE = /@jsx(?:ImportSource|Runtime|Frag)?\b/gi;
+function neutralizeJsxPragmas(src) {
+  if (!/@jsx/i.test(src)) return src;
+  let out = "", i = 0, n = src.length;
+  const tpl = [];
+  const scanTpl = (s) => {
+    for (let j = s + 1; j < n; j++) {
+      const c = src[j];
+      if (c === "\\" && j + 1 < n) { j++; continue; }
+      if (c === "$" && src[j + 1] === "{") { tpl.push(0); out += src.slice(s, j + 2); return j + 2; }
+      if (c === "`") { out += src.slice(s, j + 1); return j + 1; }
+    }
+    out += src.slice(s); return n;
+  };
+  while (i < n) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"') {
+      let j = i + 1;
+      while (j < n) {
+        const c = src[j];
+        if (c === "\\" && j + 1 < n) { j += src[j + 1] === "\r" && src[j + 2] === "\n" ? 3 : 2; continue; }
+        if (c === ch) { j++; break; }
+        if (c === "\n" || c === "\r") break;
+        j++;
+      }
+      out += src.slice(i, j); i = j; continue;
+    }
+    if (ch === "`") { i = scanTpl(i); continue; }
+    if (ch === "{") { if (tpl.length) tpl[tpl.length - 1]++; out += ch; i++; continue; }
+    if (ch === "}") {
+      if (tpl.length && tpl[tpl.length - 1] === 0) { tpl.pop(); i = scanTpl(i); continue; }
+      if (tpl.length) tpl[tpl.length - 1]--;
+      out += ch; i++; continue;
+    }
+    if (ch === "/" && (src[i + 1] === "/" || src[i + 1] === "*")) {
+      const e = src[i + 1] === "/" ? src.indexOf("\n", i + 2) : src.indexOf("*/", i + 2);
+      const j = e < 0 ? n : (src[i + 1] === "/" ? e : e + 2);
+      out += src.slice(i, j).replace(PRAGMA_RE, (m) => "@_sx" + m.slice(4));
+      i = j; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
 function pickUnique(src, base) {
   let name = base, n = 1;
   while (src.includes(name)) name = base + "_" + n++;
@@ -2337,29 +2380,23 @@ function pickUnique(src, base) {
 function resolveParser(paths) {
   const seen = [];
   for (const p of paths) if (p && !seen.includes(p)) seen.push(p);
-  try { return { kind: "esbuild", mod: require(require.resolve("esbuild", { paths: seen })) }; } catch {}
-  try {
-    const ts = require(require.resolve("typescript", { paths: seen }));
-    if (typeof ts.createSourceFile === "function" && typeof ts.transpileModule === "function") {
-      return { kind: "typescript", mod: ts };
+  if (process.env.HILDEGARD_WEB_LINT_SKIP_ESBUILD !== "1") {
+    for (const p of seen) {
+      try { const mod = require(require.resolve("esbuild", { paths: [p] })); if (mod && typeof mod.transformSync === "function") return { kind: "esbuild", mod }; } catch {}
     }
-  } catch {}
+  }
+  for (const p of seen) {
+    try { const ts = require(require.resolve("typescript", { paths: [p] })); if (ts && typeof ts.createSourceFile === "function" && typeof ts.transpileModule === "function") return { kind: "typescript", mod: ts }; } catch {}
+  }
   return null;
 }
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-const targetDir = input.targetDir || "", cwd = process.cwd();
-const cache = new Map(), results = [];
+const parser = resolveParser([process.cwd(), input.targetDir || ""]);
+const results = [];
 for (const item of input.files || []) {
-  const fileDir = item.path ? path.dirname(item.path) : "";
-  const key = fileDir + "\0" + targetDir + "\0" + cwd;
-  let parser = cache.get(key);
-  if (parser === undefined) {
-    parser = resolveParser([fileDir, targetDir, cwd]);
-    cache.set(key, parser);
-  }
   if (!parser) { results.push({ ok: false, unavailable: true }); continue; }
-  const src = item.src || "", isTsx = item.ext === ".tsx";
-  const jsxFactory = pickUnique(src, "__HL_JSX__"), jsxFragment = pickUnique(src, "__HL_FRAG__");
+  const rawSrc = item.src || "", isTsx = item.ext === ".tsx", src = neutralizeJsxPragmas(rawSrc);
+  const jsxFactory = pickUnique(rawSrc, "__HL_JSX__"), jsxFragment = pickUnique(rawSrc, "__HL_FRAG__");
   if (parser.kind === "esbuild") {
     try {
       const out = parser.mod.transformSync(src, {
@@ -2392,7 +2429,7 @@ for (const item of input.files || []) {
     try {
       const out = ts.transpileModule(src, {
         fileName: item.path || (isTsx ? "file.tsx" : "file.jsx"),
-        compilerOptions: { jsx: ts.JsxEmit.React, jsxFactory, jsxFragmentFactory: jsxFragment, target: ts.ScriptTarget.ESNext, removeComments: true, sourceMap: true },
+        compilerOptions: { jsx: ts.JsxEmit.React, jsxFactory, jsxFragmentFactory: jsxFragment, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext, removeComments: true, sourceMap: true },
       });
       const sm = out.sourceMapText ? JSON.parse(out.sourceMapText) : {};
       results.push({ ok: true, code: out.outputText || "", mappings: sm.mappings || "", jsxFactory, jsxFragment });
@@ -2406,22 +2443,26 @@ process.stdout.write(JSON.stringify({ results }));
 
 
 def _transform_jsx_files_batch(jsx_items, target_dir):
-    """Transform all .jsx/.tsx files in one Node subprocess using local esbuild or typescript JS API."""
+    """Transform all .jsx/.tsx files in one Node subprocess by running the resolved workspace/project esbuild or typescript module."""
     if not jsx_items:
         return []
     payload = json.dumps({"targetDir": target_dir, "files": [{"path": os.path.abspath(it["path"]), "ext": it["ext"], "src": it["text"]} for it in jsx_items]})
     try:
-        proc = subprocess.run(["node", "-e", _JSX_TRANSFORM_NODE_SCRIPT], input=payload, text=True, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return [{"ok": False, "unavailable": True} for _ in jsx_items]
-    if proc.returncode == 0 and proc.stdout.strip():
+        proc = subprocess.run(["node", "-e", _JSX_TRANSFORM_NODE_SCRIPT], input=payload, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        return [{"ok": False, "unavailable": True, "reason": f"JSX/TSX transform timed out after 30s ({len(jsx_items)} file(s))"} for _ in jsx_items]
+    except OSError as exc:
+        return [{"ok": False, "unavailable": True, "reason": f"JSX/TSX transform failed to start node: {exc}"} for _ in jsx_items]
+    if proc.returncode != 0:
+        return [{"ok": False, "unavailable": True, "reason": f"JSX/TSX transform exited with code {proc.returncode}: {(proc.stderr or '').strip()[:160]}"} for _ in jsx_items]
+    if proc.stdout.strip():
         try:
             res = json.loads(proc.stdout).get("results")
             if isinstance(res, list) and len(res) == len(jsx_items):
                 return res
         except json.JSONDecodeError:
             pass
-    return [{"ok": False, "unavailable": True} for _ in jsx_items]
+    return [{"ok": False, "unavailable": True, "reason": "JSX/TSX transform returned malformed JSON output"} for _ in jsx_items]
 
 
 def _build_sourcemap_line_lookup(code, mappings):
@@ -2724,58 +2765,147 @@ def _skip_decl_init(tokens, code, idx):
 
 
 def _collect_const_maps(tokens, code, map_offset):
-    """Collect every `const IDENT = { ... }` object literal in transformed JS, merging duplicate names."""
-    maps, n = {}, len(tokens)
+    """Collect uniquely-bound `const IDENT = { ... }` object literals, dropping shadowed/duplicate bindings."""
+    maps, bindings, n = {}, {}, len(tokens)
+    def bind(name):
+        bindings[name] = bindings.get(name, 0) + 1
+    def pat(s, e):
+        s, e = _strip_outer_parens(tokens, s, e)
+        if s < e and tokens[s][1] == "...":
+            s += 1
+        if s >= e:
+            return
+        s, e = _strip_outer_parens(tokens, s, _split_top_level_ops(tokens, s, e, {"="})[0][1])
+        if e - s == 1 and tokens[s][0] == "IDENT":
+            bind(tokens[s][1])
+        elif s < e and tokens[s][1] == "[" and _match_delim(tokens, s) == e - 1:
+            for ps, pe in _split_top_level_ops(tokens, s + 1, e - 1, {","}):
+                pat(ps, pe)
+        elif s < e and tokens[s][1] == "{" and _match_delim(tokens, s) == e - 1:
+            for ps, pe in _split_top_level_ops(tokens, s + 1, e - 1, {","}):
+                if ps >= pe:
+                    continue
+                if tokens[ps][1] == "...":
+                    pat(ps + 1, pe)
+                    continue
+                depth, sep_i, sep_op = 0, -1, ""
+                for idx in range(ps, pe):
+                    d = _delim_delta(tokens[idx])
+                    if d:
+                        depth = max(0, depth + d)
+                    elif depth == 0 and tokens[idx][0] == "OP" and tokens[idx][1] in (":", "="):
+                        sep_i, sep_op = idx, tokens[idx][1]
+                        break
+                if sep_op == ":":
+                    pat(sep_i + 1, pe)
+                elif (sep_i if sep_op == "=" else pe) - ps == 1 and tokens[ps][0] == "IDENT":
+                    bind(tokens[ps][1])
+    def params(s, e):
+        for ps, pe in _split_top_level_ops(tokens, s, e, {","}):
+            pat(ps, pe)
     for i in range(n):
-        if tokens[i][0] != "IDENT" or tokens[i][1] != "const" or (i > 0 and tokens[i - 1][1] in (".", "?.")):
+        tk_k, tk_v = tokens[i][0], tokens[i][1]
+        if tk_k == "OP" and tk_v == "=>":
+            if i > 0 and tokens[i - 1][0] == "IDENT":
+                bind(tokens[i - 1][1])
+            elif i > 0 and tokens[i - 1][1] == ")":
+                depth, op = 0, -1
+                for idx in range(i - 1, -1, -1):
+                    depth -= _delim_delta(tokens[idx])
+                    if depth == 0:
+                        op = idx
+                        break
+                if op >= 0 and tokens[op][1] == "(":
+                    params(op + 1, i - 1)
             continue
-        j = i + 1
-        while j < n:
-            if tokens[j][0] == "OP" and tokens[j][1] in ("{", "["):
-                ep = _match_delim(tokens, j)
-                if ep < 0 or ep + 1 >= n or tokens[ep + 1][1] != "=":
+        if tk_k != "IDENT" or (i > 0 and tokens[i - 1][1] in (".", "?.")) or (i + 1 < n and tokens[i + 1][1] == ":"):
+            continue
+        if tk_v in ("const", "let", "var"):
+            is_const, j = tk_v == "const", i + 1
+            while j < n:
+                if tokens[j][1] in ("{", "["):
+                    ep = _match_delim(tokens, j)
+                    if ep < 0:
+                        break
+                    pat(j, ep + 1)
+                    k = _skip_decl_init(tokens, code, ep + 2) if (ep + 1 < n and tokens[ep + 1][1] == "=") else ep + 1
+                    if k < n and tokens[k][1] == ",":
+                        j = k + 1
+                        continue
                     break
-                k = _skip_decl_init(tokens, code, ep + 2)
+                if tokens[j][0] != "IDENT":
+                    break
+                name = tokens[j][1]
+                bind(name)
+                if j + 1 >= n or tokens[j + 1][1] != "=":
+                    if j + 1 < n and tokens[j + 1][1] == ",":
+                        j += 2
+                        continue
+                    break
+                if is_const:
+                    v_idx, parens = j + 2, 0
+                    while v_idx < n and tokens[v_idx][1] == "(":
+                        parens, v_idx = parens + 1, v_idx + 1
+                    if v_idx < n and tokens[v_idx][1] == "{":
+                        cb = _match_delim(tokens, v_idx)
+                        after = cb + 1
+                        if cb > v_idx and all(after + p < n and tokens[after + p][1] == ")" for p in range(parens)):
+                            after += parens
+                            is_pure = after >= n or tokens[after][1] in (",", ";", "}") or (
+                                "\n" in code[tokens[after - 1][3]:tokens[after][2]]
+                                and tokens[after][1] not in ("[", ".", "?.", "(", "+", "?", "&&", "||", "??")
+                            )
+                            if is_pure:
+                                entries = []
+                                for es, ee in _split_top_level_ops(tokens, v_idx + 1, cb, {","}):
+                                    if es >= ee:
+                                        continue
+                                    kv = _split_top_level_ops(tokens, es, ee, {":"}) if tokens[es][1] != "..." else []
+                                    if len(kv) >= 2 and kv[1][0] < ee:
+                                        vs = kv[1][0]
+                                        entries.append({"line": map_offset(tokens[vs][2]), "val_span": (vs, ee), "unsupported": False, "snippet": _tokens_snippet(code, tokens, vs, ee)})
+                                    else:
+                                        entries.append({"line": map_offset(tokens[es][2]), "val_span": None, "unsupported": True, "snippet": _tokens_snippet(code, tokens, es, ee)})
+                                maps[name] = entries
+                                if after < n and tokens[after][1] == ",":
+                                    j = after + 1
+                                    continue
+                                break
+                k = _skip_decl_init(tokens, code, j + 2)
                 if k < n and tokens[k][1] == ",":
                     j = k + 1
                     continue
                 break
-            if tokens[j][0] != "IDENT" or j + 1 >= n or tokens[j + 1][1] != "=":
-                break
-            name, v_idx, parens = tokens[j][1], j + 2, 0
-            while v_idx < n and tokens[v_idx][1] == "(":
-                parens, v_idx = parens + 1, v_idx + 1
-            if v_idx < n and tokens[v_idx][1] == "{":
-                cb = _match_delim(tokens, v_idx)
-                after = cb + 1
-                if cb > v_idx and all(after + p < n and tokens[after + p][1] == ")" for p in range(parens)):
-                    after += parens
-                    is_pure = after >= n or tokens[after][1] in (",", ";", "}") or (
-                        "\n" in code[tokens[after - 1][3]:tokens[after][2]]
-                        and tokens[after][1] not in ("[", ".", "?.", "(", "+", "?", "&&", "||", "??")
-                    )
-                    if is_pure:
-                        entries = []
-                        for es, ee in _split_top_level_ops(tokens, v_idx + 1, cb, {","}):
-                            if es >= ee:
-                                continue
-                            kv = _split_top_level_ops(tokens, es, ee, {":"}) if tokens[es][1] != "..." else []
-                            if len(kv) >= 2 and kv[1][0] < ee:
-                                vs = kv[1][0]
-                                entries.append({"line": map_offset(tokens[vs][2]), "val_span": (vs, ee), "unsupported": False, "snippet": _tokens_snippet(code, tokens, vs, ee)})
-                            else:
-                                entries.append({"line": map_offset(tokens[es][2]), "val_span": None, "unsupported": True, "snippet": _tokens_snippet(code, tokens, es, ee)})
-                        maps.setdefault(name, []).extend(entries)
-                        if after < n and tokens[after][1] == ",":
-                            j = after + 1
-                            continue
-                        break
-            k = _skip_decl_init(tokens, code, j + 2)
-            if k < n and tokens[k][1] == ",":
-                j = k + 1
-                continue
-            break
-    return maps
+        elif tk_v == "function":
+            k = i + (2 if i + 1 < n and tokens[i + 1][1] == "*" else 1)
+            if k < n and tokens[k][0] == "IDENT":
+                bind(tokens[k][1])
+                k += 1
+            if k < n and tokens[k][1] == "(":
+                cp = _match_delim(tokens, k)
+                if cp > k:
+                    params(k + 1, cp)
+        elif tk_v == "class" and i + 1 < n and tokens[i + 1][0] == "IDENT" and tokens[i + 1][1] not in ("extends", "implements"):
+            bind(tokens[i + 1][1])
+        elif tk_v == "catch" and i + 1 < n and tokens[i + 1][1] == "(":
+            cp = _match_delim(tokens, i + 1)
+            if cp > i + 1:
+                pat(i + 2, cp)
+        elif tk_v == "import" and i + 1 < n and tokens[i + 1][0] != "STR" and tokens[i + 1][1] not in ("(", "."):
+            k = i + 1
+            if tokens[k][0] == "IDENT":
+                bind(tokens[k][1])
+                k += 2 if k + 1 < n and tokens[k + 1][1] == "," else 1
+            if k + 2 < n and tokens[k][1] == "*" and tokens[k + 1][1] == "as" and tokens[k + 2][0] == "IDENT":
+                bind(tokens[k + 2][1])
+            elif k < n and tokens[k][1] == "{":
+                cb = _match_delim(tokens, k)
+                for es, ee in (_split_top_level_ops(tokens, k + 1, cb, {","}) if cb > k else ()):
+                    if ee - es >= 3 and tokens[es + 1][1] == "as" and tokens[ee - 1][0] == "IDENT":
+                        bind(tokens[ee - 1][1])
+                    elif ee - es == 1 and tokens[es][0] == "IDENT":
+                        bind(tokens[es][1])
+    return {name: entries for name, entries in maps.items() if bindings.get(name, 0) == 1}
 
 
 def _eval_js_class_expr(tokens, start, end, static_maps, map_offset):
@@ -2909,11 +3039,33 @@ def _eval_js_class_expr(tokens, start, end, static_maps, map_offset):
     return out, map_refs, state["dyn_tpl"], state["unsupported"]
 
 
-def _extract_jsx_elements(tokens, code, jsx_factory, jsx_fragment, map_offset):
-    """Extract JSX elements, <style> CSS blocks, and <style> token indices from transformed JS."""
-    elements, style_blocks, style_tok_indices, n = [], [], set(), len(tokens)
+def _eval_static_str_expr(tokens, start, end, map_offset):
+    """Evaluate a static string literal, no-sub template literal, or static `+` concat of them. Returns (val, line, is_tpl, tok_indices) or None."""
+    s, e = _strip_outer_parens(tokens, start, end)
+    if s >= e:
+        return None
+    if e - s == 1 and tokens[s][0] in ("STR", "TPL_NO_SUB"):
+        return tokens[s][1], map_offset(tokens[s][2]), tokens[s][0] == "TPL_NO_SUB", [s]
+    parts = _split_top_level_ops(tokens, s, e, {"+"})
+    if len(parts) > 1:
+        chunks, idxs, first_line = [], [], None
+        for ps, pe in parts:
+            sub = _eval_static_str_expr(tokens, ps, pe, map_offset)
+            if sub is None:
+                return None
+            if first_line is None:
+                first_line = sub[1]
+            chunks.append(sub[0])
+            idxs.extend(sub[3])
+        return "".join(chunks), first_line or 1, False, idxs
+    return None
 
-    def collect_obj_props(obj_start, obj_end, props_out, href_flag):
+
+def _extract_jsx_elements(tokens, code, jsx_factory, jsx_fragment, map_offset):
+    """Extract JSX elements, <style> CSS blocks, <style> token indices, and unparsed <style> entries from transformed JS."""
+    elements, style_blocks, style_tok_indices, style_unparsed, n = [], [], set(), [], len(tokens)
+
+    def collect_obj_props(obj_start, obj_end, props_out, href_flag, danger_out):
         for es, ee in _split_top_level_ops(tokens, obj_start + 1, obj_end, {","}):
             if es >= ee or tokens[es][1] == "...":
                 continue
@@ -2925,6 +3077,8 @@ def _extract_jsx_elements(tokens, code, jsx_factory, jsx_fragment, map_offset):
                 href_flag[0] = True
             elif pname in ("className", "class", "style"):
                 props_out.append((pname, map_offset(tokens[kv[0][0]][2]), kv[1][0], ee))
+            elif pname == "dangerouslySetInnerHTML" and danger_out is not None:
+                danger_out.append((map_offset(tokens[kv[0][0]][2]), kv[1][0], ee))
 
     for i in range(n - 2):
         if tokens[i][0] != "IDENT" or tokens[i][1] != jsx_factory or tokens[i + 1][1] != "(" or (i > 0 and tokens[i - 1][1] in (".", "?.")):
@@ -2945,32 +3099,51 @@ def _extract_jsx_elements(tokens, code, jsx_factory, jsx_fragment, map_offset):
             tag_name = "".join(tokens[k][4] for k in range(ts, te))
             is_component = any(bool(seg) and seg[0].isupper() for seg in tag_name.split("."))
 
-        props_out, has_href = [], [False]
+        is_html_style = (not is_component) and tag_name == "style"
+        props_out, has_href, danger_props = [], [False], ([] if is_html_style else None)
         if len(args) >= 2 and args[1][0] < args[1][1]:
             ps, pe = _strip_outer_parens(tokens, args[1][0], args[1][1])
             if tokens[ps][1] == "{" and _match_delim(tokens, ps) == pe - 1:
-                collect_obj_props(ps, pe - 1, props_out, has_href)
+                collect_obj_props(ps, pe - 1, props_out, has_href, danger_props)
             elif pe - ps >= 5 and tokens[ps][1] == "Object" and tokens[ps + 1][1] == "." and tokens[ps + 2][1] == "assign" and tokens[ps + 3][1] == "(" and _match_delim(tokens, ps + 3) == pe - 1:
                 for oa_s, oa_e in _split_top_level_ops(tokens, ps + 4, pe - 1, {","}):
                     oa_s, oa_e = _strip_outer_parens(tokens, oa_s, oa_e)
                     if oa_s < oa_e and tokens[oa_s][1] == "{" and _match_delim(tokens, oa_s) == oa_e - 1:
-                        collect_obj_props(oa_s, oa_e - 1, props_out, has_href)
+                        collect_obj_props(oa_s, oa_e - 1, props_out, has_href, danger_props)
 
         elements.append({"tag": tag_name, "is_component": is_component, "line": tag_line, "has_href": has_href[0], "props": props_out})
-        if not is_component and tag_name == "style" and len(args) >= 3:
+        if is_html_style:
+            for d_line, dvs, dve in danger_props:
+                svs, sve = _strip_outer_parens(tokens, dvs, dve)
+                if svs < sve and tokens[svs][1] == "{" and _match_delim(tokens, svs) == sve - 1:
+                    found_html, has_spread = None, False
+                    for es, ee in _split_top_level_ops(tokens, svs + 1, sve - 1, {","}):
+                        if es >= ee:
+                            continue
+                        if tokens[es][1] == "...":
+                            has_spread = True
+                            break
+                        kv = _split_top_level_ops(tokens, es, ee, {":"})
+                        if len(kv) >= 2 and kv[1][0] < ee and kv[0][1] - kv[0][0] == 1 and tokens[kv[0][0]][0] in ("IDENT", "STR", "TPL_NO_SUB") and tokens[kv[0][0]][1] == "__html":
+                            found_html = (kv[1][0], ee)
+                    if not has_spread and found_html is not None:
+                        res = _eval_static_str_expr(tokens, found_html[0], found_html[1], map_offset)
+                        if res is not None:
+                            style_blocks.append((res[1], res[0], res[2]))
+                            style_tok_indices.update(res[3])
+                            continue
+                style_unparsed.append((d_line, f"<style dangerouslySetInnerHTML={{{_tokens_snippet(code, tokens, dvs, dve, 35)}}}>", "dynamic or non-static <style dangerouslySetInnerHTML> content cannot be statically audited"))
             for cs, ce in args[2:]:
                 cs, ce = _strip_outer_parens(tokens, cs, ce)
-                if ce - cs == 1 and tokens[cs][0] in ("STR", "TPL_NO_SUB"):
-                    style_tok_indices.add(cs)
-                    style_blocks.append((map_offset(tokens[cs][2]), tokens[cs][1], tokens[cs][0] == "TPL_NO_SUB"))
-                elif cs < ce and tokens[cs][0] == "TPL_HEAD" and _match_delim(tokens, cs) == ce - 1:
-                    chunks = []
-                    for k in range(cs, ce):
-                        if tokens[k][0] in ("TPL_HEAD", "TPL_MID", "TPL_TAIL"):
-                            style_tok_indices.add(k)
-                            chunks.append(tokens[k][1] + (" " if tokens[k][0] != "TPL_TAIL" else ""))
-                    style_blocks.append((map_offset(tokens[cs][2]), "".join(chunks), True))
-    return elements, style_blocks, style_tok_indices
+                if cs >= ce:
+                    continue
+                res = _eval_static_str_expr(tokens, cs, ce, map_offset)
+                if res is not None:
+                    style_blocks.append((res[1], res[0], res[2]))
+                    style_tok_indices.update(res[3])
+                else:
+                    style_unparsed.append((map_offset(tokens[cs][2]), f"<style>{{{_tokens_snippet(code, tokens, cs, ce, 40)}}}</style>", "dynamic or non-static <style> child cannot be statically audited"))
+    return elements, style_blocks, style_tok_indices, style_unparsed
 
 
 def _is_reduced_motion_reduce_media(sel, value="reduce"):
@@ -3013,6 +3186,20 @@ def _mask_range(chars, start, end):
     for idx in range(start, end):
         if chars[idx] != "\n":
             chars[idx] = " "
+
+
+def _has_tw_motion_variant(tok):
+    """True iff tok has a Tailwind motion-reduce: or motion-safe: variant prefix."""
+    depth, seg_s, variants = 0, 0, []
+    for idx, ch in enumerate(tok):
+        if ch == "[":
+            depth += 1
+        elif ch == "]" and depth > 0:
+            depth -= 1
+        elif ch == ":" and depth == 0:
+            variants.append(tok[seg_s:idx])
+            seg_s = idx + 1
+    return bool(variants) and seg_s < len(tok) and any(v in ("motion-reduce", "motion-safe") for v in variants)
 
 
 def _normalize_tw_token(tok):
@@ -3603,7 +3790,7 @@ def check_web_lint(target, fidelity=False):
             rel = item["rel"]
             if not tr.get("ok"):
                 if tr.get("unavailable"):
-                    jsx_file_entries.append({"rel": rel, "unavailable": True})
+                    jsx_file_entries.append({"rel": rel, "unavailable": True, "reason": tr.get("reason")})
                 else:
                     jsx_file_entries.append({"rel": rel, "parse_errors": tr.get("errors") or [{"line": 1, "text": "JSX/TSX parse error"}]})
                 continue
@@ -3611,7 +3798,7 @@ def check_web_lint(target, fidelity=False):
             map_offset = _build_sourcemap_line_lookup(code, tr.get("mappings", ""))
             tokens = _tokenize_plain_js(code)
             static_maps = _collect_const_maps(tokens, code, map_offset)
-            elements, raw_style_blocks, style_tok_indices = _extract_jsx_elements(tokens, code, tr["jsxFactory"], tr["jsxFragment"], map_offset)
+            elements, raw_style_blocks, style_tok_indices, style_unparsed = _extract_jsx_elements(tokens, code, tr["jsxFactory"], tr["jsxFragment"], map_offset)
             doc_tokens, doc_token_values, doc_classes, clean_css_blocks = set(), {}, set(), []
             for st_line, css_raw, is_tpl in raw_style_blocks:
                 css_clean = CSS_COMMENT_RE.sub(_mask_newlines_only, css_raw)
@@ -3625,6 +3812,7 @@ def check_web_lint(target, fidelity=False):
                 "static_maps": static_maps,
                 "elements": elements,
                 "style_tok_indices": style_tok_indices,
+                "style_unparsed": style_unparsed,
                 "css_blocks": clean_css_blocks,
                 "doc_tokens": doc_tokens,
                 "doc_token_values": doc_token_values,
@@ -3773,8 +3961,10 @@ def check_web_lint(target, fidelity=False):
             "add @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none; transition: none; } }",
         )
 
-    def audit_class_tokens(rel, line_no, cls_val, eff_has_css, eff_has_tailwind, eff_classes, token_hint, is_jsx_file=False):
+    def audit_class_tokens(rel, line_no, cls_val, eff_has_css, eff_has_tailwind, eff_classes, token_hint, is_jsx_file=False, doc_state=None):
         for tok in cls_val.split():
+            if doc_state is not None and _has_tw_motion_variant(tok):
+                doc_state["has_reduced_motion"] = True
             norm = _normalize_tw_token(tok)
             if TW_RAW_PALETTE_RE.match(norm) or TW_ARB_COLOR_RE.match(norm):
                 add_finding(
@@ -3868,6 +4058,7 @@ def check_web_lint(target, fidelity=False):
                     audit_class_tokens(
                         rel, _line_of(scan_text, attr_start), attr_val,
                         eff_has_css, eff_has_tailwind, eff_classes, doc_token_hint,
+                        doc_state=doc_state,
                     )
                 elif attr_name == "style":
                     style_line = _line_of(scan_text, attr_start)
@@ -3962,7 +4153,8 @@ def check_web_lint(target, fidelity=False):
     for entry in jsx_file_entries:
         rel = entry["rel"]
         if entry.get("unavailable"):
-            add_finding("web-lint-unparsed", rel, 1, rel, "JSX/TSX parser unavailable", "install esbuild or typescript in the project to lint TSX/JSX")
+            reason = entry.get("reason") or "JSX/TSX parser unavailable: neither esbuild (transformSync) nor typescript (createSourceFile/transpileModule) was found in cwd or target root"
+            add_finding("web-lint-unparsed", rel, 1, rel, reason, "install esbuild or typescript in the project to lint TSX/JSX")
             continue
         if entry.get("parse_errors"):
             for err in entry["parse_errors"]:
@@ -4006,7 +4198,7 @@ def check_web_lint(target, fidelity=False):
                         if m_unp and not m_dyn:
                             add_finding("web-lint-unparsed", rel, ment["line"], f"{mname}: {ment['snippet']}"[:60], "unsupported or non-static value in class lookup map cannot be statically audited", f"use static class strings in {mname}")
                         for cs, cl in m_strs:
-                            audit_class_tokens(rel, cl or ment["line"], cs, False, False, eff_classes, doc_token_hint, is_jsx_file=True)
+                            audit_class_tokens(rel, cl or ment["line"], cs, False, False, eff_classes, doc_token_hint, is_jsx_file=True, doc_state=doc_state)
                     resolved.extend(m_strs)
                     queue.extend(m_refs)
             return resolved
@@ -4027,7 +4219,7 @@ def check_web_lint(target, fidelity=False):
                         add_finding("web-lint-unparsed", rel, attr_line, raw_snip[:60], "unsupported or malformed dynamic className expression cannot be statically audited", "use static strings, a static Record<string, string> lookup, or cn()/clsx() with static string/array arguments")
                     for cs, cl in direct_strs:
                         check_restyle_and_focus(cs, is_component, tag_name, tag_line)
-                        audit_class_tokens(rel, cl or attr_line, cs, False, False, eff_classes, doc_token_hint, is_jsx_file=True)
+                        audit_class_tokens(rel, cl or attr_line, cs, False, False, eff_classes, doc_token_hint, is_jsx_file=True, doc_state=doc_state)
                     if map_refs:
                         for cs, _ in resolve_map_classes(map_refs):
                             check_restyle_and_focus(cs, is_component, tag_name, tag_line)
@@ -4091,6 +4283,9 @@ def check_web_lint(target, fidelity=False):
                         add_finding("no-slop-patterns", rel, t_base + (t_val.count("\n", 0, c_idx) if is_tpl else 0), "emoji used as UI icon", "emoji icons look inconsistent and generic", "use crisp monochrome SVG icons or typographic glyphs")
                         emoji_reported = True
                         break
+
+        for u_line, u_snip, u_why in entry["style_unparsed"]:
+            add_finding("web-lint-unparsed", rel, u_line, u_snip[:60], u_why, "use static CSS in a stylesheet or remove dynamic <style> content from TSX/JSX")
 
         for st_line, css_clean, is_tpl in entry["css_blocks"]:
             audit_css_block(rel, css_clean, 0, css_clean, doc_token_hint, doc_state, line_offset=(st_line - 1) if is_tpl else 0, fixed_line=None if is_tpl else st_line)
