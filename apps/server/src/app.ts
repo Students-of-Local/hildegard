@@ -93,7 +93,15 @@ import { loopRoutes } from './loop-routes.ts';
 import { ModelError, type ModelManager } from './models.ts';
 import { type FetchMetadata, oauthRoutes } from './oauth.ts';
 import { type OpenScad, usesManifold } from './openscad.ts';
-import { DIRECTOR_QUEUE, INVITE_HOURS, Limiter, type People, PeopleError, SESSION } from './people.ts';
+import {
+  DIRECTOR_QUEUE,
+  INVITE_HOURS,
+  Limiter,
+  nameKey,
+  type People,
+  PeopleError,
+  SESSION,
+} from './people.ts';
 import {
   findSlicer,
   type Printer,
@@ -128,7 +136,7 @@ export const VERSION = '0.1.18';
  * its own repository. The commit comes from the build (HILDEGARD_COMMIT) or, in a checkout, from git.
  */
 export const SOURCE = {
-  url: process.env.HILDEGARD_SOURCE_URL ?? 'https://github.com/baney75/hildegard',
+  url: process.env.HILDEGARD_SOURCE_URL ?? 'https://github.com/Students-of-Local/hildegard',
   commit: process.env.HILDEGARD_COMMIT ?? gitCommit(),
 };
 
@@ -228,6 +236,16 @@ export interface AppDeps {
     libraries: string[];
     sandbox: 'sandbox-exec' | 'bwrap' | null;
   };
+  /** Blender on this computer, for model loops sent as build scripts. */
+  blender?: () => Promise<{
+    found: { path: string; version: string } | null;
+    /** Null while the first check runs. */
+    cycles: boolean | null;
+    sandboxed: boolean;
+    scripts: 'on' | 'off';
+    /** Why blender.json turned build scripts off, when it can't be read or isn't valid. */
+    scriptsProblem: string | null;
+  }>;
   /** Each person's own writing voice; in the data folder unless a test says otherwise. */
   writing?: WritingStore;
   /** The owner's websites: templates, imports, files and previews. */
@@ -242,6 +260,8 @@ export interface AppDeps {
 /** The most text the prose lint takes, and the largest request body that can hold it. */
 const MAX_LINT_CHARS = 200_000;
 const MAX_LINT_BODY = 2_000_000;
+/** Signing in and OAuth, which anyone may call: a name, a passphrase and a few addresses, never more. */
+const MAX_SIGNIN_BODY = 64 * 1024;
 
 /** A loop's round or sheet, which an MCP result may link to like media. */
 const LOOP_FILE = /^\/api\/loops\/[a-f0-9]{16}\/files\/[\w.-]+$/;
@@ -431,6 +451,15 @@ export function createApp(deps: AppDeps) {
     // After the handler, so the new token rides on whatever it returned, a streamed video or file included.
     if (rotated) sendCookie(c, rotated);
   });
+  // These answer before anyone signs in, so a body is refused before it is read into memory.
+  for (const path of ['/oauth/*', '/api/auth/*'])
+    app.use(
+      path,
+      bodyLimit({
+        maxSize: MAX_SIGNIN_BODY,
+        onError: (c) => c.json({ error: 'That’s too much to send.' }, 413, { connection: 'close' }),
+      }),
+    );
   const whoOf = (c: Context) => c.get('who');
   /** The owner, here or signed in from elsewhere. */
   const isOwner = (c: Context) => {
@@ -1943,9 +1972,10 @@ export function createApp(deps: AppDeps) {
   // ── Signing in, from other devices ─────────────────────────────────────────────────────────────────────────
   const perName = new Limiter(deps.limits?.perName ?? 10, 15 * 60_000);
   const perClient = new Limiter(deps.limits?.perClient ?? 30, 15 * 60_000);
+  const limiter = (key: string) => (key.startsWith('name:') ? perName : perClient);
   /** Too many wrong tries: from this address, or at this account from anywhere. */
   const limited = (c: Context, keys: string[]) => {
-    const wait = Math.max(...keys.map((k) => (k.startsWith('name:') ? perName : perClient).wait(k)));
+    const wait = Math.max(...keys.map((k) => limiter(k).wait(k)));
     if (!wait) return null;
     c.header('retry-after', String(wait));
     return c.json(
@@ -1956,7 +1986,26 @@ export function createApp(deps: AppDeps) {
     );
   };
   const failed = (keys: string[]) => {
-    for (const k of keys) (k.startsWith('name:') ? perName : perClient).fail(k);
+    for (const k of keys) limiter(k).fail(k);
+  };
+  /**
+   * Counts a try while `check` runs: a passphrase takes a moment to check, so guesses sent together would otherwise
+   * all be checked. A wrong answer leaves it counted; a right one takes it back. So does a throw, which is never a
+   * wrong passphrase.
+   */
+  const counted = async <T>(keys: string[], check: () => Promise<T>): Promise<T> => {
+    const tries = keys.map((k) => limiter(k).fail(k, true));
+    let wrong = false;
+    try {
+      const answer = await check();
+      wrong = !answer;
+      return answer;
+    } finally {
+      for (const [i, k] of keys.entries()) {
+        if (wrong) limiter(k).settle(tries[i]!);
+        else limiter(k).forgive(k, tries[i]!);
+      }
+    }
   };
   const authState = (c: Context): AuthState => ({
     local: local(c),
@@ -1977,14 +2026,11 @@ export function createApp(deps: AppDeps) {
     c.header('cache-control', 'no-store');
     const body = Credentials.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'Give your name and passphrase.' }, 400);
-    const keys = [`client:${clientKey(c)}`, `name:${body.data.name.trim().toLocaleLowerCase()}`];
+    const keys = [`client:${clientKey(c)}`, `name:${nameKey(body.data.name)}`];
     const refused = limited(c, keys);
     if (refused) return refused;
-    const r = await people.signIn(body.data.name, body.data.passphrase);
-    if (!r) {
-      failed(keys);
-      return c.json({ error: 'That name and passphrase don’t match.' }, 401);
-    }
+    const r = await counted(keys, () => people.signIn(body.data.name, body.data.passphrase));
+    if (!r) return c.json({ error: 'That name and passphrase don’t match.' }, 401);
     perName.clear(keys[1]!);
     sendCookie(c, r.token);
     return c.json({ local: local(c), person: r.person, owner: true } satisfies AuthState);
@@ -2008,14 +2054,13 @@ export function createApp(deps: AppDeps) {
       .object({ current: z.string().max(1024), next: z.string().max(1024) })
       .safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: 'Give your current passphrase and a new one.' }, 400);
-    const keys = [`client:${clientKey(c)}`, `name:${w.person.name.toLocaleLowerCase()}`];
+    const keys = [`client:${clientKey(c)}`, `name:${nameKey(w.person.name)}`];
     const limitedNow = limited(c, keys);
     if (limitedNow) return limitedNow;
+    const { current, next } = body.data;
     try {
-      if (!(await people.changePassphrase(w.person.id, body.data.current, body.data.next, w.session))) {
-        failed(keys);
+      if (!(await counted(keys, () => people.changePassphrase(w.person.id, current, next, w.session))))
         return c.json({ error: 'That isn’t your current passphrase.' }, 403);
-      }
       return c.json(authState(c));
     } catch (e) {
       return peopleFail(c, e);
@@ -2513,6 +2558,7 @@ export function createApp(deps: AppDeps) {
     people,
     limited,
     failed,
+    counted,
     perName,
     connectCodes,
     fetchMetadata: deps.fetchMetadata,
@@ -2752,6 +2798,25 @@ export function createApp(deps: AppDeps) {
         libraryDirs: local(c) ? o.libraryDirs : [],
         libraries: o.libraries,
         sandbox: o.sandbox,
+      });
+    });
+  }
+
+  // ── Blender ─────────────────────────────────────────────────────────────────────────────────────────────────
+  if (deps.blender) {
+    const info = deps.blender;
+    app.get('/api/blender', async (c) => {
+      const refused = ownerOnly(c);
+      if (refused) return refused;
+      const b = await info();
+      return c.json({
+        installed: !!b.found,
+        version: b.found?.version ?? null,
+        path: local(c) ? (b.found?.path ?? null) : null,
+        cycles: b.cycles,
+        sandboxed: b.sandboxed,
+        scripts: b.scripts,
+        scriptsProblem: b.scriptsProblem,
       });
     });
   }

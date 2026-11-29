@@ -45,6 +45,7 @@ export const CRAFT = [
   'hildegard-craft',
   'hildegard-design',
   'hildegard-film',
+  'hildegard-game',
   'hildegard-loop',
   'hildegard-motion',
   'hildegard-music',
@@ -176,6 +177,13 @@ export const EDITS = [
     replace: '`<folder>/scripts/mesh_kit.py` (read it there; with',
   },
   {
+    file: 'hildegard-3d/SKILL.md',
+    why: 'a model reading the kit by a path relative to the skill folder finds nothing outside the plugin',
+    find: '`scripts/blender_kit.py` (with Hildegard linked and no files, `read_skill hildegard-3d scripts/blender_kit.py`) is a\nbpy kit:',
+    replace:
+      '`<folder>/scripts/blender_kit.py` (copy it from there; with Hildegard linked and no files, `read_skill hildegard-3d\nscripts/blender_kit.py`) is a\nbpy kit:',
+  },
+  {
     file: 'hildegard-music/SKILL.md',
     why: 'scripts run from the skill folder write their output into the plugin',
     find: "Run the scripts from this skill's `scripts/` folder, or with their full path.",
@@ -240,10 +248,35 @@ export const EDITS = [
   // `find` is the exact source text, and every `python3 scripts/` in it becomes `python3 -B <folder>/scripts/`.
   ...Object.entries({
     'hildegard/references/blog.md': ['python3 scripts/prose_lint.py'],
-    'hildegard-3d/SKILL.md': ['python3 scripts/review_mesh.py'],
-    'hildegard-art/SKILL.md': ['python3 scripts/review_media.py', 'python3 scripts/contact_sheet.py'],
+    'hildegard-3d/SKILL.md': [
+      'python3 scripts/review_mesh.py',
+      '`python3 scripts/check_game_asset.py model.glb`',
+      'python3 scripts/check_game_asset.py model.glb --max-triangles',
+    ],
+    'hildegard-art/SKILL.md': [
+      'python3 scripts/review_media.py',
+      'python3 scripts/contact_sheet.py',
+      '`python3 scripts/check_design.py --iso iso.json --pre-render`',
+      '`python3 scripts/check_design.py --iso iso.json`',
+      '`python3 scripts/check_design.py --ink-anim ink.json --pre-render`',
+      '`python3 scripts/check_design.py --ink-anim ink.json`',
+    ],
     'hildegard-craft/SKILL.md': ['python3 scripts/review_media.py', 'python3 scripts/contact_sheet.py'],
-    'hildegard-film/SKILL.md': ['python3 scripts/review_media.py', 'python3 scripts/contact_sheet.py'],
+    'hildegard-design/SKILL.md': [
+      'python3 scripts/check_design.py --html design.html',
+      'python3 scripts/check_design.py --design-md design.md',
+      'python3 scripts/check_design.py --logo logo.svg',
+    ],
+    'hildegard-film/SKILL.md': [
+      'python3 scripts/review_media.py',
+      'python3 scripts/contact_sheet.py',
+      'python3 scripts/check_sync.py --camera spec.json',
+      'python3 scripts/check_sync.py --video film.mp4',
+    ],
+    'hildegard-game/SKILL.md': [
+      '`python3 scripts/check_game.py spec.json`',
+      '   python3 scripts/check_game.py spec.json',
+    ],
     'hildegard-loop/SKILL.md': [
       'python3 scripts/review_mesh.py',
       'python3 scripts/review_media.py',
@@ -251,9 +284,14 @@ export const EDITS = [
     ],
     'hildegard-motion/SKILL.md': [
       'python3 scripts/motion.py --fonts',
+      'python3 scripts/check_sync.py --camera camera.json',
+      'python3 scripts/check_sync.py --video out.mp4',
+      'verify the JSON contract with `python3 scripts/check_sync.py --camera spec.json`',
+      'verify the brief with `python3 scripts/check_sync.py --camera spec.json`',
       'python3 <skill>/scripts/motion.py work/promo.json --check',
       'python3 <skill>/scripts/motion.py work/promo.json work/promo.mp4',
     ],
+    'hildegard-motion/references/going-further.md': ['python3 scripts/check_sync.py --video out.mp4'],
     'hildegard-motion/references/spec.md': [
       'python3 scripts/motion.py spec.json --check  ',
       'python3 scripts/motion.py spec.json out.mp4  ',
@@ -300,6 +338,9 @@ export const EDITS = [
       'python3 scripts/clean_voice.py',
       'python3 scripts/duck_mix.py',
       'python3 scripts/spot.py',
+      '`python3 scripts/spatial_mix.py spec.json out.wav`',
+      'python3 scripts/spatial_mix.py spec.json out.wav --json',
+      'python3 scripts/spatial_mix.py --check out.wav --spec spec.json',
       'python3 scripts/measure.py out.wav',
       'python3 scripts/measure.py final.wav',
     ],
@@ -314,6 +355,13 @@ export const EDITS = [
       'python3 scripts/review_media.py',
       'python3 scripts/contact_sheet.py input-sheet.png',
       'python3 scripts/check_video.py final.mp4',
+      'python3 scripts/check_sync.py --video final.mp4',
+    ],
+    'hildegard-web/SKILL.md': [
+      'python3 scripts/check_design.py --html site/',
+      'python3 scripts/check_design.py --web-lint site/ --fidelity',
+      '`python3 scripts/check_design.py --sakuga control.json --pre-render`',
+      '`python3 scripts/check_design.py --sakuga control.json`',
     ],
   }).flatMap(([file, finds]) =>
     finds.map((find) => ({
@@ -334,7 +382,6 @@ export const EDITS = [
 
 const tools =
   "Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.";
-const where = '`<folder>` is the folder on the "References are relative to" line above.';
 const folder =
   '`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard\'s tools off until the person allows them again.';
 
@@ -362,7 +409,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-video-edit': [
-    "First run `python3 -B <folder>/scripts/cut_reel.py` as in the Fast path's step 4, with the person's clips, then `python3 -B <folder>/scripts/check_video.py out.mp4` with the brief's numbers. Every line must say OK.",
+    "First pick the path. A short film from long recordings (a screen, several cameras, an interview) is section 8: save its programs in your working folder, never `<folder>`. Anything else: run `python3 -B <folder>/scripts/cut_reel.py` as in the Fast path's step 4, with the person's clips, then `python3 -B <folder>/scripts/check_video.py out.mp4` with the brief's numbers. Every line must say OK.",
     folder,
   ],
   'hildegard-3d': [
@@ -373,7 +420,7 @@ export const FIRST = {
   ],
   'hildegard-web': [
     'First call the `site_templates` tool, pick the template that fits, and start a site with `site_new`. If you have no Hildegard tools, copy a template folder from `<folder>/templates/` into a new `site/` folder in the working folder and work there, never in `<folder>`.',
-    where,
+    folder,
     tools,
   ],
   'hildegard-loop': [
@@ -383,6 +430,7 @@ export const FIRST = {
   ],
   'hildegard-design': [
     "First write the copy deck (the Fast path's step 1). Render with a browser already on this computer: `chromium --headless=new --hide-scrollbars --window-size=1080,1350 --screenshot=design.png design.html` (or `google-chrome` with the same flags, at the canvas size). `npx playwright` downloads a browser, so ask the person first; without a browser, hand over the HTML, say it is unrendered and unchecked, and stop.",
+    folder,
   ],
   'hildegard-music': [
     'First pick the closest recipe: `python3 -B <folder>/scripts/sfx.py --list` for a sound effect, `music.py --list` for music, `soundscape.py --list` for a long bed. Copy it into your working folder (`cp <folder>/templates/lofi.json mine.json`) and change the copy, never the file in `<folder>`. Run every script from your working folder.',
@@ -390,6 +438,10 @@ export const FIRST = {
   ],
   'hildegard-motion': [
     'First pick the closest template in `<folder>/templates/` (the table below), copy it into your working folder (`cp <folder>/templates/promo.json promo.json`), change the copy, and run `python3 -B <folder>/scripts/motion.py promo.json --check` until it prints `result: clean`. Where this skill says `<skill>`, that is `<folder>`. If numpy or Pillow is missing, or neither ffmpeg nor PyAV is there, give the person the install line below and install nothing yourself.',
+    folder,
+  ],
+  'hildegard-game': [
+    'First write `spec.json` in your working folder for the subsystems in the brief and run `python3 -B <folder>/scripts/check_game.py spec.json` until every line prints OK. Use local assets only, then inspect the running build on a real GPU in headless Chromium before delivering.',
     folder,
   ],
 };

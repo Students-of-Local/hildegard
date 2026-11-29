@@ -52,6 +52,14 @@
       "skills": ["hildegard-video-edit"]
     },
     {
+      "source": "skills/hildegard-video-edit/scripts/check_sync.py",
+      "skills": ["hildegard-motion", "hildegard-film"]
+    },
+    {
+      "source": "skills/hildegard-design/scripts/check_design.py",
+      "skills": ["hildegard-web", "hildegard-art"]
+    },
+    {
       "source": "skills/hildegard-craft/references/slop.md",
       "to": "references",
       "skills": [

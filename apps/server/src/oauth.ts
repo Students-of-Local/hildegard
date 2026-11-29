@@ -16,9 +16,10 @@ import { isIP, type LookupFunction } from 'node:net';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 import { type Ctx, clientKey, type HgEnv, originOf } from './access.ts';
+import { privateAddress } from './addresses.ts';
 import { CODE_LIMITS, type CodeBook, normalizeCode } from './codes.ts';
 import { GrantError, type Grants, SCOPE } from './grants.ts';
-import { Limiter, type People } from './people.ts';
+import { Limiter, nameKey, type People } from './people.ts';
 
 /** What an OAuth client says about itself, from its metadata document or its registration. */
 export interface ClientInfo {
@@ -33,36 +34,6 @@ export interface ClientInfo {
 export type FetchMetadata = (url: string) => Promise<unknown>;
 
 // ── Addresses ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Addresses no metadata document may live at: this computer, the LAN, the tailnet (100.64/10) and the like. */
-export function privateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split('.').map(Number) as [number, number];
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && (b === 168 || b === 0)) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  const v6 = ip.toLowerCase();
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-  if (mapped) return privateAddress(mapped[1]!);
-  return (
-    v6 === '::' ||
-    v6 === '::1' ||
-    /^f[cd]/.test(v6) ||
-    /^fe[89a-f]/.test(v6) ||
-    /^ff/.test(v6) ||
-    v6.startsWith('64:ff9b:') ||
-    v6.startsWith('2001:db8')
-  );
-}
 
 const DANGEROUS_SCHEMES = new Set([
   'javascript:',
@@ -301,7 +272,10 @@ export interface OAuthDeps {
   people: People;
   /** Wrong passphrases, counted as signing in counts them. */
   limited: (c: Ctx, keys: string[]) => Response | null;
+  /** Counts a wrong try. */
   failed: (keys: string[]) => void;
+  /** Counts a try while its passphrase is checked, and takes it back if it was right. */
+  counted: <T>(keys: string[], check: () => Promise<T>) => Promise<T>;
   perName: Limiter;
   /** One-time connect codes an owner made, to approve a chatbot without typing a passphrase. */
   connectCodes: CodeBook<{ personId: string }>;
@@ -355,7 +329,7 @@ export function oauthRoutes(app: Hono<HgEnv>, deps: OAuthDeps) {
       scopes_supported: [SCOPE],
       bearer_methods_supported: ['header'],
       resource_name: 'Hildegard',
-      resource_documentation: 'https://github.com/baney75/hildegard/blob/main/docs/agents.md',
+      resource_documentation: 'https://github.com/Students-of-Local/hildegard/blob/main/docs/agents.md',
     });
   };
   app.get('/.well-known/oauth-protected-resource', resourceMeta);
@@ -654,14 +628,11 @@ ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}${who}
       return redirectWith(c, p.redirectUri, { code: authCode, state: p.state, iss: p.issuer });
     }
     const name = field('name').slice(0, 200);
-    const keys = [`client:${clientKey(c)}`, `name:${name.trim().toLocaleLowerCase()}`];
+    const keys = [`client:${clientKey(c)}`, `name:${nameKey(name)}`];
     const refused = deps.limited(c, keys);
     if (refused) return consent(c, requestId, p, 'Too many tries. Wait a few minutes, then try again.', name);
-    const signed = await people.signIn(name, field('passphrase').slice(0, 1024));
-    if (!signed) {
-      deps.failed(keys);
-      return consent(c, requestId, p, 'That name and passphrase don’t match.', name);
-    }
+    const signed = await deps.counted(keys, () => people.signIn(name, field('passphrase').slice(0, 1024)));
+    if (!signed) return consent(c, requestId, p, 'That name and passphrase don’t match.', name);
     // A sign-in made only to approve this app: its session isn't needed.
     people.signOut(signed.token);
     deps.perName.clear(keys[1]!);
