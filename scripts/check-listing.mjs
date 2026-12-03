@@ -35,6 +35,7 @@ const TEXT = new Set([
   '.svg',
   '.js',
   '.mjs',
+  '.rs',
 ]);
 const MANIFEST_KEYS = new Set([
   'name',
