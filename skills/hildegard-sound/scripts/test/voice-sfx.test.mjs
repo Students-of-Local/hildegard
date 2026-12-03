@@ -333,7 +333,7 @@ describe('sfx', () => {
                 username: 'someone',
                 url: 'https://freesound.org/s/1/',
                 license: 'http://creativecommons.org/publicdomain/zero/1.0/',
-                previews: { 'preview-hq-mp3': 'https://cdn.example/1.mp3' },
+                previews: { 'preview-hq-mp3': 'https://example.com/1.mp3' },
               },
             ],
           }),
