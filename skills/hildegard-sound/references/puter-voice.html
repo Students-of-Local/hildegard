@@ -1,0 +1,178 @@
+<!doctype html>
+<!--
+  Premium voices (ElevenLabs, OpenAI, Gemini, xAI, Speechify, AWS Polly) in the browser through Puter.js.
+  Open this file in a browser. The first Speak asks the person to sign in to Puter: their own Puter account
+  pays for the speech (Puter's user-pays model), so the page needs no API key and costs its author nothing.
+  "Free sample" uses test mode: a fixed sample clip that spends no credits, for checking the page works.
+  The only script loaded from the network is https://js.puter.com/v2/.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hildegard voice (Puter)</title>
+  <script src="https://js.puter.com/v2/"></script>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #0f172a; }
+    textarea { width: 100%; min-height: 9rem; font: inherit; padding: .5rem; box-sizing: border-box; }
+    .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin: .75rem 0; }
+    label { display: flex; flex-direction: column; font-size: .875rem; color: #475569; }
+    select, input, button { font: inherit; padding: .35rem .5rem; }
+    button { cursor: pointer; }
+    #status { min-height: 1.5rem; color: #475569; }
+    #status.error { color: #b91c1c; }
+    audio { width: 100%; margin-top: .5rem; }
+    small { color: #64748b; }
+  </style>
+</head>
+<body>
+  <h1>Voice through Puter</h1>
+  <p><small>Your Puter account pays for what you generate (a free monthly allowance, then Puter's prices).
+    Say the voice is AI-generated where you publish it. Up to 3,000 characters per request.</small></p>
+
+  <label for="text">Text</label>
+  <textarea id="text" maxlength="3000">The lighthouse keeper climbed the stairs at dusk. Every night, the lamp turned and the sea answered.</textarea>
+
+  <div class="row">
+    <label>Provider <select id="provider"></select></label>
+    <label>Model <select id="model"></select></label>
+    <label>Voice <select id="voice"></select></label>
+    <label>Or voice ID <input id="voiceId" placeholder="overrides the list" size="16"></label>
+  </div>
+  <div class="row">
+    <label>Style instructions (OpenAI, Gemini) <input id="instructions" size="40" placeholder="Warm, unhurried, a storyteller"></label>
+  </div>
+  <div class="row">
+    <button id="speak" type="button">Speak</button>
+    <button id="sample" type="button">Free sample (test mode)</button>
+    <button id="download" type="button" disabled>Download</button>
+    <button id="loadVoices" type="button">Load every voice for this provider</button>
+  </div>
+  <div id="status" role="status"></div>
+  <!-- biome-ignore lint/a11y/useMediaCaption: the text box above is the transcript of this audio -->
+  <audio id="player" controls></audio>
+
+  <script>
+    // Models and voices from docs.puter.com/AI/txt2speech (read 2026-12-03). First entry is the default.
+    const PROVIDERS = {
+      elevenlabs: {
+        label: 'ElevenLabs',
+        models: ['eleven_multilingual_v2', 'eleven_v3', 'eleven_flash_v2_5', 'eleven_v4', 'eleven_v4_turbo'],
+        voices: ['21m00Tcm4TlvDq8ikWAM', 'Bella'],
+        format: { output_format: 'mp3_44100_128' },
+        ext: 'mp3',
+      },
+      openai: {
+        label: 'OpenAI',
+        models: ['gpt-4o-mini-tts', 'tts-1-hd', 'tts-1'],
+        voices: ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'ballad', 'verse', 'marin', 'cedar'],
+        format: { response_format: 'mp3' },
+        ext: 'mp3',
+        instructions: true,
+      },
+      gemini: {
+        label: 'Gemini',
+        models: ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'],
+        voices: ['Kore', 'Puck', 'Charon', 'Zephyr', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Sulafat', 'Achird'],
+        format: {},
+        ext: 'wav',
+        instructions: true,
+      },
+      xai: {
+        label: 'xAI (Grok)',
+        models: [''],
+        voices: ['eve', 'ara', 'rex', 'sal', 'leo'],
+        format: { output_format: 'mp3' },
+        ext: 'mp3',
+      },
+      speechify: {
+        label: 'Speechify',
+        models: ['simba-3.2'],
+        voices: ['geffen_32', 'dominic_32', 'harper_32', 'hugh_32', 'imogen_32'],
+        format: { output_format: 'mp3' },
+        ext: 'mp3',
+      },
+      'aws-polly': {
+        label: 'AWS Polly',
+        models: [''],
+        voices: ['Joanna', 'Matthew', 'Ruth', 'Stephen', 'Amy', 'Brian'],
+        format: { engine: 'neural' },
+        ext: 'mp3',
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const fill = (select, items) => {
+      select.replaceChildren(...items.map((v) => new Option(v || '(default)', v)));
+    };
+    for (const [id, p] of Object.entries(PROVIDERS)) $('provider').add(new Option(p.label, id));
+    const onProvider = () => {
+      const p = PROVIDERS[$('provider').value];
+      fill($('model'), p.models);
+      fill($('voice'), p.voices);
+      $('instructions').disabled = !p.instructions;
+    };
+    $('provider').addEventListener('change', onProvider);
+    onProvider();
+
+    $('loadVoices').addEventListener('click', async () => {
+      status('Loading voices...');
+      try {
+        const voices = await puter.ai.txt2speech.listVoices({ provider: $('provider').value });
+        $('voice').replaceChildren(...voices.map((v) => new Option(v.name && v.name !== v.id ? `${v.name} (${v.id})` : v.id, v.id)));
+        status(`${voices.length} voices loaded.`);
+      } catch (e) {
+        status(`Could not list voices: ${e?.error?.message || e?.message || JSON.stringify(e)}`, true);
+      }
+    });
+
+    let lastUrl = null;
+    let lastExt = 'mp3';
+    const status = (msg, isError = false) => {
+      $('status').textContent = msg;
+      $('status').className = isError ? 'error' : '';
+    };
+
+    async function speak(testMode) {
+      const text = $('text').value.trim();
+      if (!text) return status('Type some text first.', true);
+      const p = PROVIDERS[$('provider').value];
+      const options = { provider: $('provider').value, voice: $('voiceId').value.trim() || $('voice').value, ...p.format };
+      if ($('model').value) options.model = $('model').value;
+      if (p.instructions && $('instructions').value.trim()) options.instructions = $('instructions').value.trim();
+      if (testMode) options.test_mode = true;
+      status(testMode ? 'Fetching the free sample...' : 'Generating (Puter may ask you to sign in)...');
+      $('speak').disabled = $('sample').disabled = true;
+      try {
+        const audio = await puter.ai.txt2speech(text, options);
+        lastUrl = audio.src;
+        lastExt = p.ext;
+        $('player').src = audio.src;
+        await $('player').play().catch(() => {});
+        $('download').disabled = false;
+        status(`Done: ${p.label}, voice ${options.voice}${testMode ? ' (test sample)' : ''}.`);
+      } catch (e) {
+        status(`Failed: ${e?.error?.message || e?.message || JSON.stringify(e)}`, true);
+      } finally {
+        $('speak').disabled = $('sample').disabled = false;
+      }
+    }
+
+    $('speak').addEventListener('click', () => speak(false));
+    $('sample').addEventListener('click', () => speak(true));
+    $('download').addEventListener('click', async () => {
+      if (!lastUrl) return;
+      const name = `voice-${$('provider').value}-${Date.now()}.${lastExt}`;
+      try {
+        const blob = await (await fetch(lastUrl)).blob();
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      } catch {
+        // A remote URL that blocks fetch: open it, then save from the browser's own player.
+        window.open(lastUrl, '_blank', 'noopener');
+      }
+    });
+  </script>
+</body>
+</html>
