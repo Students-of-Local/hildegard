@@ -1,6 +1,6 @@
 ---
 name: hildegard-music
-description: Use to make music, a jingle, a bed, sound effects, ambience, binaural beats or nature soundscapes (waves, rain, wind, fire) - from recipes, rendered and loudness-checked
+description: Use when making instrumental music, a jingle, a bed under a voice, sound effects, ambience, binaural beats or long nature soundscapes from recipes, rendered and loudness checked.
 ---
 
 # Music and sound effects from recipes
@@ -15,38 +15,43 @@ First pick the closest recipe: `python3 -B <folder>/scripts/sfx.py --list` for a
 
 Read **hildegard-craft** first. This skill makes instrumental music, sound effects and long soundscapes with code you
 can run anywhere: `scripts/sfx.py` renders a sound effect from a JSON recipe, `scripts/music.py` renders a piece from a
-JSON score, `scripts/soundscape.py` renders 10 to 60 minute seamless beds (binaural beats, isochronic tones, waves,
-rain, wind, creek, crickets, fire, noise) and `scripts/sheet.py` draws a picture of any audio. All of them check their own work, so a small model that fills in the recipe carefully gets a file that is in key, in
-time, unclipped and at the right loudness.
+JSON score, `scripts/soundscape.py` renders 10 to 60 minute beds that never loop (binaural beats, isochronic tones,
+waves, rain, wind, creek, crickets, fire, noise) and `scripts/sheet.py` draws a picture of any audio. Each one checks
+its own work, so a small model that fills in the recipe carefully gets a file that is in key, in time, unclipped and at
+the right loudness.
 
 **What this is not.** It is synthesized: subtractive, FM, additive and plucked-string models, played by a sequencer.
 Expect synthesized instruments, not a recorded band; it has no singing voice and no speech. Say so every time you
-deliver. For a real song with a voice, write a brief for Suno or for a music model (below).
+deliver. For a real song with a voice, or spoken words, see "Words, voices and real songs" below.
 
-Needs Python 3.10 or newer and numpy. ffmpeg is only needed to write `.mp3` or `.ogg`. No GPU, no network, no
-Hildegard server. Run the scripts from your working folder with their full path, `python3 -B <folder>/scripts/<name>.py`.
+Needs Python 3.10 or newer and numpy (`python3 -m pip install "numpy>=1.24"`). ffmpeg is only needed to write `.mp3`
+or `.ogg`. No GPU, no network, no account. Run the scripts from your working folder with their full path, `python3 -B <folder>/scripts/<name>.py`.
+**HG** in a command is the folder that holds the Hildegard skills (this skill's folder sits in it).
 
 **You cannot hear, so look.** Every script takes `--sheet out.png` and draws a contact sheet: the waveform, a
 spectrogram on a log frequency axis, the short-term loudness against its target, and the energy in nine octave bands,
-with the sections of a piece marked. Open the PNG (an image viewer or your file reader) before you deliver and read it
-with "What the sheet shows" below. `python3 -B <folder>/scripts/sheet.py any.wav out.png` does the same for any file.
+with the sections of a piece marked. Open the PNG before you deliver and read it with "What the sheet shows" below.
+`python3 -B <folder>/scripts/sheet.py any.wav out.png` does the same for any file.
 
-## FAST PATH
+## Quick path
 
-1. **Pick the closest preset or template.** `python3 -B <folder>/scripts/sfx.py --list` and `python3 -B <folder>/scripts/music.py --list` print
-   each one with a note. Sound effects: `presets/`. Music: `templates/`. Use the tables below. If nothing is close,
-   take the nearest anyway; never write a recipe from nothing.
+If you read nothing else, do these steps.
+
+1. **Pick the closest preset or template** from "Which one" below; `python3 -B <folder>/scripts/sfx.py --list`,
+   `python3 -B <folder>/scripts/music.py --list` and `python3 -B <folder>/scripts/soundscape.py --list` print each with a note. Never write a
+   recipe from nothing. Words or a singer in the brief: stop and use "Words, voices and real songs".
 2. **Copy it** to your working folder (`cp <folder>/presets/coin.json mycoin.json`).
 3. **Change only what the brief asks.** Each file has a `note` and a `vary` field that name the safe knobs. Mood words
-   map to knobs through the mood table, and only through it.
-4. **Check**: `python3 -B <folder>/scripts/music.py mine.json --check` (or `sfx.py`). Fix the first ERROR and run it again. Warnings
-   are for you to read; fix any that your change caused.
-5. **Render**: `python3 -B <folder>/scripts/music.py mine.json out.wav --check --sheet out.png` (add `--bits 24` for a 24-bit
-   master). The command checks, then writes the file only when there is no error. `.mp3` and `.ogg` work when ffmpeg is
-   installed. Look at `out.png`.
-6. **Measure and deliver.** The last line printed is the measurement. Deliver the file with: what it is (synthesized),
-   length, loudness and true peak as measured, and what you changed from the preset. You cannot hear it; say the
-   user's ears are the final check.
+   map to knobs through the mood table, and only through it. Defaults: music -14 LUFS, true peak -1 dBTP; length,
+   key and tempo as the template has them.
+4. **Check**: `python3 -B <folder>/scripts/music.py mine.json --check` (or `sfx.py`). Fix the first ERROR and run it again. Read
+   the warnings; fix any your change caused. Each message and its fix: `references/check-messages.md`.
+5. **Render**: `python3 -B <folder>/scripts/music.py mine.json out.wav --check --sheet out.png` (add `--bits 24` for a master). It
+   writes the file only when there is no error. `.mp3` and `.ogg` work when ffmpeg is installed.
+6. **Look and measure.** Open `out.png` and read it with the table below. The last line printed is the measurement.
+7. **Deliver**: the file path, what it is (synthesized, not a recording), its length, measured loudness and true
+   peak, key and tempo, and what you changed from the preset; offer an `.mp3` for a small file and say which part is a
+   guess. You cannot hear it; the user listens and decides.
 
 Shortcuts that need no copy: `python3 -B <folder>/scripts/sfx.py --preset coin out.wav`, `python3 -B <folder>/scripts/music.py --template lofi out.wav`.
 Music accepts `--key "D major"`, `--tempo 90`, `--length 30` and `--seed 4` to change the key (everything is written
@@ -79,7 +84,7 @@ The same recipe and seed always give the same file.
 Other lengths: change `--length`. A bed longer than the template: set `length_s` and repeat a section by raising its
 `bars` (a progression cycles to fill the bars). Bars needed = seconds x tempo / (60 x beats per bar).
 
-## Soundscapes: long, seamless, generated
+## Soundscapes: long, generated, never looping
 
 `python3 -B <folder>/scripts/soundscape.py --list`, then `python3 -B <folder>/scripts/soundscape.py ocean_beach out.wav --minutes 60`. Every
 sound is a function of absolute time with seeded randomness, so the hour never loops and the render is chunked with flat
@@ -113,8 +118,8 @@ These exist because small models drift. Follow them literally.
    pattern over a soft pad, 76 BPM, G major").
 7. **Keep the loudness target** (music -14 LUFS, true peak -1 dBTP; effects as the preset says) unless the user names a
    platform that needs another, and then say which.
-8. **No health claims, ever** (see Soundscapes). **No lyrics, no singing, no speech here.** Words belong in the Suno path below or in Hildegard's voice tools, with
-   the consent rules in **hildegard-sound**.
+8. **No health claims, ever** (see Soundscapes). **No lyrics, no singing, no speech from these scripts.** Words go
+   through "Words, voices and real songs", with the consent rules in **hildegard-sound**.
 9. **Pieces stay short** (under three minutes). For more, render sections and join them with FFmpeg
    (**hildegard-video-edit**).
 
@@ -141,53 +146,36 @@ Everything not listed stays as the template has it.
 If the brief names none of these words, use the "Which one" table and change nothing else. If it needs a mood the
 table lacks, say so and pick the nearest row.
 
-## Writing a brief for Suno or a music model
+## Words, voices and real songs
 
-When the user wants a real song, with a singer, or a sound this tool cannot make (a full band, a recorded drum
-kit, a vocal), do not fake it with this tool. Write the brief instead, and say you did.
+For a real song, a singer, spoken words or a recorded sound, do not fake it here. Pick a route and say which.
 
-- Read the **hildegard** skill's `song-suno.md` for the method, the output contract and Suno's
-  limits. It owns lyrics, hooks, hymns, the Styles box and the Exclude box. Follow it; do not restate it here.
-- Fill this brief first, in plain words, from the user's request and the mood table (not from your taste):
+- **A song for Suno.** Read the **hildegard** skill's `song-suno.md` for the method, the output contract and Suno's
+  limits. It owns lyrics, hooks, hymns, the Styles box and the Exclude box. Follow it; do not restate it here. Fill
+  this brief first, from the request and the mood table (not from your taste):
   - **Use and length**: "45 s bed under a talk" or "3 min worship song".
   - **Form**: sections and bar counts ("8 bars intro, verse, chorus, 4 bar outro").
-  - **Tempo and key**: "76 BPM, G major". Use the mood table's ranges.
-  - **Instruments**: named from the instrument list in `references/scores.md` where possible ("nylon guitar, felt piano,
-    upright bass, brushes"), and "no synth pads" style exclusions in the negatives.
+  - **Tempo and key**: "76 BPM, G major", inside the mood table's ranges.
+  - **Instruments**: named from the instrument list in `references/scores.md` where possible ("nylon guitar, felt
+    piano, upright bass, brushes"), with exclusions ("no synth pads") in the negatives.
   - **Vocal**: "instrumental" or "female, close, plain" (voice traits, never a real singer's name).
   - **Where it sits**: under dialogue (no lead melody where words are) or in front.
-- **Use a score as a sketch.** Render the nearest template at the chosen tempo and key and give the user that file as
-  a demo of the form and chords; the Suno prompt then names the same chords and sections.
-- If Hildegard has a music model installed (`hildegard_status` and `list_presets` show it), use it with the same
-  gates as the other models. The catalog's candidate and its license terms are in `references/models.md`. Nothing is
-  downloaded or its license accepted on the owner's behalf; that is a `needs-owner` step. Without Hildegard, the brief
-  and the sketch are the whole job.
+- **A sketch to go with it.** Render the nearest template at that tempo and key as a demo of the form and chords.
+- **An open model on the user's own GPU.** ACE-Step 1.5 (MIT, commercial use allowed, vocals, native in ComfyUI) is the
+  pick (files and license terms: `references/models.md`). The user downloads it and accepts its license, never you.
+- **Spoken words over the music** (an announcement, a jingle tag): free narration with
+  `node "$HG/hildegard-sound/scripts/voice.mjs" --file tag.txt --out tag.wav` (Kokoro, Apache-2.0, no key), then mix
+  it over this skill's bed with **hildegard-sound** (`HG/hildegard-sound/scripts/duck_mix.py`). Premium voices that the listener's own account
+  pays for: the page at `HG/hildegard-sound/references/puter-voice.html`.
+- **A recorded sound effect** (a real door, real rain, a real crowd): CC0 recordings through
+  `node "$HG/hildegard-sound/scripts/sfx.mjs" --engine freesound --prompt "rain on a tin roof" --seconds 8 --out rain.wav`.
+  Engines and licenses: `HG/hildegard-sound/references/free-voice-and-sfx.md`.
 
-## Going further (for a strong model)
+## Going further
 
-Once the preset path works, a capable model can leave it, and keeps the same checks.
-
-- **Write a score from scratch** with `references/scores.md`: your own sections and progressions, custom drum grids
-  (`{"grid": {"kick": "x...x...", "snare": "....x..."}}`), melodies from degrees or from note lists
-  (`"notes": [[0, 1, "E4"], [1, 0.5, "G4", 0.8]]`), a second melody track as a countermelody, per-section `gain_db`,
-  `swing`, humanize amounts, `octave`, `attack` and `release` per track, per-track `lowcut` and `highcut`, and ducking
-  under the kick (`duck` in dB). Voice-leading for four parts is automatic when a track's role is `chorale`.
-- **Build a new sound effect** with `references/recipes.md`: layers of a transient, a body and a tail; pitch sweeps;
-  filter cutoff curves; `events` for repeated or scattered hits; a `sample` layer from the user's own file.
-- **Stems and mixes.** Mute tracks (`"mute": true`) and render each role separately for a video editor; `--seed`
-  gives alternate takes. Render at `--bits 24` for a master and join pieces with FFmpeg.
-- **Targets.** Change `master.loudness` for a platform (podcast -16, broadcast -23); `limit_db` bounds how hard the
-  limiter may work (it tells you when a mix cannot reach its target).
-- **Write a soundscape from scratch** with `references/soundscapes.md`: any mix of the ten layer types, `automation`
-  curves for slow changes (rain that builds over 20 minutes), `stages` with different carriers, `--chunk` for memory,
-  `--bits 24` for a master, `.mp3` for a small file.
-- **Layer sound and picture.** Time effects to the cut (**hildegard-sound**, **hildegard-video-edit**); duck the bed
-  under speech with `duck` on the pad or with FFmpeg sidechain.
-- **Judge it as music**: does the bar count give a real phrase shape (4 or 8 bars), does the melody land on chord
-  tones on the strong beats (`--check` warns when it does not), is one instrument owning each register. Replace
-  whatever fails; the templates are starting points, not finished art.
-- **Reference check.** The audio check snippet in the **hildegard** skill's `sound-design.md` draws a
-  spectrogram and measures a file; the scripts' `--json` output carries the same numbers.
+A capable model can leave the preset path once it works, and keeps the same checks: scores from scratch, new effects
+from layers, stems, other loudness targets, custom soundscapes with automation, and judging the result as music.
+`references/going-further.md` has each one.
 
 ## What the sheet shows
 
@@ -202,23 +190,11 @@ Read the PNG from top to bottom.
 
 A sheet shows what is in the file. It does not show whether the music is good: the user's ears decide that.
 
-## What `--check` tells you
+## Neon notes
 
-| Message | Meaning and fix |
-|---|---|
-| `unknown field (did you mean x?)` | a misspelled or invented field; use the suggestion or delete it |
-| `is out of range a to b` | a value outside what the renderer accepts; use a value in range |
-| `the lengths add up to N beats but a bar is M` | a melody bar is too long or short; fix the numbers after the colons |
-| `melody note(s) ... are outside G major` | a warning: a note not in the key; fine only if chosen |
-| `first-beat notes that are not in the chord` | a warning: a held note on beat 1 that clashes; use a chord tone |
-| `clipping` | the mix goes past full scale; leave `master.normalize` on and lower `gain_db` |
-| `loudness ... from the target` | peaks stop the limiter; thin the loudest layer or track, or lower the target |
-| `true peak ... above the limit` | a limiter failure on a very peaky mix; lower the loudest layer |
-| `the result is silent` | gains or envelopes remove all sound, or a track has no entry for the section names |
-| `DC offset` | a layer sits off zero; remove a low-frequency layer or add a high-pass |
+For Gemini 4 Neon and other models that write long or skip constraints:
 
-## Deliver
-
-Give the user the file path, then: what it is (a synthesized piece or effect, not a recording), its length, its
-measured loudness and true peak, the key and tempo for music, and what you changed from the preset. Offer the
-`.mp3` if they need a small file. If anything is a guess, say which part. They listen and decide.
+- Copy names from the tables and references; never invent a preset, field, pattern or instrument.
+- One change, then `--check`. Show the checker's last line, not a status report.
+- Report the measured numbers as printed. No adjectives about how it sounds, no health claims.
+- For a Suno request, deliver the two boxes first and nothing before them.
