@@ -6,8 +6,9 @@
 //   node scripts/sync-local-studio-skills.mjs --check   change nothing; exit 1 when the plugin's copy differs from what
 //                                                       the sync would write, or holds a file or skill it wouldn't
 //
-// Each skill in CRAFT is copied whole, then changed only by the EDITS and FIRST below, the plugin's only differences
-// from skills/. Every edit must match its source exactly once: when skills/ changes under one, the sync and the check
+// Each skill in CRAFT is copied whole, then changed only by the EDITS and FIRST below and by one rule (every
+// `python3 scripts/` in Markdown runs as `python3 -B <folder>/scripts/`), the plugin's only differences from skills/.
+// Every edit must match its source exactly once: when skills/ changes under one, the sync and the check
 // both stop and name it, so a Local Studio change can never silently fall away. test/local-studio-skills.test.ts
 // holds all of this in place. Any other folder in the plugin's skills/ is a problem for the check.
 //
@@ -228,133 +229,6 @@ export const EDITS = [
     replace:
       '# Save this in your working folder and run it with `python3 -B yours.py`: without -B, Python writes\n# __pycache__ into <folder>, the plugin, and Local Studio asks the person to allow it again.\nimport sys; sys.path.insert(0, "<folder>/scripts")  # this skill\'s scripts folder\nimport motion\n',
   },
-  // Every other run of a script by a path relative to the skill folder, which only works from inside the plugin: each
-  // `find` is the exact source text, and every `python3 scripts/` in it becomes `python3 -B <folder>/scripts/`.
-  ...Object.entries({
-    'hildegard/references/blog.md': ['python3 scripts/prose_lint.py'],
-    'hildegard-3d/SKILL.md': [
-      'python3 scripts/review_mesh.py',
-      '`python3 scripts/check_game_asset.py model.glb`',
-      'python3 scripts/check_game_asset.py model.glb --max-triangles',
-    ],
-    'hildegard-art/SKILL.md': [
-      'python3 scripts/review_media.py',
-      'python3 scripts/contact_sheet.py',
-      '`python3 scripts/check_design.py --iso iso.json --pre-render`',
-      '`python3 scripts/check_design.py --iso iso.json`',
-      '`python3 scripts/check_design.py --ink-anim ink.json --pre-render`',
-      '`python3 scripts/check_design.py --ink-anim ink.json`',
-    ],
-    'hildegard-craft/SKILL.md': ['python3 scripts/review_media.py', 'python3 scripts/contact_sheet.py'],
-    'hildegard-design/SKILL.md': [
-      'python3 scripts/check_design.py --html design.html',
-      'python3 scripts/check_design.py --design-md design.md',
-      'python3 scripts/check_design.py --logo logo.svg',
-    ],
-    'hildegard-film/SKILL.md': [
-      'python3 scripts/review_media.py',
-      'python3 scripts/contact_sheet.py',
-      'python3 scripts/check_sync.py --camera spec.json',
-      'python3 scripts/check_sync.py --video film.mp4',
-    ],
-    'hildegard-game/SKILL.md': [
-      '`python3 scripts/check_game.py spec.json`',
-      '   python3 scripts/check_game.py spec.json',
-    ],
-    'hildegard-loop/SKILL.md': [
-      'python3 scripts/review_mesh.py',
-      'python3 scripts/review_media.py',
-      'python3 scripts/contact_sheet.py',
-    ],
-    'hildegard-motion/SKILL.md': [
-      'python3 scripts/motion.py --fonts',
-      'python3 scripts/check_sync.py --camera camera.json',
-      'python3 scripts/check_sync.py --video out.mp4',
-      'verify the JSON contract with `python3 scripts/check_sync.py --camera spec.json`',
-      'verify the brief with `python3 scripts/check_sync.py --camera spec.json`',
-      'python3 <skill>/scripts/motion.py work/promo.json --check',
-      'python3 <skill>/scripts/motion.py work/promo.json work/promo.mp4',
-    ],
-    'hildegard-motion/references/going-further.md': ['python3 scripts/check_sync.py --video out.mp4'],
-    'hildegard-motion/references/spec.md': [
-      'python3 scripts/motion.py spec.json --check  ',
-      'python3 scripts/motion.py spec.json out.mp4  ',
-      'python3 scripts/motion.py spec.json out.mp4 --preview',
-      'python3 scripts/motion.py spec.json --preview',
-      'python3 scripts/motion.py spec.json out.mp4 --scale',
-      'python3 scripts/motion.py spec.json out.mp4 --hashes',
-      'python3 scripts/motion.py spec.json --check --json',
-      'python3 scripts/motion.py --fonts',
-    ],
-    'hildegard-music/SKILL.md': [
-      'python3 scripts/sheet.py',
-      'python3 scripts/sfx.py --list',
-      'python3 scripts/music.py --list',
-      'python3 scripts/music.py mine.json --check',
-      'python3 scripts/music.py mine.json out.wav',
-      'python3 scripts/sfx.py --preset',
-      'python3 scripts/music.py --template',
-      'python3 scripts/soundscape.py --list',
-      'python3 scripts/soundscape.py ocean_beach',
-    ],
-    'hildegard-music/references/recipes.md': ['python3 scripts/sfx.py'],
-    'hildegard-music/references/scores.md': ['python3 scripts/music.py'],
-    'hildegard-music/references/soundscapes.md': [
-      'Run `python3 scripts/soundscape.py recipe.json --check',
-      'python3 scripts/soundscape.py recipe.json out.wav',
-      'python3 scripts/soundscape.py recipe.json --check ',
-      'python3 scripts/soundscape.py --preset',
-    ],
-    'hildegard-photo-edit/SKILL.md': [
-      'python3 scripts/fix.py',
-      'python3 scripts/measure.py out.jpg',
-      'python3 scripts/contact_sheet.py compare.png photo.jpg',
-      'python3 scripts/straighten.py',
-      'python3 scripts/color.py',
-      'python3 scripts/denoise_sharpen.py',
-      'python3 scripts/crop.py',
-      'python3 scripts/measure.py final.jpg',
-      'python3 scripts/measure.py in.jpg',
-      'python3 scripts/review_media.py',
-      'python3 scripts/contact_sheet.py compare.png in.jpg',
-    ],
-    'hildegard-sound/SKILL.md': [
-      'python3 scripts/clean_voice.py',
-      'python3 scripts/duck_mix.py',
-      'python3 scripts/spot.py',
-      '`python3 scripts/spatial_mix.py spec.json out.wav`',
-      'python3 scripts/spatial_mix.py spec.json out.wav --json',
-      'python3 scripts/spatial_mix.py --check out.wav --spec spec.json',
-      'python3 scripts/measure.py out.wav',
-      'python3 scripts/measure.py final.wav',
-    ],
-    'hildegard-video-edit/SKILL.md': [
-      'python3 scripts/clean_voice.py',
-      'python3 scripts/duck_mix.py',
-      'python3 scripts/spot.py',
-      'python3 scripts/cut_reel.py',
-      'python3 scripts/check_video.py out.mp4',
-      'python3 scripts/contact_sheet.py sheet.png --video out.mp4',
-      'python3 scripts/contact_sheet.py sheet.png --video <file>',
-      'python3 scripts/review_media.py',
-      'python3 scripts/contact_sheet.py input-sheet.png',
-      'python3 scripts/check_video.py final.mp4',
-      'python3 scripts/check_sync.py --video final.mp4',
-    ],
-    'hildegard-web/SKILL.md': [
-      'python3 scripts/check_design.py --html site/',
-      'python3 scripts/check_design.py --web-lint site/ --fidelity',
-      '`python3 scripts/check_design.py --sakuga control.json --pre-render`',
-      '`python3 scripts/check_design.py --sakuga control.json`',
-    ],
-  }).flatMap(([file, finds]) =>
-    finds.map((find) => ({
-      file,
-      why: 'a script run by a path relative to the skill folder only works from inside the plugin',
-      find,
-      replace: fromWorkingFolder(find),
-    })),
-  ),
 ];
 
 const folder =
@@ -525,6 +399,10 @@ export function expected(repo = root) {
       ),
     );
   }
+  // Every run of a script by a path relative to the skill folder only works from inside the plugin, so every
+  // `python3 scripts/` in the copied Markdown becomes `python3 -B <folder>/scripts/`, run from the working folder.
+  for (const [key, bytes] of out)
+    if (key.endsWith('.md')) out.set(key, Buffer.from(fromWorkingFolder(bytes.toString('utf8')), 'utf8'));
   for (const skill of Object.keys(FIRST)) {
     const key = `skills/${skill}/SKILL.md`;
     if (!CRAFT.includes(skill) || !out.has(key)) {
