@@ -270,7 +270,7 @@
     },
     {
       "name": "second-F11: front matter after a byte order mark is not prose",
-      "text": "﻿---\ntitle: We delve into a robust tapestry\n---\nA plain sentence about a red barn.\n",
+      "text": "\uFEFF---\ntitle: We delve into a robust tapestry\n---\nA plain sentence about a red barn.\n",
       "clean": true
     },
     {
