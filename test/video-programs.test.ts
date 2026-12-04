@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// hildegard-video-edit's section 8 programs (spans.sh, cap.py, sync.py, meaning.py), taken out of the skill text and run as written: each
+// hildegard-video-edit's long-recordings programs (spans.sh, cap.py, sync.py, meaning.py), taken out of the skill text and run as written: each
 // passes a good input and fails the fault it is there to catch.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,9 +9,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from './support/vitest.
 
 const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 const skill = readFileSync(
-  resolve(import.meta.dirname, '..', 'skills/hildegard-video-edit/SKILL.md'),
+  resolve(import.meta.dirname, '..', 'skills/hildegard-video-edit/references/long-recordings.md'),
   'utf8',
 ).replaceAll('\r\n', '\n');
+/** SKILL.md itself, for the caption step (section 6) the programs hand their file to. */
+const skillMd = readFileSync(
+  resolve(import.meta.dirname, '..', 'skills/hildegard-video-edit/SKILL.md'),
+  'utf8',
+);
 const programs = new Map(
   [
     ...skill.matchAll(/```(?:python|bash)\n((?:#!.*\n)?# (?:python3|bash) (\w+\.(?:py|sh))[\s\S]*?)```\n/g),
@@ -435,7 +440,7 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
   });
   it('makes a file section 6 can burn captions on and keep its sound', () => {
     expect(join3('a.mkv 0.5 2\n').ok).toBe(true);
-    const out = skill.match(/-c:a copy -crf 17 (captioned\.\w+)/)?.[1] ?? 'none';
+    const out = skillMd.match(/-c:a copy -crf 17 (captioned\.\w+)/)?.[1] ?? 'none';
     ff('-i', 'assembly.mkv', '-vf', 'null', '-c:a', 'copy', '-crf', '17', out);
     expect(out).toMatch(/\.mkv$/);
   });
