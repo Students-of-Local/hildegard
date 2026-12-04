@@ -10,7 +10,8 @@ the next attempt: `scripts/loop.py` takes round two only after round one has bee
 point at the view, frame or check that shows it. Read **hildegard-craft** first; for 3D, **hildegard-3d**; for a part to
 print, **hildegard-print**; for a website, **hildegard-web**.
 
-Run every command from your working folder; the loop keeps its state in `loop.json` there. The checkers need Python
+Run every command from your working folder; the loop keeps its state in `loop.json` there. `<skill>` is this skill's
+folder, so `python3 <skill>/scripts/loop.py` reaches the script from anywhere. The checkers need Python
 packages; install them once with `python3 -m pip install pillow numpy av` (a model needs only numpy and Pillow, a
 still image no PyAV). Without them, FFmpeg and `ffprobe` still give length, size, loudness and black frames, and you
 judge the pictures by looking at them.
@@ -20,18 +21,18 @@ judge the pictures by looking at them.
 If you read nothing else, do these steps.
 
 1. **Start** with the brief and the targets:
-   `python3 scripts/loop.py start --kind model --for "a hallway shelf" --what "a standing heron finial" --specific "the S-curve neck" --specific "a flat base" --print --size-mm 40x40x120`.
+   `python3 <skill>/scripts/loop.py start --kind model --for "a hallway shelf" --what "a standing heron finial" --specific "the S-curve neck" --specific "a flat base" --print --size-mm 40x40x120`.
    Kinds: `model`, `web`, `image`, `video`, `audio`. Rounds: 6 for a model, 5 for the web, 3 otherwise
    (`--rounds` up to 12). It prints the questions you answer every round.
 2. **Render** the round into its own file (`round-1.stl`, `round-2.png`, `site-1/`), never over the last one.
-3. **Submit** it: `python3 scripts/loop.py submit round-1.stl --note "what changed"`. It runs the checker for the kind,
+3. **Submit** it: `python3 <skill>/scripts/loop.py submit round-1.stl --note "what changed"`. It runs the checker for the kind,
    writes `spec-1.json` and the sheet, and prints every check, `fail` first. A web round prints the screenshot command
    and the checks to audit by hand.
 4. **Look** at the sheet (it is an image: open it) view by view, frame by frame.
 5. **Critique** in `critique-1.json`, one answer per question, then
-   `python3 scripts/loop.py critique critique-1.json`. It answers `ready`, `revise` or `stop`.
+   `python3 <skill>/scripts/loop.py critique critique-1.json`. It answers `ready`, `revise` or `stop`.
 6. **Change one thing**, the one that fixes the first failing check or the worst "no", and go to step 2.
-7. **Finish**: `python3 scripts/loop.py finish --note "what it is and what still fails"`. It delivers the best round
+7. **Finish**: `python3 <skill>/scripts/loop.py finish --note "what it is and what still fails"`. It delivers the best round
    (fewest fails, then fewest noes), not always the last, and writes `final.md`.
 
 The critique file:
@@ -46,7 +47,7 @@ The critique file:
  "change": "tilt the beak up 15 degrees so its underside is under 45 degrees"}
 ```
 
-`python3 scripts/loop.py status` shows every round, its failing checks, verdict and change.
+`python3 <skill>/scripts/loop.py status` shows every round, its failing checks, verdict and change.
 
 ## The checkers alone
 
@@ -55,9 +56,9 @@ prints `{"id", "status", "detail"}` for every check, `fail` first.
 
 | Kind | Run | It gives you |
 | --- | --- | --- |
-| model | `{"path": "round-1.stl", "sheet": "sheet-1.png", "print": true, "size_mm": [40, 40, 120]}` then `python3 scripts/review_mesh.py spec.json` | the model checks as JSON, and eight views with silhouettes |
-| image, video, audio | `{"path": "round-1.mp4", "sheet": "sheet-1.jpg", "final": false, "seconds": 8, "audio": true}` then `python3 scripts/review_media.py spec.json` | the media checks as JSON, and nine frames of a video |
-| variants side by side | `python3 scripts/contact_sheet.py sheet.png a.png b.png c.png --title "Round 2"` | one labelled sheet to answer "B3" from |
+| model | `{"path": "round-1.stl", "sheet": "sheet-1.png", "print": true, "size_mm": [40, 40, 120]}` then `python3 <skill>/scripts/review_mesh.py spec.json` | the model checks as JSON, and eight views with silhouettes |
+| image, video, audio | `{"path": "round-1.mp4", "sheet": "sheet-1.jpg", "final": false, "seconds": 8, "audio": true}` then `python3 <skill>/scripts/review_media.py spec.json` | the media checks as JSON, and nine frames of a video |
+| variants side by side | `python3 <skill>/scripts/contact_sheet.py sheet.png a.png b.png c.png --title "Round 2"` | one labelled sheet to answer "B3" from |
 
 **Web checks.** Render each page at 390, 820 and 1440 px wide, light and dark (the command is in **hildegard-web**),
 then go down these against the screens and the files, `fail` rows first (warn where marked):

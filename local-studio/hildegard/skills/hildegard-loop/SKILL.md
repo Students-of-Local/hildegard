@@ -18,7 +18,8 @@ the next attempt: `scripts/loop.py` takes round two only after round one has bee
 point at the view, frame or check that shows it. Read **hildegard-craft** first; for 3D, **hildegard-3d**; for a part to
 print, **hildegard-3d**, then Gantrel's /plan and /print when the Gantrel plugin is installed; for a website, **hildegard-web**.
 
-Run every command from your working folder; the loop keeps its state in `loop.json` there. The checkers need Python
+Run every command from your working folder; the loop keeps its state in `loop.json` there. `<skill>` is this skill's
+folder, so `python3 -B <folder>/scripts/loop.py` reaches the script from anywhere. The checkers need Python
 packages; install them once with `python3 -m pip install pillow numpy av` (a model needs only numpy and Pillow, a
 still image no PyAV). Without them, FFmpeg and `ffprobe` still give length, size, loudness and black frames, and you
 judge the pictures by looking at them.
