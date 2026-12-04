@@ -15,6 +15,8 @@ local models. Each skill tells an agent how to do one kind of creative work well
 > **The Hildegard app is retired.** The app (its server, studio, desktop shell, voice engine and ComfyUI nodes) was
 > removed in 0.2.0. The last app release stays on the
 > [Releases page](https://github.com/Students-of-Local/hildegard/releases).
+> If you rented a GPU with `hildegard cloud runpod up`, delete the pod with `hildegard cloud runpod down --delete`
+> from the copy you have installed, or in Runpod's console: a stopped pod still bills for its disk.
 
 ## The skills
 
