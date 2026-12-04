@@ -1,6 +1,6 @@
 ---
 name: hildegard-game
-description: Build interactive 3D scenes and browser games with Three.js, procedural VFX, fixed-timestep simulation, and HRTF spatial audio, verified before delivery.
+description: Use when building a browser game or interactive 3D scene with Three.js, procedural VFX, fixed-timestep simulation and spatial audio, with the contracts checked before delivery.
 ---
 
 # Games and interactive 3D
@@ -16,12 +16,12 @@ First write `spec.json` in your working folder for the subsystems in the brief a
 Build interactive 3D scenes, browser games, procedural VFX, and spatial game audio with deterministic math, local assets,
 and real-GPU verification.
 
-This skill works alone. Without Hildegard: use Three.js, Web Audio, local GLB models (**hildegard-3d**), local audio
+Use Three.js, Web Audio, local GLB models (**hildegard-3d**), local audio
 (**hildegard-music** and **hildegard-sound**), and run `python3 -B <folder>/scripts/check_game.py spec.json` (pure Python 3 stdlib,
 no extra packages needed) to verify simulation, camera, VFX, audio, and render-budget contracts before delivery. Never
 wire cloud-only asset generators (Tripo, Meshy, ElevenLabs, Runway, Gemini image APIs).
 
-## Fast path
+## Quick path
 
 1. **Write the scene contract** (`spec.json`) covering the subsystems your build uses: fixed timestep, camera rig,
    parallax/loop, particles/clouds, spring-bone secondary motion, VFX timeline, HRTF audio, and inspection budgets.
@@ -166,3 +166,9 @@ State plainly what was simulated mechanically (`check_game.py`: fixed-timestep s
 loop, Beer-Lambert transmittance, spring-bone damping, cue crossing), what was measured live in Chromium on a real GPU
 (renderer string, draw calls, console errors, screenshots), and what remains open for human playtesting (game feel,
 difficulty balance, and visual taste).
+
+## Neon notes
+
+- Write the whole `spec.json` and the whole build; no stubbed function left for later.
+- Show the `check_game.py` lines as printed; every one says `OK` before you call it done.
+- Never claim a GPU run, a screenshot or a playtest that did not happen; say what remains for a human to play.
