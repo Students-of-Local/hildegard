@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// hildegard-openscad's enclosure, taken out of the skill text and rendered: the parts build, the two checks it teaches come out empty on the
+// hildegard-openscad's enclosure, taken out of references/enclosures.md and rendered: the parts build, the two checks it teaches come out empty on the
 // good case, and each planted fault makes one of them fail.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from './support/vitest.ts';
 
 const skill = readFileSync(
-  resolve(import.meta.dirname, '..', 'skills/hildegard-openscad/SKILL.md'),
+  resolve(import.meta.dirname, '..', 'skills/hildegard-openscad/references/enclosures.md'),
   'utf8',
 ).replaceAll('\r\n', '\n');
 const source = skill.match(/```openscad\n(part {2}= "all";[\s\S]*?)```\n/)?.[1] ?? '';

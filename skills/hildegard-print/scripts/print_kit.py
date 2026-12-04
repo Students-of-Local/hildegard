@@ -9,7 +9,7 @@ A vision model guesses pixel positions to within a few percent of the image: cen
 are read off a ruler instead. `grid` draws labelled pixel coordinates over the photo or a zoomed crop of it, and every
 other command takes the pixels read off those grids. Every dimension keeps where it came from (measured off a photo,
 given by your user, quoted from a listing, or assumed and why) and how far off it can be, in `spec.json`. `loop`
-prints what `loop_start` takes: `evidence`, and `views` with each photographed outline in millimetres.
+prints `evidence`, and `views` with each photographed outline in millimetres, as one JSON for the review.
 
     python print_kit.py grid photo.jpg                                   # the whole photo, with a ruler
     python print_kit.py grid photo.jpg --crop 800,400,1300,900           # zoom in to read a feature's ends
@@ -22,7 +22,7 @@ prints what `loop_start` takes: `evidence`, and `views` with each photographed o
     python print_kit.py outline front 860,700,1410,702,1408,1210,862,1208  # or: --mask cutout.png
     python print_kit.py meet 100,100,400,110,390,500,380,900             # a corner hidden behind something
     python print_kit.py unknown "the depth of the slot: no photo shows it"
-    python print_kit.py loop                                             # JSON for loop_start
+    python print_kit.py loop                                             # evidence and views as JSON
     python print_kit.py coupon fit_coupon.obj                            # print it once to calibrate the fits
 
 The job folder is ./print-job unless you pass --job. Needs Pillow and numpy.
@@ -74,7 +74,7 @@ RECTIFY_MARGIN = 0.25  # room around a rectified face, as a fraction of its long
 GRID_LONG_SIDE_PX = 1600
 MAX_ZOOM = 8.0
 NICE_STEPS = (1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000)
-# The usual clearances per side (mm) the fit coupon brackets; Hildegard's printer_profile keeps the calibrated ones.
+# The usual clearances per side (mm) the fit coupon brackets; write the calibrated ones down for this printer.
 COUPON_CLEARANCES = (0.00, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40)
 
 
@@ -355,7 +355,7 @@ def outline_mm(view):
 
 
 def for_loop(spec):
-    """What loop_start takes: `evidence`, and `views` for every view with an outline."""
+    """The evidence, and `views` for every view with an outline, as one JSON."""
     dims = []
     for name, d in spec["dims"].items():
         how = d.get("why") or (f"“{d['quote']}”" if d.get("quote") else None)
@@ -538,7 +538,7 @@ def main(argv=None):
     u = sub.add_parser("unknown", help="what no photo shows")
     u.add_argument("text")
     sub.add_parser("show", help="the evidence so far")
-    sub.add_parser("loop", help="evidence and views as loop_start takes them")
+    sub.add_parser("loop", help="evidence and views as one JSON")
     c = sub.add_parser("coupon", help="the fit coupon, as an OBJ with the holes and the pin named")
     c.add_argument("out", nargs="?", default="fit_coupon.obj")
     c.add_argument("--pin", type=float, default=8.0, help="the pin's diameter in mm (default 8)")
@@ -616,7 +616,7 @@ def main(argv=None):
                   "holes_mm_per_side": list(COUPON_CLEARANCES),
                   "next": "Print it flat as it lies. The hole by the tab is 0.00 mm per side, then each is looser. Push "
                           "the pin into each: note the first that presses in hard (press), holds without play (snug), "
-                          "slides (slide) and turns loosely (free), then printer_profile with those clearances."}
+                          "slides (slide) and turns loosely (free), and keep those clearances for this printer."}
     if a.cmd in ("scale", "rectify", "dim", "give", "listed", "listing", "outline", "unknown"):
         save(a.job, spec)
     print(json.dumps(result, indent=2, ensure_ascii=False))

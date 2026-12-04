@@ -7,23 +7,23 @@ shaft.
 
 ## Model it assembled, each part named
 
-Build every part **where it sits when the thing is put together**. That pose is where Hildegard measures fits, what
+Build every part **where it sits when the thing is put together**. That pose is where `review_mesh.py` measures fits, what
 the likeness check compares with a photo, and what the print sheet shows. Name each part: `o name` in OBJ, a node in
 GLB, `solid name` in an ASCII STL.
 
 ```python
 from mesh_kit import *        # scripts/mesh_kit.py, in this skill's folder
 
-slide = 0.20                  # this printer's clearance (printer_profile, or print-job/printer.json): never a guessed number
+slide = 0.20                  # this printer's clearance (print-job/printer.json): never a guessed number
 bore = 10.0                   # spec: measured, ± 0.2
 sleeve = tube(r_in=bore / 2, r_out=bore / 2 + 4, h=20)
 pin = cylinder(r=bore / 2 - slide, h=24, base=(0, 0, -2))
 open("hinge.obj", "w").write(parts_obj_text({"sleeve": sleeve, "pin": pin}))
 ```
 
-Then in `loop_start` (or the `spec.json` for `scripts/review_mesh.py`): `"fits": [{"a": "pin", "b": "sleeve", "kind": "slide"}]`, and if a part prints in another pose,
-`"print_pose": {"lid": [180, 0, 0]}` (degrees about x, y and z from assembled to printed). The STLs Hildegard writes
-for a passing round stand on the bed in that pose.
+Then in the `spec.json` for `scripts/review_mesh.py`: `"fits": [{"a": "pin", "b": "sleeve", "kind": "slide"}]`, and if a part prints in another pose,
+`"print_pose": {"lid": [180, 0, 0]}` (degrees about x, y and z from assembled to printed). The STLs it writes to
+`export_dir` stand on the bed in that pose.
 
 ## Fits
 
@@ -34,7 +34,7 @@ for a passing round stand on the bed in that pose.
 | `slide` | moves without play | 0.20 mm |
 | `free` | turns or drops in loosely | 0.35 mm |
 
-Read this printer's from `printer_profile` (or `print-job/printer.json`); calibrate them once with the fit coupon (SKILL.md). Size the mating
+Read this printer's from `print-job/printer.json`; calibrate them once with the fit coupon (SKILL.md). Size the mating
 feature from the fit: a lid plug that slides into a 36 mm opening is `36 - 2 * slide` wide; a hole for a 5 mm pin that
 must be snug is `5 + 2 * snug` across.
 
