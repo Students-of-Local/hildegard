@@ -2,6 +2,5 @@
 
 ## How it was checked
 
-- [ ] `pnpm test && pnpm typecheck && pnpm lint`
-- [ ] `pnpm e2e` (Studio) or `pnpm --filter @hildegard/studio e2e:site` (install page), if either changed
-- [ ] Tried on a real GPU, if rendering changed
+- [ ] `npm run lint && npm run check && npm test`
+- [ ] Ran the changed skill's scripts on a real request, if a skill changed
