@@ -1,29 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/node_modules",
-      "!**/*.css",
-      "!**/*.svg",
-      "!test/prose/golden.json",
-      "!apps",
-      "!mcp",
-      "!packages",
-      "!voice-engine",
-      "!comfy-nodes",
-      "!install",
-      "!deploy",
-      "!omarchy",
-      "!presets",
-      "!brand/app-icons",
-      "!docs/design",
-      "!docs/architecture",
-      "!docs/promo",
-      "!docs/roadmap",
-      "!docs/challenge"
-    ]
+    "includes": ["**", "!**/dist", "!**/node_modules", "!**/*.css", "!**/*.svg", "!test/prose/golden.json"]
   },
   "formatter": {
     "indentStyle": "space",
