@@ -51,9 +51,9 @@ did not get.
    `node "$HG/hildegard-sound/scripts/sfx.mjs"`, placed by second in the spec's `audio` list (see Narration and sound
    below). A plan, or audio onto a finished video, writes out that section's FFmpeg mix in full, one input and
    `adelay` per line or effect.
-5. **Check** until it prints `result: clean`: `python3 -B <skill>/scripts/motion.py work/promo.json --check`. Read each
+5. **Check** until it prints `result: clean`: `python3 -B <folder>/scripts/motion.py work/promo.json --check`. Read each
    line and do what its `Fix:` says. Never use `--force` to get past a problem.
-6. **Render and look:** `python3 -B <skill>/scripts/motion.py work/promo.json work/promo.mp4 --preview work/promo-sheet.jpg`.
+6. **Render and look:** `python3 -B <folder>/scripts/motion.py work/promo.json work/promo.mp4 --preview work/promo-sheet.jpg`.
    Open the 8-frame sheet and answer Looking at the sheet below. Fix the spec and render again (`--scale 0.5` for
    drafts).
 7. **Deliver** the MP4 first, then one line on what you checked (the `--check` result and the sheet) and what you

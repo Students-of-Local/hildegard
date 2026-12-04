@@ -87,16 +87,16 @@ Run the checks from your working folder, where spec.json and the sheet go; `<ski
 
 ```sh
 echo '{"path": "film.mp4", "sheet": "sheet.jpg", "final": true, "film": true, "audio": true}' > spec.json
-python3 -B <skill>/scripts/review_media.py spec.json
+python3 -B <folder>/scripts/review_media.py spec.json
 ```
 
 It prints each check (exposure, frozen frames, flicker, color, black frames, sound) as pass, warn or fail, and writes a
-sheet of nine frames. `python3 -B <skill>/scripts/contact_sheet.py sheet.png --video film.mp4 --every 2` makes a denser,
+sheet of nine frames. `python3 -B <folder>/scripts/contact_sheet.py sheet.png --video film.mp4 --every 2` makes a denser,
 time-labeled sheet. Look at the sheet: hands, faces, text, continuity against the block. For the finished film, check
 freezes and loudness after the AAC encode (it raises true peak):
 
 ```sh
-python3 -B <skill>/scripts/check_sync.py --video film.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0
+python3 -B <folder>/scripts/check_sync.py --video film.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0
 ```
 
 Two takes per shot, then think. A failing clip: change one thing and render that shot again, three rounds at most,
@@ -128,7 +128,7 @@ When shots are drawn in code (a title, a chart, a lyric, a Rust or HTML renderer
 custom motion graphics in Rust, is in `HG/hildegard-motion/references/fframes.md`. Derive every cut and sound hit from
 one clock (`frames_per_beat = fps * 60 / bpm`, a sound 1 frame after its picture), render a loop that closes cleanly over frames 0
 to N-1, keep 1 to 3 things moving at once, and validate the contract with
-`python3 -B <skill>/scripts/check_sync.py --camera spec.json`.
+`python3 -B <folder>/scripts/check_sync.py --camera spec.json`.
 
 ## Neon notes
 
