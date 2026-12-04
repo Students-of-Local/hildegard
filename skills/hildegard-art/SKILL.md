@@ -1,6 +1,6 @@
 ---
 name: hildegard-art
-description: Use when asked to create art, an image, illustration, key art, mood board or visual style with Hildegard's image models - for posters and covers with words, use hildegard-design.
+description: Use when making art, an image, illustration, key art, mood board or visual style with the user's image model; posters and covers with words go to hildegard-design.
 ---
 
 # Making art
@@ -9,25 +9,36 @@ If you have **hildegard-craft**, read it first (`references/slop.md` here is its
 most tempting: one vague prompt, one glossy result, "stunning". Treat the model as a fast, literal studio assistant
 and do the art direction yourself.
 
+## Quick path
+
+If you read nothing else, do these steps.
+
+1. **Write the constraint line**: every hard requirement from the request (aspect, subjects and counts, what must not
+   appear, where text will go) in one line.
+2. **Art direction** in five lines: idea, composition, palette, light, material and mark (section 2).
+3. **Three prompts**, each a different answer to the direction, in plain sentences, every item of the constraint line
+   inside each prompt. Check each against `references/slop.md`.
+4. **Render** each as a draft, two takes, in the user's image tool; set the aspect in the tool's own setting too.
+5. **Review** every take: `python3 scripts/review_media.py spec.json` and a contact sheet (section 3). Pick the one
+   that says the idea most clearly.
+6. **Refine** one thing a round, three rounds at most; add any lettering by hand afterwards (section 5).
+7. **Deliver** the file, the idea in one sentence and how it was made (section 6).
+
 ## 1. What can make it
 
-With Hildegard linked, call `hildegard_status` and `list_presets`. Without Hildegard, use the image tool you have (a
-chatbot's own image generation, a model your user runs, or images they bring); sections 2 to 6 work the same, with the
-camera and look written in plain words in the prompt, since the preset ids exist only in Hildegard.
+Use the image tool your user has: a chatbot's own image generation, a hosted model they use, an open model on their
+own GPU through ComfyUI, or images they bring. Write the camera and look in plain words in the prompt. Never make
+sexual content, and never put a real, identifiable person in a picture without their consent.
 
-- If an **image model** is listed, use it for stills. Hildegard’s own `make_image` tool draws and edits images locally,
-  from words or up to four reference images, with the camera and look from `list_presets`. It never makes sexual
-  content, and `no_real_person` is yours to set only when the references show no real person.
-- If only **video models** are installed (LTX, Wan), make stills from video: direct a short shot that holds still
-  (`motion: ["static"]`, `seconds: 2`, `quality: "final"`), review it, then take the sharpest frame from the finished
-  file on the computer Hildegard runs on:
+- If only **video models** are on hand (LTX-2, Wan 2.2), make stills from video: direct a short shot that holds still
+  (static camera, 2 seconds, final quality), review it, then take the sharpest frame from the finished file:
 
   ```sh
   ffmpeg -ss 1.0 -i take.mp4 -frames:v 1 -q:v 1 still.png
   ```
 
-  Tell your user that's how the still was made and that it's limited to the video model's resolution (finals are
-  1088 px high with LTX, 704 with Wan): fine for screens, small for print.
+  Tell your user that's how the still was made and that it's limited to the video model's resolution (about 1088 px
+  high with LTX-2, 704 with Wan): fine for screens, small for print.
 
 ## 2. Direct before you generate
 
@@ -43,12 +54,10 @@ Write the brief (hildegard-craft, Gate 1) plus an **art direction** of five line
 ## 3. A series, not a lottery
 
 1. Write **three different prompts** that each answer the direction in a different way (a close detail, a wide
-   scene, a symbolic still life). With Hildegard linked, lint each with `review_prompt`. Without it, check each
-   against the slop catalogue (`references/slop.md`): no quality words ("8k", "masterpiece", "cinematic"), one idea,
+   scene, a symbolic still life). Check each against the slop catalogue (`references/slop.md`): no quality words ("8k", "masterpiece", "cinematic"), one idea,
    literal sentences, a concrete detail nobody would guess.
 2. Render each as a draft with two takes.
-3. Review every result (with Hildegard linked, `review_take`, or `hildegard review <file> --sheet` for stills).
-   Without Hildegard, run `echo '{"path": "take-1.png", "sheet": "look-1.jpg"}' > spec.json` then
+3. Review every result: run `echo '{"path": "take-1.png", "sheet": "look-1.jpg"}' > spec.json` then
    `python3 scripts/review_media.py spec.json` for the technical checks, and
    `python3 scripts/contact_sheet.py sheet.png take-*.png --title "Round 1"` to put the takes side by side. Choose the
    one that says the idea most clearly, not the prettiest. Both scripts need Python packages: install them once with
@@ -169,3 +178,12 @@ Exact `check_design.py --ink-anim` JSON shape (use ONLY these top-level keys):
 - `duty` 0.5, `period_s` 2.0, `scale` 1.0: `travel_speed` equals `stride` itself.
 - `duty` 0.25, `period_s` 1.0, `scale` 1.0: `travel_speed` is four times the `stride`.
 - Match the brief's exact `kind`, `stride`, `duty`, `period_s`, `scale`, and `dt_s`. Omit `zoomed_strip_checked` and `day_cycle_checked` on pre-render plans.
+
+## Neon notes
+
+For Gemini 4 Neon and other models that write long or skip constraints:
+
+- Every item of the constraint line goes inside the image prompt itself; the image model sees only the prompt.
+- No lettering in a generated image unless the user asked for it; titles are set by hand.
+- No invented facts, names or numbers in the picture or the caption, and no bracket placeholders.
+- Give the prompt the user pastes first, then the tool settings and a short negative line; no status report.

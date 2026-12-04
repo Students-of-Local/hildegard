@@ -128,8 +128,8 @@ export const EDITS = [
   {
     file: 'hildegard-art/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: 'Without Hildegard, run `echo',
-    replace: 'Without Hildegard, from your working folder (never `<folder>`), run `echo',
+    find: 'Review every result: run `echo',
+    replace: 'Review every result from your working folder (never `<folder>`): run `echo',
   },
   {
     file: 'hildegard-craft/SKILL.md',
@@ -186,9 +186,8 @@ export const EDITS = [
   {
     file: 'hildegard-photo-edit/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: "without it, from this skill's\nfolder (install",
-    replace:
-      'without it, from your working folder,\nwhere spec.json and the sheet go, never `<folder>` (install',
+    find: "result: from this skill's\nfolder (install",
+    replace: 'result: from your working folder,\nwhere spec.json and the sheet go, never `<folder>` (install',
   },
   {
     file: 'hildegard/references/blog.md',
@@ -245,7 +244,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-photo-edit': [
-    'First run `python3 -B <folder>/scripts/fix.py <photo> out.jpg` with the flags the Fast path picks from the brief, then `python3 -B <folder>/scripts/measure.py out.jpg <photo>` and read each line. Never overwrite the original.',
+    'First run `python3 -B <folder>/scripts/fix.py <photo> out.jpg` with the flags the Quick path picks from the brief, then `python3 -B <folder>/scripts/measure.py out.jpg <photo>` and read each line. Never overwrite the original.',
     folder,
   ],
   'hildegard-video-edit': [
@@ -266,7 +265,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-design': [
-    "First write the copy deck (the Fast path's step 1). Render with a browser already on this computer: `chromium --headless=new --hide-scrollbars --window-size=1080,1350 --screenshot=design.png design.html` (or `google-chrome` with the same flags, at the canvas size). `npx playwright` downloads a browser, so ask the person first; without a browser, hand over the HTML, say it is unrendered and unchecked, and stop.",
+    "First write the copy deck (the Quick path's step 1). Render with a browser already on this computer: `chromium --headless=new --hide-scrollbars --window-size=1080,1350 --screenshot=design.png design.html` (or `google-chrome` with the same flags, at the canvas size). `npx playwright` downloads a browser, so ask the person first; without a browser, hand over the HTML, say it is unrendered and unchecked, and stop.",
     folder,
   ],
   'hildegard-music': [
