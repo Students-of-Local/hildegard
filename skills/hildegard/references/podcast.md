@@ -57,6 +57,7 @@ This is the same Socratic craft as SKILL.md step 1, aimed at a guest:
    - "buttons" (a short musical sting) to end sections;
    - ambience to set scenes;
    - license every cue.
+   - free sources: effects from `HG/hildegard-sound/scripts/sfx.mjs` (use `--engine freesound` for CC0 recordings when the show earns money; the default TangoFlux is non-commercial), and when a host can't record, a labeled AI read from `HG/hildegard-sound/scripts/voice.mjs` (Kokoro, Apache-2.0). `HG` is the folder holding the Hildegard skills; `HG/hildegard-sound/references/free-voice-and-sfx.md` lists every engine and license.
 6. **Dialogue cleanup and mixing:** `sound-design.md` (Dialogue cleanup), then loudness to −16 LUFS (Apple ±1), true peak −1 dBTP. Use stereo at −16, or mono at −19 if measured on a stereo meter.
 
 ## Publishing package

@@ -17,6 +17,10 @@ Load this for anything with sound you make or shape: sound effects for film, sou
 - **Bob Katz, *Mastering Audio* (3rd ed., 2015):** mastering, loudness and dynamics.
 - **David Huron, *Sweet Anticipation* (2006):** expectation as the engine of musical emotion (see also `song-suno.md`).
 
+## Free voice and effects
+
+The hildegard-sound skill carries two free generators (`HG` is the folder holding the Hildegard skills): `node HG/hildegard-sound/scripts/voice.mjs --file script.txt --out vo.wav` (Kokoro on the CPU, Apache-2.0, safe for commercial work) and `node HG/hildegard-sound/scripts/sfx.mjs --prompt "door creaks open slowly" --seconds 3 --out door.wav` (TangoFlux, non-commercial; `--engine freesound` for CC0 recordings). Each prints a JSON summary with the license: copy it into the credits. Premium voices through the listener's own account: open `HG/hildegard-sound/references/puter-voice.html` in a browser.
+
 ## Sound design for picture
 
 **Layers of a soundtrack:**
@@ -143,7 +147,7 @@ Pitch, stretch, filter and reverse the sources until the result fits the object'
    - notes written as a list or MIDI file, rendered with a General MIDI SoundFont through fluidsynth (check `which fluidsynth`, find an `.sf2`, install if allowed);
    - or numpy synthesis (additive, subtractive, FM) for synth, ambient and sound-design textures;
    - or Web Audio offline when the sound belongs to a canvas piece.
-3. AI generation (Hildegard's `speak` and `design_voice` on the user's own GPU first, or another speech or music tool the user has connected), only with the user's okay and disclosed. Voices come from the user, a consenting person, or a designed voice, never an unconsented clone of a real person.
+3. AI generation, only with the user's okay and disclosed: free voices from the hildegard-sound skill (`HG/hildegard-sound/scripts/voice.mjs`, Kokoro by default, Apache-2.0) and free effects (`HG/hildegard-sound/scripts/sfx.mjs`, license printed with each file), or another speech or music tool the user has. Voices come from the user, a consenting person, or a designed voice, never an unconsented clone of a real person.
 
 **Sound craft:**
 - **No raw sine or square waves as instruments.** Use detuned partials, ADSR envelopes, vibrato, and filtered noise for breath and bow.

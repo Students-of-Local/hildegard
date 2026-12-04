@@ -95,8 +95,8 @@ export const EDITS = [
   {
     file: 'hildegard/SKILL.md',
     why: 'printing goes to Gantrel; hildegard-print is not in the plugin',
-    find: '| A 3D model, or a part to print | **hildegard-3d**, **hildegard-print** |',
-    replace: `| A 3D model, or a part to print | **hildegard-3d**; to print it, Gantrel's ${gantrel} when the Gantrel plugin is installed, else hand over the mesh |`,
+    find: '| 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |\n| A parametric part in OpenSCAD: bracket, hook, case, mount | **hildegard-openscad** |\n',
+    replace: `| 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Gantrel's ${gantrel} when the Gantrel plugin is installed, else hand over the mesh |\n`,
   },
   {
     file: 'hildegard-3d/SKILL.md',
@@ -196,17 +196,11 @@ export const EDITS = [
       'without it, from your working folder,\nwhere spec.json and the sheet go, never `<folder>` (install',
   },
   {
-    file: 'hildegard/SKILL.md',
-    why: 'the router has no In Local Studio block to say what `<folder>` is',
-    find: 'otherwise `python3 scripts/prose_lint.py draft.md`.',
-    replace: `otherwise \`python3 -B <folder>/scripts/prose_lint.py draft.md\` from your working folder. ${WHERE_INLINE}`,
-  },
-  {
     file: 'hildegard/references/blog.md',
-    why: 'the router has no In Local Studio block to say what `<folder>` is',
-    find: 'With Hildegard connected, call `lint_writing`. Without it:',
+    why: 'the lint runs from the working folder, where the draft is, never from the plugin',
+    find: 'Run the prose lint on the draft and on every revision:',
     replace:
-      'With Hildegard connected, call `lint_writing`. Without it, from your working folder (`<folder>` is the hildegard\nskill\'s folder, on its "References are relative to" line; never write into it):',
+      'Run the prose lint on the draft and on every revision, from your working folder (`<folder>` is the hildegard\nskill\'s folder, on its "References are relative to" line; never write into it):',
   },
   {
     file: 'hildegard-3d/SKILL.md',
