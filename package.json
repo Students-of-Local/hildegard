@@ -12,7 +12,8 @@
     "check": "node scripts/check-skills.mjs && node scripts/skill-standalone.mjs && node scripts/sync-local-studio-skills.mjs --check && node scripts/notices.mjs --check && node scripts/check-listing.mjs && npm run secrets",
     "test": "npm run test:node && npm run test:py",
     "test:node": "node --test --test-concurrency=4 \"test/**/*.test.{ts,mjs}\"",
-    "test:py": "python3 evals/creative/selftest/test_scorers.py && python3 evals/creative/selftest/test_hardening.py",
+    "test:py": "npm run eval:inputs && python3 evals/creative/selftest/test_scorers.py && python3 evals/creative/selftest/test_hardening.py",
+    "eval:inputs": "cd evals/creative && python3 make_audio.py tasks.json heldout.json",
     "lint": "biome check .",
     "format": "biome format --write .",
     "secrets": "git grep -Ilz '' -- . ':!apps' ':!mcp' ':!packages' ':!voice-engine' ':!comfy-nodes' ':!install' ':!deploy' ':!omarchy' ':!presets' ':!brand/app-icons' ':!docs/design' ':!docs/architecture' ':!docs/promo' ':!docs/roadmap' ':!docs/challenge' | xargs -0 python3 scripts/secret-scan.py"
