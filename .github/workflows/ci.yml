@@ -62,8 +62,10 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm run test:node
       # The eval harness (evals/creative) is bash and bubblewrap: Linux only.
-      # test:py first makes the eval's inputs (make_audio.py downloads one pinned LibriVox file). One BLAS thread keeps
-      # its numpy from thrashing on a busy runner.
+      # test:py first makes the eval's inputs (make_audio.py downloads one pinned LibriVox file); one BLAS thread keeps
+      # its numpy from thrashing on a busy runner. The F2 check reads origin/main's skills, so fetch main first.
+      - if: runner.os == 'Linux'
+        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
       - if: runner.os == 'Linux'
         run: npm run test:py
         env:
