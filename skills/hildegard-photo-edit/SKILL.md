@@ -1,11 +1,15 @@
 ---
 name: hildegard-photo-edit
-description: Use when asked to edit, fix, retouch, grade, crop, resize or animate a photo - tested Python tools (straighten, colour, crop, denoise, measure) and ImageMagick recipes for a professional result.
+description: Use when editing, fixing, retouching, grading, cropping, resizing, cutting out or animating a photo, with tested Python tools that measure and ImageMagick recipes.
 ---
 
 # Editing photos
 
-## FAST PATH: this skill is all you need
+## Quick path
+
+**No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
+in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
+did not get.
 
 The scripts in this skill's `scripts/` folder do the measuring for you, so you never judge a tilt, a colour cast or a crop by eye.
 Install once (Pillow and numpy; nothing else, no OpenCV): `python3 -m pip install pillow numpy`
@@ -123,7 +127,7 @@ python3 scripts/measure.py in.jpg        # needs: python3 -m pip install pillow 
 ```
 
 Note size, orientation and colour profile. Decide what the photo is *of* and what the edit is for (web, print, a start frame) before
-touching it. Look at every result: with Hildegard installed, `hildegard review out.jpg --sheet look.jpg`; without it, from this skill's
+touching it. Look at every result: from this skill's
 folder (install the packages once with `python3 -m pip install pillow numpy av`; a photo needs only Pillow and numpy)
 `echo '{"path": "out.jpg", "sheet": "look.jpg"}' > spec.json && python3 scripts/review_media.py spec.json`. It prints each check (size,
 highlights, shadows, contrast, colour) as pass, warn or fail. For before and after side by side, `python3 scripts/contact_sheet.py compare.png in.jpg out.jpg`.
@@ -154,23 +158,50 @@ magick in.jpg -unsharp 0x1+0.5+0.02 -quality 95 print.jpg
 Keep enough pixels: 1080 px on the short side for the web, 3000+ for print. Crop to strengthen the subject (on a third, or centred for
 symmetry), not to fill a format by habit.
 
-## Change it with words (Hildegard)
+## Cut out a product or a person
 
-To change a photo with words (a new sky, another colour, an object removed) rather than by hand: with Hildegard linked, its own
-`make_image` tool edits up to four reference images locally. Set `no_real_person` only when the photo shows no real person; a real person
-is drawn only as a character who has consented. It draws a new image from the photo, so use the tools above when the pixels must stay
-exactly yours. Without Hildegard, use the image editor or model you have, with the same caution; the tools above need nothing else.
+Background removal runs locally with rembg's own command (the BiRefNet model downloads once):
 
-## Bring a photo to life (Hildegard)
+```sh
+python3 -m pip install "rembg[cpu,cli]"            # once; "rembg[gpu,cli]" with an NVIDIA card
+rembg i -m birefnet-general -dc mug.jpg mug.png    # -dc pulls the counter's colour out of the edge pixels
+```
 
-A photo can be the first frame of a video shot: the camera starts on exactly that image. This needs a video model: with Hildegard
-linked, the steps below; without it, hand your user the edited, cropped photo and one line saying what moves, for the video tool they have.
+The **hildegard** skill's cutout script does the same with `--decontaminate`, when that skill is with you. No
+Python: GIMP's Paths tool and Layer, Transparency, Add Alpha Channel, by hand.
+
+```sh
+magick mug.png -trim +repage mug-trim.png
+# 2000x2000 on pure white, the object at most 1600 px and centred, a soft shadow made from its own alpha
+magick mug-trim.png -resize 1600x1600 \( +clone -background black -shadow 40x18+0+24 \) +swap -background none \
+  -layers merge +repage -gravity center -background white -extent 2000x2000 -flatten mug-white.jpg
+# check the edges: the cutout over black, white and magenta, the centre at 200 percent
+for c in black white magenta; do magick mug.png -background $c -flatten -gravity center -crop 50%x50%+0+0 +repage -scale 200% edge-$c.png; done
+```
+
+Look at each `edge-*.png`. A pale rim shows on black and a dark rim on white; either is a halo (run again with `-dc`,
+or shrink the matte a pixel with `magick mug.png -channel A -morphology Erode Disk:1 +channel mug.png`). Magenta shows
+any of the counter's colour left in a soft edge. A hole that should be see-through (a mug handle, the gap under an arm)
+must show the backdrop colour in all three sheets, never the counter. Then put the original and `mug-white.jpg` side
+by side (`python3 scripts/contact_sheet.py compare.png mug.jpg mug-white.jpg`) and check the glaze colour matches; no
+saturation boost, a product photo keeps its true colour and shape.
+
+## Change it with words
+
+To change a photo with words (a new sky, another colour, an object removed) rather than by hand, use the image editor
+or model your user has. It draws a new image from the photo, so use the tools above when the pixels must stay exactly
+yours. A real person is changed only with their consent, and never so they appear to do what they didn't.
+
+## Bring a photo to life
+
+A photo can be the first frame of a video shot: the camera starts on exactly that image. This needs your user's video
+model (image-to-video):
 
 1. Edit the photo first (`fix.py`): its crop, light and colour become the shot's.
 2. Crop to the shot's aspect (16:9, 9:16, 1:1, 4:3, 2.39:1) so nothing is squashed.
-3. Follow **hildegard-film**: `direct_shot` with `start_frame_path` set to the edited file's absolute path, a prompt that describes the
-   one thing that moves ("steam rises from the cup; her hand turns the page"), a subtle `motion` such as `dolly-in` at 0.3, and `takes: 2`.
-   Review both with `review_take`.
+3. Follow **hildegard-film**: the edited file as the start frame, a prompt that describes the one thing that moves
+   ("steam rises from the cup; her hand turns the page"), a subtle camera move, two takes, and the film skill's checks
+   on each.
 
 Only animate photos of people who agreed to it. Never make someone appear to do or say what they didn't.
 
@@ -179,3 +210,9 @@ Only animate photos of people who agreed to it. Never make someone appear to do 
 Run `measure.py` and the review on the export (`--final`, or `"final": true` in the spec, for the delivery bar), look at it at 100% and at
 phone size, and tell your user what you changed. If you couldn't fix something (motion blur, focus missed, a tilt the lines could not
 show), say so.
+
+## Neon notes
+
+- Give every command whole, with real file names from the brief; no placeholders.
+- Quote `measure.py`'s lines as printed; never claim you looked at an edge or a sheet you did not open.
+- Keep the true colour and shape of a product; no beauty filter, no reshaped face or body.
