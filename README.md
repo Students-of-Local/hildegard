@@ -17,6 +17,9 @@ local models. Each skill tells an agent how to do one kind of creative work well
 > [Releases page](https://github.com/Students-of-Local/hildegard/releases).
 > If you rented a GPU with `hildegard cloud runpod up`, delete the pod with `hildegard cloud runpod down --delete`
 > from the copy you have installed, or in Runpod's console: a stopped pod still bills for its disk.
+> An app already installed gets no more updates. Its docs (the agent guide, terms for coding agents, safety, voice,
+> how to check old release signatures and the move to Local Studio) stay readable as they last stood, in
+> [docs/ at 9180348](https://github.com/Students-of-Local/hildegard/tree/9180348/docs).
 
 ## The skills
 
