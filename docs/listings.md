@@ -11,7 +11,7 @@ node scripts/check-listing.mjs dist/listing dist/listing-extras/hildegard-openai
 `dist/listing-extras/` holds `hildegard-openai.zip`, `grok-bot/` (the skill zips) and `listing-fields.md` (every field
 below, filled in and ready to paste). CI builds and checks all of it on every change to skills, manifests or these
 scripts (`.github/workflows/listing.yml`). Only the `publish` job, on a push to `main`, ever sees the deploy key
-(`apps/cli/test/listing-workflow.test.ts` holds the workflow to that), and `pack-listing.mjs` writes only into a
+(`test/listing-workflow.test.ts` holds the workflow to that), and `pack-listing.mjs` writes only into a
 new or empty folder, or one it marked itself (`.hildegard-listing-generated`), and inside the repository only under
 `dist/`.
 
@@ -20,7 +20,7 @@ new or empty folder, or one it marked itself (`.hildegard-listing-generated`), a
 Every store asks for a privacy policy and terms of service URL. Both were approved on November 7, 2026, and are served
 at `https://dbaney.com/hildegard/privacy/` and `https://dbaney.com/hildegard/terms/` (from `site/privacy/` and
 `site/terms/`, copied into the dbaney.com site's `hildegard/` folder). The contact is support@dbaney.com. The terms name
-no governing law. A change to either page changes its "Last updated" date; `apps/cli/test/listing.test.ts` fails if a
+no governing law. A change to either page changes its "Last updated" date; `test/listing.test.ts` fails if a
 draft banner, an `[Owner: ...]` blank or `noindex` comes back. If the site moves, change `URLS` at the top of
 `scripts/pack-listing.mjs`.
 
@@ -55,61 +55,20 @@ draft banner, an `[Owner: ...]` blank or `noindex` comes back. If the site moves
 | Rule | State |
 | --- | --- |
 | Fewer than 512 files, none over 256 KiB, no binary but the icon | 83 files, the largest 43 KB; the icon is 24 KB |
-| No root `.gitattributes` with filter rules (`docs/promo/**/*.mp4 filter=lfs` in this repo breaks validation) | The listing repository is built from the tree, not from this repository, so it has no `.gitattributes` |
+| No root `.gitattributes` with filter rules (an LFS filter breaks validation) | The listing repository is built from the tree, not from this repository, so it has no `.gitattributes` |
 | `privacyPolicyUrl`, `termsOfServiceUrl` (https), a LICENSE, a README of 40 or more words | Yes (the README is about 575) |
-| Policy section 4B excludes software that makes images, video or audio with AI models | Skills only, no MCP server, and the five skills about making media or running the app (`hildegard-film`, `-art`, `-sound`, `-cloud`, `-setup`) are left out |
+| Policy section 4B excludes software that makes images, video or audio with AI models | Skills only, and the skills about making media with models (`hildegard-film`, `-art`, `-sound`) are left out |
 
-**Name.** `hildegard-craft`, not `hildegard`: the directory listing is a different, smaller product, and the full plugin
-(with its MCP server) keeps the name `hildegard` for the day Anthropic grants the exception below. Cost: its skill
+**Name.** `hildegard-craft`, not `hildegard`: the directory listing is a different, smaller product, and the full
+plugin, every skill, keeps the name `hildegard`. Cost: its skill
 names read `hildegard-craft:hildegard`, `hildegard-craft:hildegard-craft`. Change `CLAUDE.name` in
 `scripts/pack-listing.mjs` to rename.
 
 **Risks a reviewer may raise** (decide before you submit; change `CLAUDE.skills` in the script to adjust):
 
-- The `hildegard` skill is the method for all creative work, so its text still mentions songs, music videos and the
-  tools of the app. The listing frames and ships it as craft, but a strict 4B reading could object. If it does, drop
-  `hildegard` from `CLAUDE.skills` and resubmit with the rest.
-- Some skills tell Claude to use Hildegard's tools (`review_take`, `direct_shot`), which aren't in this plugin. The
-  README says the skills work alone.
-
-### Draft letter to Anthropic: an exception to policy 4B for the full plugin
-
-DRAFT for the owner to read, change and send himself. It is not sent. Find the right address on the directory's policy
-page or in the portal's contact link.
-
-> Subject: Request for a written exception to section 4B for the Hildegard plugin
->
-> Hello,
->
-> I'm Donovan Baney, the author of Hildegard (https://dbaney.com/hildegard/), an open-source creative studio. I'm
-> asking for a written exception to section 4B of the plugin directory policy, so the full Hildegard plugin can be
-> listed. I've already submitted a skills-only version, `hildegard-craft`, which fits the policy.
->
-> Hildegard is software that a person runs on their own computers. It is licensed AGPL-3.0-only and the source is at
-> https://github.com/Students-of-Local/hildegard. The full plugin adds an MCP server that starts the Hildegard the person has
-> installed on their own machine. It talks to nothing of mine: I run no servers for it, collect no data, and it has no
-> telemetry. The models are open-weight models that the person downloads from their publisher and runs on their own
-> GPU, under each model's license, which Hildegard shows and asks them to accept. Nothing is made on Anthropic's
-> platform, on mine, or on anyone's cloud unless the person chooses to rent a GPU themselves.
->
-> It was built with limits that I think fit the directory's purpose:
->
-> - **No sexual content.** Prompts, models and every frame are checked, and Hildegard refuses it at each layer. A change
->   that adds a new way in must add the same checks and a test that a sexual input is refused (docs/safety.md).
-> - **Voices are cloned only with a living person's consent.** A voice is cloned only after the speaker reads a fresh
->   line aloud and is heard by a checker. Every clip is watermarked, and an agent cannot start a clone over MCP.
-> - **The person owns the work and the machine.** Sign-in for anyone else is the person's own passphrase on their own
->   link, and they can revoke any app, key or device at any time.
-> - **Craft over volume.** Its skills teach a maker's method: interview, research, draft, critique against a rubric,
->   refine until it passes, which is the opposite of one-click slop.
->
-> I'd like to list the full plugin under the name `hildegard`. If a narrower form would work, for example the MCP server
-> limited to editing and 3D tools, I'm glad to hear what would fit. Could you tell me in writing whether an exception is
-> possible and what you'd need from me?
->
-> Thank you,
-> Donovan Baney
-> [Owner: contact email]
+- The `hildegard` skill is the method for all creative work, so its text still mentions songs and music videos. The
+  listing frames and ships it as craft, but a strict 4B reading could object. If it does, drop `hildegard` from
+  `CLAUDE.skills` and resubmit with the rest.
 
 ## 2. OpenAI: Codex and ChatGPT plugin directory
 
@@ -128,22 +87,16 @@ and the four required URLs: `websiteURL`, `supportURL`, `privacyPolicyURL`, `ter
 Two things are unconfirmed, because OpenAI's page can't be read from here: the URLs sit under `interface` in the
 manifest (where Codex's own spec puts `privacyPolicyURL` and `termsOfServiceURL`), and `supportURL` is not in every
 version of that spec. If the upload form complains, move them to the top level of the manifest. A skills-only public
-submission may also be refused for lack of an app or connector; the release's `hildegard-codex.zip` stays installable
-from the repository either way (`codex plugin marketplace add Students-of-Local/hildegard`).
+submission may also be refused for lack of an app or connector; the plugin stays installable from the repository
+either way (`codex plugin marketplace add Students-of-Local/hildegard`).
 
-## 3. xAI Grok
+## 3. Grok Bot
 
-There is no store. Each person adds Hildegard as a custom connector (grok.com › Connectors › New Connector › Custom).
-The guide is [grok.md](grok.md), including which parts of Hildegard's OAuth sign-in need a live test with Grok. The owner
-should try it once from his own Grok account before telling anyone it works.
-
-## 4. Grok Bot
-
-The owner's own platform. [grok-bot.md](grok-bot.md): the custom MCP server (no files) and the private skill bundle
-(`dist/listing-extras/grok-bot/hildegard-skills.zip`, per-skill zips and `SHA256SUMS`).
+The owner's own platform. Upload the private skill bundle (`dist/listing-extras/grok-bot/hildegard-skills.zip`), or
+the per-skill zips beside it; `SHA256SUMS` lists their hashes.
 
 ## Not covered here
 
 Claude Code users install from this repository directly (`/plugin marketplace add Students-of-Local/hildegard`), the Claude
-app and Cowork take `hildegard.plugin`, and claude.ai takes `skill-*.zip` uploads or a custom connector
-([chatbots.md](chatbots.md)). Those need no store.
+app and Cowork take `hildegard.plugin`, and claude.ai and ChatGPT take `skill-*.zip` uploads (all three from
+`node scripts/pack-skills.mjs`). Those need no store.

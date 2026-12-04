@@ -5,6 +5,14 @@ description: Use for /hildegard, /art, /vus, /mus, /suno and any creative or wri
 
 # Hildegard — the midwife's craft
 
+## In Local Studio
+
+The person's request is at the top of this message and after `</skill>`.
+
+First pick the skill for the request from the table below and follow it. For writing, check every draft with `python3 -B <folder>/scripts/prose_lint.py draft.md` before anyone reads it.
+
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
+
 ## Start here: the one place to look
 
 Find the request in this table and read only what it names. For these, that is all you need: don't open other skills or references unless the one you're in sends you there.
@@ -370,7 +378,7 @@ Run the check for the medium, view everything it writes, and fix the problems be
 
 **3D:** with Hildegard connected, run the model loop (`hildegard-3d`): every round is measured and drawn from eight sides. Otherwise run `inspect_3d.py` from `references/sculpture-3d.md` (Checks), then real renders from four to eight angles.
 
-**Writing:** lint every draft before anyone sees it: `lint_writing` with Hildegard connected, otherwise `python3 -B <folder>/scripts/prose_lint.py draft.md` from your working folder. `<folder>` is the folder on the "References are relative to" line above: run its scripts as `python3 -B <folder>/scripts/<name>.py` and never write into it, since a changed plugin has its tools turned off. Lint again after each fix. For everyday prose (blog posts, newsletters, pages, emails, posts: `references/blog.md`), every fail must be fixed, and each warn too unless it is the writer's deliberate voice. For fiction, poetry, scripts, prayer and speech (`references/writing-craft.md`) and academic work (`references/nonfiction-academic.md`), treat every finding, fails included, as a warning the writer's voice, form or field may keep (a poem's dash, “robust standard errors”), and say which you kept. An em dash is a warning, not a fail, because many readers now take one for a machine tell: change it to a comma, a colon, parentheses or two sentences unless it is truly the writer's. For writing that must carry no tells at all, lint with `--strict` (`lint_writing` with `strict: true`), where the em dash and the other tells fail. Then run the checks in `references/writing-craft.md` (or `references/blog.md` for everyday prose); for academic work, also the checklist in `references/nonfiction-academic.md` (every source verified and every citation generated, never invented). Report the lint result in the delivery.
+**Writing:** lint every draft before anyone sees it: `lint_writing` with Hildegard connected, otherwise `python3 -B <folder>/scripts/prose_lint.py draft.md` from your working folder. `<folder>` is the folder on the "References are relative to" line above: run its scripts as `python3 -B <folder>/scripts/<name>.py` and never write into it, since Local Studio asks the person to allow a changed plugin again. Lint again after each fix. For everyday prose (blog posts, newsletters, pages, emails, posts: `references/blog.md`), every fail must be fixed, and each warn too unless it is the writer's deliberate voice. For fiction, poetry, scripts, prayer and speech (`references/writing-craft.md`) and academic work (`references/nonfiction-academic.md`), treat every finding, fails included, as a warning the writer's voice, form or field may keep (a poem's dash, “robust standard errors”), and say which you kept. An em dash is a warning, not a fail, because many readers now take one for a machine tell: change it to a comma, a colon, parentheses or two sentences unless it is truly the writer's. For writing that must carry no tells at all, lint with `--strict` (`lint_writing` with `strict: true`), where the em dash and the other tells fail. Then run the checks in `references/writing-craft.md` (or `references/blog.md` for everyday prose); for academic work, also the checklist in `references/nonfiction-academic.md` (every source verified and every citation generated, never invented). Report the lint result in the delivery.
 
 **Interactive.** Take screenshots of the first, middle and explored states, and check the console for errors.
 

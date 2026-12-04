@@ -8,7 +8,7 @@ name: Listing
 #   builds the Claude directory's plugin tree again and pushes only that tree to Students-of-Local/hildegard-plugin, using the
 #   environment secret LISTING_DEPLOY_KEY (a write-enabled deploy key the owner creates, docs/listings.md) through
 #   ssh-agent, and does nothing without it. The environment's deployment branches are main only: a pull request can
-#   edit this file, but GitHub gives the environment's secret to no other branch. apps/cli/test/listing-workflow.test.ts holds this file to those rules.
+#   edit this file, but GitHub gives the environment's secret to no other branch. test/listing-workflow.test.ts holds this file to those rules.
 
 on:
   push:
@@ -18,7 +18,7 @@ on:
       - 'skills/**'
       - '.claude-plugin/**'
       - '.codex-plugin/**'
-      - 'plugin/README.md'
+      - 'README.md'
       - 'LICENSE'
       - 'LICENSE-APACHE'
       - 'package.json'
@@ -31,7 +31,7 @@ on:
       - 'skills/**'
       - '.claude-plugin/**'
       - '.codex-plugin/**'
-      - 'plugin/README.md'
+      - 'README.md'
       - 'LICENSE'
       - 'LICENSE-APACHE'
       - 'package.json'

@@ -1,6 +1,5 @@
 node_modules/
 dist/
-.vite/
 coverage/
 playwright-report/
 test-results/
@@ -9,13 +8,6 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
-/.hildegard-dev/
 __pycache__/
 *.pyc
 /.runs/
-
-# pnpm dev’s own data folder
-.dev-data/
-
-# Reference screenshots are private study material (design-references skill): never committed.
-docs/design/refs/*/screenshots/

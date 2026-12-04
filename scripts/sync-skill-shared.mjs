@@ -8,7 +8,7 @@
 //
 // skills/SHARED.json is { about, copies: [{ source, to?, skills: [folder, ...] }] }. `source` is a path from the
 // repository root, `to` the folder inside each skill (default "scripts"). Edit the source, never a copy:
-// scripts/check-skills.mjs fails when a copy differs, and the standalone test (packages/agents/test) packs each skill
+// scripts/check-skills.mjs fails when a copy differs, and the standalone test (test/skills-standalone.test.ts) packs each skill
 // alone and fails when something it names is missing.
 //
 // skills/SHARED.lock.json is written by the sync and lists every copy it made, with the hash of the bytes it wrote. A
