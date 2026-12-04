@@ -144,7 +144,7 @@ export function shippedScripts(zips) {
 function namesTool(text, tools) {
   for (const t of tools) {
     const re = t.includes('_')
-      ? new RegExp(`(?<![A-Za-z0-9_])${t}(?![A-Za-z0-9_])`)
+      ? new RegExp(`(?<![A-Za-z0-9_/])${t}(?![A-Za-z0-9_]|\\.[a-z])`) // not a script of the same name, `clean_voice.py`
       : new RegExp(`\`${t}[\` {]`);
     if (re.test(text)) return t;
   }
