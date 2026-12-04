@@ -116,7 +116,7 @@ impl Video for TitleCard {
 fn main() -> ExitCode {
     let args = cli::parse::<Args>();
     let folder = MediaDirectory::read_folder("media")
-        .expect("a media/ folder with bed.wav and voice.wav next to Cargo.toml (see README.md)");
+        .expect("a media/ folder with bed.wav and voice.wav next to Cargo.toml (see the README)");
     let media = folder.process_media_source().expect("decode the files in media/");
     let video = TitleCard {
         title: args.app.title.clone(),
