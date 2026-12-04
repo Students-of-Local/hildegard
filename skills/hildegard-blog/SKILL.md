@@ -1,43 +1,43 @@
 ---
 name: hildegard-blog
-description: Use for a blog post, newsletter, email, about page, bio or announcement in a person's own voice - learns their voice from samples and edits, interviews them, and posts to their site.
+description: Use when writing a blog post, newsletter, email, about page, bio or announcement in a person's own voice, learned from their samples and edits after a short interview.
 ---
 
 # Writing in their voice
 
 A post a real person will publish under their own name. It must sound like them, say only what they told you, and
-read as written by a person. Hildegard keeps each writer's voice: the samples they give, every change they make to
-your drafts, and the rules learned from both. This skill is all you need for everyday prose.
+read as written by a person. Their voice lives in plain files they keep: `voice.md` (their rules and the phrases they
+cut), `samples/` (pieces they wrote) and `edits/` (your drafts beside their finals). This skill is all you need for
+everyday prose.
 
-## Fast path
+## Quick path
 
-1. **Open their voice.** With Hildegard linked: call `writing_voice`. It returns their rules (`voice.md`), their
-   samples, and the phrases they keep cutting from drafts. Without Hildegard: read `voice.md` and the files in
-   `samples/` in the person's project folder, or the pieces they pasted or attached earlier in the chat. Follow the
-   rules over your habits, and never use a phrase on the cut list (the phrases they keep cutting, listed at the end of `voice.md`).
+If you read nothing else, do these steps.
+
+1. **Open their voice.** Read `voice.md` and the files in `samples/` in the person's project folder, or the pieces
+   they pasted earlier in the chat. Follow the rules over your habits, and never use a phrase on the cut list (the
+   phrases they keep cutting, listed at the end of `voice.md`).
    - No samples yet? Ask once: "Paste two or three things you've written that sound like you: posts, emails, even long
-     texts." With Hildegard: save each with `writing_voice_add_sample`. Without it: save each as
-     `samples/<short-name>.txt` beside `voice.md`. Then write their first rules (below, "Learning the voice").
-   - No files and no tools (a chat)? Ask for the samples in the chat, write `voice.md` in your reply, and tell them to
-     paste it back next time.
+     texts." Save each as `samples/<short-name>.txt` beside `voice.md`, then write their first rules (below, "Learning
+     the voice").
+   - No files (a chat)? Ask for the samples in the chat, write `voice.md` in your reply, and tell them to paste it back
+     next time.
 2. **Get the material.** Ask until you hold at least five concrete things only this writer knows (the interview,
    below). If they say "just write it", ask the three that matter most (usually the story, the numbers and the ask),
    say in one line what you're assuming for the rest, and go.
-3. **Draft from their facts, in their voice** (the rules below).
+3. **Draft from their facts, in their voice** (the rules below). Default length 800 to 1,200 words for a post, under
+   300 for an email or bio, unless they set one.
 4. **Lint until it passes.** Save the draft as `draft.md` and run `python3 scripts/prose_lint.py draft.md` from this
-   skill's folder (Python 3 only; the rules are `scripts/prose_rules.json` beside it). With Hildegard linked,
-   `lint_writing` or `hildegard lint draft.md` gives the same result. Fix every fail; fix each warn unless `voice.md`
-   says it's theirs. Never show a draft that fails. Without Python: check the draft against the Draft rules below,
-   line by line, and say you did not run the lint.
+   skill's folder (Python 3 only; the rules are `scripts/prose_rules.json` beside it). Fix every fail; fix each warn
+   unless `voice.md` says it's theirs. Never show a draft that fails. Without Python: check the draft against the
+   Draft rules below, line by line, and say you did not run the lint.
 5. **Show the draft.** Say which warnings you kept and why, and anything you assumed.
-6. **Learn from their edit.** When they send their changed version, with Hildegard linked call
-   `writing_voice_record_edit` with your draft and their final. Without Hildegard: keep both as
-   `edits/<date>-draft.md` and `edits/<date>-final.md` beside `voice.md` (or in the chat) and compare them yourself:
-   what they cut, added and reworded. Then update the rules (below).
-7. **Byline and post.** From an interview, the byline is "By <their name>, with Hildegard" unless they choose
-   otherwise. With Hildegard linked: post it with `site_post` as a draft first; publish only when they say so.
-   Without Hildegard: hand over `<slug>.md`, the post with its title, description, slug, date, byline and
-   `draft: true` in a block at the top, in the folder where their other posts live if you can see it. They publish it.
+6. **Learn from their edit.** When they send their changed version, keep both as `edits/<date>-draft.md` and
+   `edits/<date>-final.md` beside `voice.md` (or in the chat), compare them (what they cut, added and reworded), and
+   update the rules (below).
+7. **Byline and hand-off.** From an interview, the byline is "By <their name>, with Hildegard" unless they choose
+   otherwise. Hand over `<slug>.md`: the post with its title, description, slug, date, byline and `draft: true` in a
+   block at the top, in the folder where their other posts live if you can see it. They publish it.
 
 ## The interview (one question per message)
 
@@ -54,8 +54,9 @@ Follow what they say; this is the ground to cover, not a script. Usually four to
 7. **The disagreement.** "What would someone who knows this push back on?"
 8. **The ask.** "What should the reader do after reading?"
 
-Never answer for them, and never put a word in their mouth to save a question. Save the answers with the post
-(`site_post` keeps them as private notes; without Hildegard, put them in `<slug>-notes.md` and never publish it).
+Never answer for them, and never put a word in their mouth to save a question. Save the answers in
+`notes/<slug>.md` beside `voice.md`, never in the site's posts folder (a site build publishes every file there),
+and never publish that file.
 
 ## Draft rules
 
@@ -97,7 +98,7 @@ Never answer for them, and never put a word in their mouth to save a question. S
 
 `voice.md` is short, specific and theirs. Write it from samples, and improve it from edits:
 
-- **From samples.** Read every sample (with Hildegard linked, `writing_voice_samples` gives their text; without it, the files or pasted text), then write what's true of them: typical sentence length and how much it
+- **From samples.** Read every sample (the files or the pasted text), then write what's true of them: typical sentence length and how much it
   varies; how they open and close; how they address the reader ("y'all", "friends", none); words and phrases they
   use often; words they never use; punctuation habits (dashes, exclamation points, parentheses); humor; faith,
   family, place or trade they bring up; how long their pieces run. Quote short examples from the samples for each.
@@ -105,17 +106,25 @@ Never answer for them, and never put a word in their mouth to save a question. S
   kind of change shows up in two edits, or when they tell you directly ("I never say 'journey'"). Write the rule as
   an instruction with an example: "Cuts 'I'm excited to share'. Opens with the news itself."
 - **Keep it under about 60 lines.** Merge rules that say the same thing. Remove a rule their later writing breaks.
-- Save it with `writing_voice_update` (without Hildegard, write it to `voice.md`, or in your reply if you have no
-  files) and tell them in one line what you learned.
+- Write it to `voice.md` (or in your reply if you have no files) and tell them in one line what you learned.
 
 ## Posting to their site
 
-With Hildegard linked, `site_post` makes the post page in their site's own look, adds it to the blog's index, feed and sitemap, and keeps
-the interview notes private. Post as a draft, give them the preview link, and change it until they're happy. Publish
-only on their word (`draft: false`). Putting the whole site on the internet is the owner's choice
-(`site_publish`); never do it for them. For the title, description and slug, keep the title under 60 characters
-and specific, the description 140 to 160 characters, and the first 100 words answering what the title asks.
-Without Hildegard, the same limits apply to the title and description in the post file's top block (step 7).
+The post goes into their site the way their other posts do: the same folder, the same top block (front matter) and
+the same file name pattern; copy an existing post's top block and change only the values. Keep `draft: true` until
+they say to publish. Putting a post or the whole site on the internet is the owner's step; never do it for them.
+Keep the title under 60 characters and specific, the description 140 to 160 characters, and make the first 100
+words answer what the title asks.
+
+## Neon notes
+
+For Gemini 4 Neon and other models that write long or fill gaps:
+
+- Hold the word count from step 3; Neon runs long. Cut the recap paragraph first.
+- No invented scene, quote, number, customer or feeling. A fact not in the interview or a sample is left out or
+  marked for the writer to confirm.
+- Run the lint and report its fail and warn counts in one line; never claim a lint you did not run.
+- No headings or bullet lists in a post under 600 words or in an email.
 
 ## Deliver
 
