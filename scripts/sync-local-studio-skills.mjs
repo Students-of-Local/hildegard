@@ -132,8 +132,8 @@ export const EDITS = [
   {
     file: 'hildegard-craft/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: 'Without Hildegard, write a spec and run the bundled checker.',
-    replace: `Without Hildegard, write the spec in your working folder and run the bundled checker from there. ${WHERE_INLINE}`,
+    find: 'Write a spec and run the bundled checker.',
+    replace: `Write the spec in your working folder and run the bundled checker from there. ${WHERE_INLINE}`,
   },
   {
     file: 'hildegard-loop/SKILL.md',
