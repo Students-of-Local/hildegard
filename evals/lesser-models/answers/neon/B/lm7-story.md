@@ -1,0 +1,11 @@
+The honey house smelled the way her father’s flannel shirts had smelled in October, of warm propolis, scorched burlap, and old pine. Maren propped the screen door open with a cinder block to let the damp April air in. She had brought two rolls of contractor bags and a clipboard from the county beekeeping association, whose treasurer had offered to buy the woodenware if the frames were clean.
+
+She started with the supers stacked against the north wall. Most of them were empty, the wax foundation stripped down to bare wire by mice over the winter. She worked slowly, scraping dead bees from the rabbets with a hive tool and setting the sound boxes by the door. The stainless-steel extractor stood in the center of the concrete floor, its lid ajar. She wiped a thumb along the rim and came away with a smear of gray dust. He had not spun a crop last autumn. That much she had known from the phone calls, when he told her the hives had dwindled and he was letting the yard go quiet.
+
+On the workbench beneath the window lay his smoker, soot crusted around the bellows, and the uncapping knife with the cracked walnut handle. She wrapped the knife in newspaper. Then she looked up at the pegboard where he hung his gear.
+
+His canvas veil was there, the mesh creased from years of being stuffed into a coat pocket, and beside it his heavy cowhide gloves, stiff at the cuffs. Next to them, on a bright galvanized nail she did not recognize, hung a second veil. It was smaller, the cotton still crisp at the seams, the elastic unstretched. Beneath it hung a pair of pale goatskin gloves, size small, the fingertips already stained dark amber with propolis and wax.
+
+Maren set the newspaper down. On the shelf below the pegboard sat the spiral notebook he used to track the yard. She opened it to the last used page. In June, his cramped pencil handwriting stopped mid-column. Beneath it, dated every Sunday through September, were entries in a neat, slanted blue ink: *Hive 4, queenright, two frames capped brood. Fed 1:1 syrup. Pulled three quarts from the south stand.*
+
+At the bottom of the page, in the same blue ink, someone had written a single line: *He sat on the overturned bucket and watched.*

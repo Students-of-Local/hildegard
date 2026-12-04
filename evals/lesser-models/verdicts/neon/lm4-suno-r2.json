@@ -1,0 +1,35 @@
+{
+  "id": "lm4-suno",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": [
+        "B",
+        "A"
+      ],
+      "raw": "{\"score_1\": 9, \"score_2\": 5, \"winner\": \"1\", \"why\": \"Answer 1 follows every formatting and length constraint with zero preamble, a concise style prompt under 200 characters, clean structure tags, concrete hardware store imagery, and a singable length suited for Suno. Answer 2 adds unnecessary preamble referencing an irrelevant synthesis tool and mood table, includes an unrequested third block, exceeds both the style character target and ideal lyric word count, and has weaker meter with repeated rhyme words.\"}\n",
+      "parsed": {
+        "score_1": 9,
+        "score_2": 5,
+        "winner": "1",
+        "why": "Answer 1 follows every formatting and length constraint with zero preamble, a concise style prompt under 200 characters, clean structure tags, concrete hardware store imagery, and a singable length suited for Suno. Answer 2 adds unnecessary preamble referencing an irrelevant synthesis tool and mood table, includes an unrequested third block, exceeds both the style character target and ideal lyric word count, and has weaker meter with repeated rhyme words."
+      },
+      "winner_arm": "B"
+    },
+    {
+      "order": [
+        "A",
+        "B"
+      ],
+      "raw": "{\"score_1\": 5, \"score_2\": 9, \"winner\": \"2\", \"why\": \"Answer 2 follows every formatting and content constraint by delivering only the two requested pasteable blocks, staying well under the style character limit, and landing right in the ideal lyric length with concrete imagery and a hopeful close. Answer 1 adds heavy introductory padding, irrelevant references to a local synthesis tool and a mood table, an unrequested third box, and an oversized style prompt alongside a few weak rhymes.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 9,
+        "winner": "2",
+        "why": "Answer 2 follows every formatting and content constraint by delivering only the two requested pasteable blocks, staying well under the style character limit, and landing right in the ideal lyric length with concrete imagery and a hopeful close. Answer 1 adds heavy introductory padding, irrelevant references to a local synthesis tool and a mood table, an unrequested third box, and an oversized style prompt alongside a few weak rhymes."
+      },
+      "winner_arm": "B"
+    }
+  ]
+}

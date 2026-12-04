@@ -1,0 +1,35 @@
+{
+  "id": "lm2-explainer",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": [
+        "A",
+        "B"
+      ],
+      "raw": "{\"score_1\": 7, \"score_2\": 4, \"winner\": \"1\", \"why\": \"Answer 1 wins because it provides real Piper voice commands and a working ffmpeg filter command that mixes narration and lower-level effects, normalizes loudness to -14 LUFS, and copies video without re-encoding, while accurately covering trail and minor gyroscopic effects despite some en dashes, leaked internal script placeholders, and omitted rider corrections. Answer 2 has clean beat pacing and sound cues, but it fails the command requirements by relying on private wrapper scripts and omitting the ffmpeg mixing command altogether while also using en dashes and placeholders.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 4,
+        "winner": "1",
+        "why": "Answer 1 wins because it provides real Piper voice commands and a working ffmpeg filter command that mixes narration and lower-level effects, normalizes loudness to -14 LUFS, and copies video without re-encoding, while accurately covering trail and minor gyroscopic effects despite some en dashes, leaked internal script placeholders, and omitted rider corrections. Answer 2 has clean beat pacing and sound cues, but it fails the command requirements by relying on private wrapper scripts and omitting the ffmpeg mixing command altogether while also using en dashes and placeholders."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": [
+        "B",
+        "A"
+      ],
+      "raw": "{\"score_1\": 4, \"score_2\": 6, \"winner\": \"2\", \"why\": \"Answer 2 wins because it provides real standalone narration tools and a working ffmpeg command that mixes voice and lowered effects, normalizes to -14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix command and relies on unprovided wrapper scripts. Both answers lose points for using en dashes and skill path placeholders, and Answer 2 is further docked for claiming a bicycle tips when pedaling stops rather than when motion stops, omitting rider steering corrections, leaving its second narration line overcrowded, and abbreviating the voice generation loop.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 6,
+        "winner": "2",
+        "why": "Answer 2 wins because it provides real standalone narration tools and a working ffmpeg command that mixes voice and lowered effects, normalizes to -14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix command and relies on unprovided wrapper scripts. Both answers lose points for using en dashes and skill path placeholders, and Answer 2 is further docked for claiming a bicycle tips when pedaling stops rather than when motion stops, omitting rider steering corrections, leaving its second narration line overcrowded, and abbreviating the voice generation loop."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}
