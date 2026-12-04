@@ -27,19 +27,6 @@ const vendored = [
     'Print work follows its method: tools/review_mesh.py (parts, fits and likeness to a photo) and skills/hildegard-print (print_kit.py, from its photo and evidence tools and fit coupon, and the references, from its guides).',
     'print3d-MIT.txt',
   ],
-  // Until the app's voice engine is deleted later in this series, its speaker check keeps these two notices.
-  [
-    'Chatterbox voice encoder',
-    'https://github.com/resemble-ai/chatterbox',
-    'voice-engine/hildegard_voice/speaker.py follows its speaker encoder.',
-    'Chatterbox-MIT.txt',
-  ],
-  [
-    'Real-Time-Voice-Cloning',
-    'https://github.com/CorentinJ/Real-Time-Voice-Cloning',
-    'Chatterbox’s speaker encoder, and so voice-engine/hildegard_voice/speaker.py, is adapted from it.',
-    'Real-Time-Voice-Cloning-MIT.txt',
-  ],
 ];
 
 let out = `# Third-party notices

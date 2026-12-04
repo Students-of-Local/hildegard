@@ -9,10 +9,6 @@ Copyright 2026 Donovan Baney and Hildegard contributors.
   `skills/hildegard-web/references/tokens.css`, and their copies in `local-studio/hildegard/`) are licensed under the
   **Apache License 2.0** ([LICENSE-APACHE](LICENSE-APACHE)), as each file's SPDX line says, so a site built from one
   can carry any license.
-- **Until the rest of the app is deleted** in this release's series of changes, its remaining folders keep their
-  licenses: `presets/`, `packages/presets/` and `comfy-nodes/` are under the **Apache License 2.0**
-  ([LICENSE-APACHE](LICENSE-APACHE)), and so is `voice-engine/`, with its own copy in `voice-engine/LICENSE`. Its
-  speaker check follows Chatterbox's encoder (MIT), whose notice is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Third-party code and fonts** are listed with their licenses in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
   Regenerate it with `node scripts/notices.mjs`. Hildegard Sans, a font of the site, is a subset of Source Sans 3,
   renamed as its Reserved Font Name requires.
