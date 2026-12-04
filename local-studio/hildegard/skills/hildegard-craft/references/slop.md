@@ -1,7 +1,7 @@
 # The slop catalogue
 
 Each entry: what it looks like, why it happens, how to catch it, and what to do instead. "Check" names the
-`review_take` / `hildegard review` check or rubric question that catches it.
+question to ask of the frame, the sound or the text that catches it.
 
 ## Pictures (stills and video frames)
 
