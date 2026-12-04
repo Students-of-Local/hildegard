@@ -90,11 +90,9 @@ Other lengths: change `--length`. A bed longer than the template: set `length_s`
 
 ## Soundscapes: long, generated, never looping
 
-`python3 -B <folder>/scripts/soundscape.py --list`, then `python3 -B <folder>/scripts/soundscape.py ocean_beach out.wav --minutes 60`. Every
-sound is a function of absolute time with seeded randomness, so the hour never loops and the render is chunked with flat
-memory; a chunked file is byte for byte the same as a one-pass file. Rendering runs about 6 to 10 times faster than real
-time. The length is exact, loudness is trimmed to the target (-20 to -26 LUFS, quiet beds), true peak is under -1 dBTP.
-`references/soundscapes.md` has the recipe format, the layer types and the mixing rules.
+`python3 -B <folder>/scripts/soundscape.py --list`, then `python3 -B <folder>/scripts/soundscape.py ocean_beach out.wav --minutes 60`. The hour
+never loops, the length is exact, loudness lands at -20 to -26 LUFS and true peak under -1 dBTP.
+`references/soundscapes.md` has the recipe format, the layer types, the mixing rules and why it never repeats.
 
 - **Pick one preset and set the length.** `--minutes` stretches a journey's stages in proportion.
 - **Mix with `gain_db`.** One bed at 0, a detail at about -8, a tone at about -12. At most four layers.

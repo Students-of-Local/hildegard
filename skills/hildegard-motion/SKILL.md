@@ -41,7 +41,8 @@ did not get.
    unless a rule below says otherwise. Use only facts the user gave.
 4. **Add voice and sound if asked**, free: narration with `node "$HG/hildegard-sound/scripts/voice.mjs"`, effects with
    `node "$HG/hildegard-sound/scripts/sfx.mjs"`, placed by second in the spec's `audio` list (see Narration and sound
-   below).
+   below). A plan, or audio onto a finished video, writes out that section's FFmpeg mix in full, one input and
+   `adelay` per line or effect.
 5. **Check** until it prints `result: clean`: `python3 <skill>/scripts/motion.py work/promo.json --check`. Read each
    line and do what its `Fix:` says. Never use `--force` to get past a problem.
 6. **Render and look:** `python3 <skill>/scripts/motion.py work/promo.json work/promo.mp4 --preview work/promo-sheet.jpg`.
@@ -201,28 +202,12 @@ weak model should add one of these to a template only when the brief needs it, a
 
 ## Going further with code
 
-For a strong model: when a request is past what a spec can say, work in code and keep the same checks.
-
-**Extend `scripts/motion.py`.** It is one file in four stages: `compile_spec` (schema check with `references/spec.schema.json`,
-then the `Compiler`: presets and tweens become `Seg` timelines), the `Renderer` (everything is drawn at 2x onto a patch and
-reduced with a box filter, then composited on a float frame), the `Checker` (the `--check` rules, which render real frames
-for contrast), and the encoders (`FfmpegSink`, `AvSink`). To add a layer type, add it in this order: its schema in
-`spec.schema.json`, its `compile_*` method, its `draw_*` method in the Renderer, its rules in the Checker. Keep
-`--hashes` identical across runs (no clocks, no unseeded randomness) and add a test to
-`test/motion.test.ts` in the Hildegard repository that fails without the change.
-
-**Write your own renderer** when the picture needs real layout or a library: an HTML canvas page driven frame by frame with
-Playwright, a Pillow or numpy generator, or a shader. `references/going-further.md` has a working Playwright capture loop,
-a Pillow frame loop, and the ffmpeg line. Whatever you build, it keeps the same bars:
-- text inside a 5% safe margin, measured, not eyeballed;
-- text on screen at least 0.25 s per word (never under 1.2 s);
-- contrast 4.5:1 for small text and 3:1 for large, measured on rendered pixels;
-- no layer drawn over text; every move eased;
-- deterministic: the same inputs give the same frame hashes;
-- you look at an 8-frame contact sheet before you deliver (`--preview` makes one from a spec; make one by hand otherwise).
-
-You can still use the checker on a hybrid: write the part a spec can express as a spec, check it, and render it for the
-base layer, then composite your own frames over it with ffmpeg's `overlay`.
+For a strong model: when a request is past what a spec can say (real layout, a chart library, a shader, a physics
+sim), write your own renderer and keep the spec path's bars: the 5% safe margin, `max(1.2, 0.25 * words)` seconds of
+reading time, 4.5:1 contrast on rendered pixels, no overlap, eased moves, identical frame hashes on a rerun, and an
+8-frame sheet you look at. `references/going-further.md` has a Playwright capture loop, a Pillow frame loop, the
+ffmpeg line, and how to extend `scripts/motion.py` itself. A hybrid still uses the checker: render what a spec can say
+as the base layer, then put your own frames over it with ffmpeg's `overlay`.
 
 ## Neon notes
 

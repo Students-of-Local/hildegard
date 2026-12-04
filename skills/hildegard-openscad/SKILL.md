@@ -24,7 +24,8 @@ If you read nothing else, do these steps.
 in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
 did not get.
 
-1. **Check the computer**: `openscad --version`, and BOSL2 in OpenSCAD's libraries folder (section 1).
+1. **Check the computer**: `openscad --version`, and BOSL2 in OpenSCAD's libraries folder (section 1). In a plan,
+   list these checks for the user to run; you cannot run them.
 2. **Write `main.scad`** with every number a named parameter at the top, its unit and its source (section 2).
 3. **Size every mating feature from the printer's clearance** (section 5): a 20 mm boss in a slide fit gets a hole
    of `20 + 2 * fit`, with `fit` 0.2 mm per side unless the user measured theirs.

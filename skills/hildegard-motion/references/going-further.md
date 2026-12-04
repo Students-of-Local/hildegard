@@ -128,3 +128,13 @@ Hold rendered exports to the exact same bars above and verify with `python3 scri
 Hash the frames twice and compare. Make the contact sheet and look at it. Run `ffprobe` on the output and confirm the
 width, height, frame rate and duration are what you meant. Say in the delivery that this was code written for the piece,
 not a spec, and what you checked.
+
+## Extend motion.py
+
+`scripts/motion.py` is one file in four stages: `compile_spec` (schema check with `references/spec.schema.json`,
+then the `Compiler`: presets and tweens become `Seg` timelines), the `Renderer` (everything is drawn at 2x onto a patch and
+reduced with a box filter, then composited on a float frame), the `Checker` (the `--check` rules, which render real frames
+for contrast), and the encoders (`FfmpegSink`, `AvSink`). To add a layer type, add it in this order: its schema in
+`spec.schema.json`, its `compile_*` method, its `draw_*` method in the Renderer, its rules in the Checker. Keep
+`--hashes` identical across runs (no clocks, no unseeded randomness) and add a test to
+`test/motion.test.ts` in the Hildegard repository that fails without the change.
