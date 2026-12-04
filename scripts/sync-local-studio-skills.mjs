@@ -89,6 +89,7 @@ const fromWorkingFolder = (text) =>
   text
     .replaceAll('python3 scripts/', 'python3 -B <folder>/scripts/')
     .replaceAll('python3 <skill>/scripts/', 'python3 -B <folder>/scripts/')
+    .replaceAll('node scripts/', 'node <folder>/scripts/')
     .replaceAll('python3 <skill>/', 'python3 -B <skill>/');
 
 /** Edits to the copied text: each `find` must occur exactly once in `file` (from skills/). */

@@ -31,10 +31,10 @@ did not get.
 2. **Get the voice.** The user's own recording, cleaned:
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). No recording and no budget:
-   `node scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro, Apache-2.0, free for commercial use; label it
+   `node <folder>/scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro, Apache-2.0, free for commercial use; label it
    as an AI voice).
 3. **Get the effects.** Record your own, or for public or commercial work Freesound CC0 recordings:
-   `FREESOUND_API_KEY=... node scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
+   `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
    (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.
 4. **Get the music.** The user's own, a CC0 or properly licensed track, or one made by script with
    **hildegard-music**. Never a commercial song without a license.
@@ -67,9 +67,9 @@ least as long as the piece. Tested: 20.0 s, -15.6 LUFS, peak -4 dBFS. For an exa
 | Job | Script |
 |---|---|
 | Clean a voice: hum, hiss, rumble, quiet passages, loudness | `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`; one-script version: Recipe A in `references/recipes.md` |
-| Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `scripts/duck_mix.py`, or paste Recipe B |
-| A radio spot or intro: lines in order, a bed, a sting, an exact length | `scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
-| Free narration (Kokoro and others) and sound effects | `node scripts/voice.mjs`, `node scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
+| Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `python3 -B <folder>/scripts/duck_mix.py`, or paste Recipe B |
+| A radio spot or intro: lines in order, a bed, a sting, an exact length | `python3 -B <folder>/scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
+| Free narration (Kokoro and others) and sound effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
 | Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
 | A 3D spatial scene or a frame-clocked demo mix | `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
 | Measure loudness, true peak, hum and clipping | `python3 -B <folder>/scripts/measure.py out.wav` (it reads a video's sound too) |

@@ -59,8 +59,8 @@ least as long as the piece. Tested: 20.0 s, -15.6 LUFS, peak -4 dBFS. For an exa
 | Job | Script |
 |---|---|
 | Clean a voice: hum, hiss, rumble, quiet passages, loudness | `python3 scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`; one-script version: Recipe A in `references/recipes.md` |
-| Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `scripts/duck_mix.py`, or paste Recipe B |
-| A radio spot or intro: lines in order, a bed, a sting, an exact length | `scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
+| Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `python3 scripts/duck_mix.py`, or paste Recipe B |
+| A radio spot or intro: lines in order, a bed, a sting, an exact length | `python3 scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
 | Free narration (Kokoro and others) and sound effects | `node scripts/voice.mjs`, `node scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
 | Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
 | A 3D spatial scene or a frame-clocked demo mix | `python3 scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
