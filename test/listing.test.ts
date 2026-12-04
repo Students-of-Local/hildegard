@@ -197,9 +197,9 @@ describe('the privacy and terms pages', () => {
       expect(html).not.toMatch(/class="draft"|DRAFT|\(draft\)/);
       expect(html).not.toContain('[Owner');
       expect(html).not.toContain('noindex');
-      expect(html).toContain('https://github.com/baney75/hildegard/issues');
+      expect(html).toContain('https://github.com/Students-of-Local/hildegard/issues');
       expect(html).toContain('mailto:support@dbaney.com');
-      expect(html).toContain('Last updated: November 7, 2026');
+      expect(html).toContain('Last updated: December 4, 2026');
       expect(html).not.toMatch(/[–—]/);
     });
   }
@@ -210,18 +210,25 @@ describe('the privacy and terms pages', () => {
     expect(html).toContain('<a href="terms/">Terms</a>');
   });
 
-  it('names the hosts of the app’s outbound connections', () => {
+  it('names the hosts the skills’ scripts reach, and nothing of the retired app', () => {
     const html = read('site/privacy/index.html');
     for (const host of [
       'github.com',
       'huggingface.co',
+      'hf.space',
       'pypi.org',
-      'tailscale',
+      'registry.npmjs.org',
+      'freesound.org',
+      'js.puter.com',
+      'crates.io',
+      'code.videolan.org',
       'cloudflare',
-      'runpod',
-      'figma.com',
-      'api.github.com',
     ])
       expect(html.toLowerCase(), host).toContain(host);
+    for (const page of ['privacy', 'terms']) {
+      const text = read(`site/${page}/index.html`);
+      for (const gone of ['hildegard host', 'Settings', 'keychain', 'Runpod', 'Figma', 'Choir', 'Tailscale'])
+        expect(text, `${page}: ${gone}`).not.toContain(gone);
+    }
   });
 });
