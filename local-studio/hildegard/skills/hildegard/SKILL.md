@@ -50,9 +50,7 @@ image and video model.
 | A whole book | `references/books.md` here |
 | Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/method.md` |
 
-When a row names a skill, read only that skill unless it sends you elsewhere. Two rules hold everywhere: put in only
-the facts the user gave (no invented dates, numbers, names, quotes or taglines), and check the finished thing yourself
-before you hand it over: render it and look, measure it, or lint it.
+When a row names a skill, read only that skill unless it sends you elsewhere. Steps 3 and 6 below hold everywhere.
 
 ## Quick path
 
@@ -65,7 +63,7 @@ If you read nothing else, do these steps.
    state your reading in one line and go on.
 2. **Write the constraint line.** Copy every hard requirement from the request into one line: subjects and counts,
    sizes, aspect ratio or length in seconds or words, where text goes, what must not appear, the tools or budget, the
-   destination. Every item must survive into the final prompt, file or text. Recheck against it in step 6.
+   destination. Every item must survive into the final prompt, file or text.
 3. **Find the true details.** Anything that must be exact (a name, a quote, a measurement, a date, scripture, a
    physical fact) comes from the user or from a source you opened. Never fill a gap with an invented fact or a
    placeholder; leave it out or ask.
@@ -109,18 +107,15 @@ Without them, look at frames yourself and take the numbers from `ffmpeg` and `ff
 | Writing | `python3 -B <folder>/scripts/prose_lint.py draft.md` on every draft (below) |
 | Interactive | screenshots of the first, middle and explored states, and the console checked for errors |
 
-**Prose lint.** Lint every draft and every revision. Everyday prose (`references/blog.md`): fix every fail, and each
-warn unless it is the writer's deliberate voice. Fiction, poetry, scripts, speech and academic work: treat findings as
-warnings the form may keep, and say which you kept. Change an em dash to a comma, colon, parentheses or two sentences
-unless it is the writer's own habit; `--strict` makes every tell fail. Academic work also gets the checklist in
-`references/nonfiction-academic.md`: every source verified, every citation generated, none invented.
+**Prose lint.** Lint every draft and revision. Everyday prose: fix every fail, and each warn unless it is the
+writer's own voice. Fiction, poetry, scripts and academic work may keep a warning; say which. Academic work also gets
+the checklist in `references/nonfiction-academic.md`: every source verified, none invented.
 
 **Honest limits.** You can't hear audio or hold an object: sound and 3D are checked by measurement and rendered views,
 and the delivery says so.
 
-**Critique.** After the checks, give the work as experienced (no title, no brief) to a fresh subagent when you can, or
-attack it yourself: name the three weakest parts, fix the weakest, recheck. The critic prompt and the repair moves are
-in `references/method.md` (section 6). One round, two at most.
+**Critique.** After the checks, name the three weakest parts (a fresh subagent that sees only the work, when you
+can), fix the weakest, recheck. One round, two at most; the critic prompt is in `references/method.md` (section 6).
 
 ## Neon notes
 
@@ -128,7 +123,6 @@ For Gemini 4 Neon and other models that write long or skip constraints:
 
 - Every constraint from the request goes inside the final image, video or music prompt; the model sees only the
   prompt, never your brief.
-- No invented facts in a graphic or caption: no made-up counts, names, dates or bracket placeholders.
 - Lengths are numbers. Neon writes long; hold it to the word, second or line counts set in step 4.
 - Checks run silently. The answer shows the result and one line on what was checked, not a status report.
 - Cite the page itself, never a search redirect link.
@@ -155,10 +149,8 @@ For Gemini 4 Neon and other models that write long or skip constraints:
 | sculpture, 3D models, printing, renders | `sculpture-3d.md` |
 | masters, books, journals and tools to learn from | `masters-and-sources.md` |
 
-Scripts in `scripts/` here: `contact_sheet.py` (labeled grids of drafts or frames), `animatic.py` (storyboard panels
-timed to audio), `edit.py` (an edit decision list rendered to a loudness-normalized cut), `cutout.py` (background
-removal with edge checks), `figure_rig.py` (a posable mannequin in head units), `canon_check.py` (a figure against the
-classic canons), `prose_lint.py` (the prose lint).
+Scripts here: `contact_sheet.py`, `animatic.py` (panels timed to audio), `edit.py` (an edit list to a cut),
+`cutout.py`, `figure_rig.py` (a posable mannequin), `canon_check.py` (figure proportions), `prose_lint.py`.
 
 ## Boundaries
 
