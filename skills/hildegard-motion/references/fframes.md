@@ -29,7 +29,8 @@ export CARGO_TARGET_DIR="$HOME/.cache/fframes-target"   # one build cache for ev
 
 Two ways to start:
 
-- Copy `templates/fframes-title/` (below): one file of code, runs on the CPU, no binary files in the template.
+- Copy the fframes-title template (`templates/fframes-title/Cargo.toml`, `templates/fframes-title/src/main.rs`,
+  `templates/fframes-title/README.md`, shown below): one file of code, runs on the CPU, no binary files in the template.
 - `cargo fframes new my-video --format portrait --fps 30 --backend cpu --yes` makes the upstream starter
   (`src/lib.rs`, `src/main.rs`, a font in `media/`). `--backend skia-vulkan` (Linux) or `skia-metal` (macOS) adds
   the GPU renderer and a live `preview` window. `--format` is `landscape`, `portrait`, `square` or `uhd`.
@@ -55,8 +56,8 @@ output. Look at the `strip` and `frame` images before you call a video done.
 
 ## A complete project: 5 s portrait title card
 
-`templates/fframes-title/` holds these files and a README. It renders a 1080x1920, 30 fps, 5.00 s H.264 video with
-AAC audio in about 6 s on a laptop CPU. It reads `media/bed.wav` and `media/voice.wav` at run time. `HG` is the
+The fframes-title template holds these files and `templates/fframes-title/README.md`. It renders a 1080x1920,
+30 fps, 5.00 s H.264 video with AAC audio in about 6 s on a laptop CPU. It reads `media/bed.wav` and `media/voice.wav` at run time. `HG` is the
 Hildegard skills folder:
 
 ```sh
@@ -223,7 +224,7 @@ impl Video for TitleCard {
 fn main() -> ExitCode {
     let args = cli::parse::<Args>();
     let folder = MediaDirectory::read_folder("media")
-        .expect("a media/ folder with bed.wav and voice.wav next to Cargo.toml (see README.md)");
+        .expect("a media/ folder with bed.wav and voice.wav next to Cargo.toml (see the README)");
     let media = folder.process_media_source().expect("decode the files in media/");
     let video = TitleCard {
         title: args.app.title.clone(),
