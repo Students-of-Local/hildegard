@@ -85,7 +85,7 @@ For a shot or a still, the loop wraps the renders you already make:
 ## A coding agent that loops on its own (with Hildegard installed)
 
 Your user can hand a whole loop to a coding agent on their computer. Hildegard starts it with its MCP tools and these
-skills in a workspace of its own, within each provider's terms (https://github.com/baney75/hildegard/blob/main/docs/agent-terms.md):
+skills in a workspace of its own, within each provider's terms (https://github.com/Students-of-Local/hildegard/blob/9180348/docs/agent-terms.md):
 
 ```sh
 hildegard loop run codex "a standing heron finial, 120 mm, for an FDM print" --kind model --print --size 40x40x120
