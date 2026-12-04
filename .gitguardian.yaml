@@ -4,6 +4,5 @@
 version: 2
 secret:
   ignored_paths:
-    # Design / media fixtures (no credentials).
-    - apps/server/test/fixtures/design/**
-    - packages/comfy/fixtures/**
+    # Media fixtures (no credentials).
+    - test/fixtures/**
