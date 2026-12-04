@@ -11,7 +11,7 @@
   "scripts": {
     "check": "node scripts/check-skills.mjs && node scripts/skill-standalone.mjs && node scripts/sync-local-studio-skills.mjs --check && node scripts/notices.mjs --check && node scripts/check-listing.mjs && npm run secrets",
     "test": "npm run test:node && npm run test:py",
-    "test:node": "node --test --test-concurrency=4 \"test/**/*.test.{ts,mjs}\"",
+    "test:node": "node --test --test-concurrency=4 \"test/**/*.test.{ts,mjs}\" \"skills/*/scripts/test/*.test.mjs\"",
     "test:py": "npm run eval:inputs && python3 evals/creative/selftest/test_scorers.py && python3 evals/creative/selftest/test_hardening.py",
     "eval:inputs": "cd evals/creative && python3 make_audio.py tasks.json heldout.json",
     "lint": "biome check .",
