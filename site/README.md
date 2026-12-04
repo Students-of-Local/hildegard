@@ -35,14 +35,13 @@ that list Hildegard's skills ask for both URLs.
   render that didn't happen.
 - Search: the `<title>`, description and the JSON-LD in `<head>` (SoftwareApplication, VideoObject, FAQPage) are
   written for the words people search with (“open source Higgsfield alternative”, “local ElevenLabs”, “AI video on my
-  GPU”). The FAQPage must repeat the questions and answers in `#faq` word for word; the site test checks it.
+  GPU”). The FAQPage must repeat the questions and answers in `#faq` word for word; check it by hand, since the site's
+  browser test left with the app.
 - “What it makes” says plainly what is ready, what works through your AI app, and what is coming. Move a room to Ready
   only when it ships in a release.
 - Colours, type and spacing follow the Hildegard design system; the tokens are at the top of `styles.css`.
 - `node scripts/site-images.mjs` renders `img/og.jpg` (the link preview) and `brand/social-preview.jpg` (the GitHub
-  repository's, uploaded by hand in Settings › Social preview); `node scripts/app-icons.mjs` renders
-  `favicon.svg` and `img/apple-touch-icon.png` from `brand/app-icons/`, with the app's own icons.
-- `pnpm --filter @hildegard/studio e2e:site` checks it in both themes, on desktop and a 360 px phone: no sideways
-  scroll, accessibility (axe), the OS tabs and the copy buttons. Set `SITE_SHOTS=<folder>` to save screenshots.
+  repository's, uploaded by hand in Settings › Social preview). `favicon.svg` and `img/apple-touch-icon.png` are kept
+  as they are; the script that drew them left with the app.
 
 The fonts are subsets under the SIL Open Font License; their licenses are in `fonts/`.

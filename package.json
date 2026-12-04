@@ -16,7 +16,7 @@
     "eval:inputs": "cd evals/creative && python3 make_audio.py tasks.json heldout.json",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "secrets": "git grep -Ilz '' -- . ':!apps' ':!mcp' ':!packages' ':!voice-engine' ':!comfy-nodes' ':!install' ':!deploy' ':!omarchy' ':!presets' ':!brand/app-icons' ':!docs/design' ':!docs/architecture' ':!docs/promo' ':!docs/roadmap' ':!docs/challenge' | xargs -0 python3 scripts/secret-scan.py"
+    "secrets": "git grep -Ilz '' | xargs -0 python3 scripts/secret-scan.py"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
