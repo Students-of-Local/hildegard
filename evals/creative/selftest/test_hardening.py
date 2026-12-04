@@ -255,7 +255,8 @@ echo '{{"type":"result","result":"made it","is_error":false}}'
     os.makedirs(os.path.join(erun, 'work'))
     os.makedirs(os.path.join(eh, '.ssh'))
     open(os.path.join(eh, 'keep.txt'), 'w').write('original\n')
-    shutil.copy(shutil.which('ls'), os.path.join(eh, 'claude'))
+    # find, not ls: on some systems ls is a multicall binary that dispatches on its name and refuses to run as claude
+    shutil.copy(shutil.which('find'), os.path.join(eh, 'claude'))
     eenv = {k: v for k, v in env.items() if k not in ('HILDEGARD_EVAL_CLAUDE', 'HILDEGARD_EVAL_CHROMIUM', 'CLAUDE_CONFIG_DIR')}
     eenv.update(HOME=eh, PATH=eh + ':/usr/bin:/bin')
 
@@ -267,7 +268,7 @@ echo '{{"type":"result","result":"made it","is_error":false}}'
     srcs = [argv[i + 1] for i, x in enumerate(argv) if x in ('--bind', '--ro-bind')]
     check('F12 a native claude at $HOME/claude binds that one file and nothing else in the home folder',
           b.returncode == 0 and [p for p in srcs if p.startswith(eh)] == [os.path.join(eh, 'claude')], (b.returncode, b.stderr, srcs))
-    seen = subprocess.run(argv + ['-A', eh], capture_output=True, text=True, timeout=60) if b.returncode == 0 else None
+    seen = subprocess.run(argv + [eh, '-mindepth', '1', '-maxdepth', '1', '-printf', '%f\n'], capture_output=True, text=True, timeout=60) if b.returncode == 0 else None
     check('F12 inside the box the home folder shows only the claude binary', seen is not None and seen.stdout.split() == ['claude'],
           (seen.returncode, seen.stdout, seen.stderr) if seen else b.stderr)
     # Chromium: a binary directly in the home folder is refused; a Playwright browser folder is bound, and only that folder
