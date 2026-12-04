@@ -9,11 +9,9 @@ description: Use when a 3D model, image, video or sound needs several rounds, or
 
 The person's request is at the top of this message and after `</skill>`.
 
-First call the `loop_start` tool with the brief and the `kind` (model, web, image, video or audio). If you have no Hildegard tools, follow "The loop by hand" below.
+First write the brief and pick the `kind` (model, web, image, video or audio). Then follow "The loop by hand" below, one change per round.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
-
-Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.
 
 Most generated work fails because nobody looked at it before the next attempt. The loop makes looking the price of
 the next attempt: Hildegard takes round two only after round one has been critiqued, and every answer must point at

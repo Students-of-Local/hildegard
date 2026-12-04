@@ -9,11 +9,9 @@ description: Use when asked to create art, an image, illustration, key art, mood
 
 The person's request is at the top of this message and after `</skill>`.
 
-First call the `hildegard_status` tool, then `list_presets` (section 1). If you have no Hildegard tools, write the art direction (section 2), then draw each prompt with bash the way the /image command does: `hildegard make image "<prompt>"`. It waits, saves the file and reviews it.
+First write the art direction (section 2). Then draw each prompt with the image model the person has, one at a time, and review each image before you draw the next.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
-
-Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.
 
 If you have **hildegard-craft**, read it first (`references/slop.md` here is its slop catalogue). Art is where slop is
 most tempting: one vague prompt, one glossy result, "stunning". Treat the model as a fast, literal studio assistant

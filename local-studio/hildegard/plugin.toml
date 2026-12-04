@@ -1,44 +1,14 @@
 id = "hildegard"
 name = "Hildegard"
 icon = "icon.png"
-version = "0.1.17"
-description = "Hildegard for Local Studio: images, video, speech, voices and clean audio on your own GPU, the craft skills for film, art, design, music, motion, sound, photos, video editing, 3D, the web and writing, and Hildegard's tools, each piece checked before you see it"
+version = "0.2.0"
+description = "Hildegard for Local Studio: craft skills and scripts for film, video editing, motion, art, photos, design, the web, music, sound, 3D, games and writing, each piece checked before you see it"
 skills = "skills"
-capabilities = ["mcp-server"]
-
-# Runs `hildegard mcp` from the Hildegard installed here; without one, it says how to install it and exits.
-[mcp]
-command = "bin/hildegard-mcp"
 
 [[commands]]
 name = "hildegard"
-description = "Make media with Hildegard: pick the right command for the request"
-skill = "hildegard-media"
-
-[[commands]]
-name = "image"
-description = "Draw an image on your GPU with Hildegard"
-skill = "hildegard-image"
-
-[[commands]]
-name = "video"
-description = "Render a video shot on your GPU with Hildegard"
-skill = "hildegard-video"
-
-[[commands]]
-name = "speak"
-description = "Turn a script into speech in one of your voices"
-skill = "hildegard-speech"
-
-[[commands]]
-name = "design-voice"
-description = "Design a new voice from a description, then keep the one you like"
-skill = "hildegard-voice"
-
-[[commands]]
-name = "clean-audio"
-description = "Clean a voice recording: hum, noise and level fixed, loudness set"
-skill = "hildegard-clean"
+description = "Start creative work: Hildegard picks the craft skill for the request"
+skill = "hildegard"
 
 [[commands]]
 name = "film"
