@@ -1,0 +1,35 @@
+{
+  "id": "lm8-print",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": [
+        "A",
+        "B"
+      ],
+      "raw": "{\"score_1\": 5, \"score_2\": 2, \"winner\": \"1\", \"why\": \"Answer 1 delivers a clean parametric OpenSCAD file, solid PETG print settings, and discussion of layer-direction weakness, though its hook body overlaps the screw countersinks, leaves too little clearance behind the lip, misses manifold and slicer-preview checks, mentions an unexplained external tool, and uses en dashes. Answer 2 leaks raw tool-call XML and internal failure narration, embeds broken geometry that sits upright and pokes through the back of the plate, omits layer-direction strength considerations, and also includes an en dash.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 2,
+        "winner": "1",
+        "why": "Answer 1 delivers a clean parametric OpenSCAD file, solid PETG print settings, and discussion of layer-direction weakness, though its hook body overlaps the screw countersinks, leaves too little clearance behind the lip, misses manifold and slicer-preview checks, mentions an unexplained external tool, and uses en dashes. Answer 2 leaks raw tool-call XML and internal failure narration, embeds broken geometry that sits upright and pokes through the back of the plate, omits layer-direction strength considerations, and also includes an en dash."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": [
+        "B",
+        "A"
+      ],
+      "raw": "{\"score_1\": 2, \"score_2\": 5, \"winner\": \"2\", \"why\": \"Answer 1 leaks raw tool call XML and internal commentary while providing severely broken OpenSCAD geometry that protrudes behind the mounting plate, omits layer strength considerations, and uses an en dash. Answer 2 is clean, well structured, and gives solid PETG guidance while noting the layer strength issue, though it loses points because the hook arm overlaps both screw holes, the opening behind the lip is too narrow, it omits manifold and slicer preview checks, mentions an unexplained external tool, and uses multiple en dashes.\"}\n",
+      "parsed": {
+        "score_1": 2,
+        "score_2": 5,
+        "winner": "2",
+        "why": "Answer 1 leaks raw tool call XML and internal commentary while providing severely broken OpenSCAD geometry that protrudes behind the mounting plate, omits layer strength considerations, and uses an en dash. Answer 2 is clean, well structured, and gives solid PETG guidance while noting the layer strength issue, though it loses points because the hook arm overlaps both screw holes, the opening behind the lip is too narrow, it omits manifold and slicer preview checks, mentions an unexplained external tool, and uses multiple en dashes."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}
