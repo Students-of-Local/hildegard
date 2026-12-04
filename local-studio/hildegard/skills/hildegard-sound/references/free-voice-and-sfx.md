@@ -1,8 +1,9 @@
 # Free voice and sound effects
 
-Two scripts in `scripts/` make speech and sound effects at no cost, and one browser page reaches premium voices
-through the listener's own account. Each script prints a JSON summary with the license; copy its `license` and
-`attribution` into the credits.
+Two scripts in this skill's `scripts/` folder make speech and sound effects at no cost, and one browser page
+reaches premium voices through the listener's own account. `<folder>` below is this skill's folder; run the
+commands from your working folder, where the audio files go. Each script prints a JSON summary with the license;
+copy its `license` and `attribution` into the credits.
 
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
@@ -15,15 +16,15 @@ through the listener's own account. Each script prints a JSON summary with the l
 
 | Need | Engine | Quality | License | Commercial use | Command |
 | --- | --- | --- | --- | --- | --- |
-| Narration, offline, any length | `kokoro` (default) | Very good, 28 English voices | Apache-2.0 | Yes | `node scripts/voice.mjs --file script.txt --out vo.wav` |
-| Narration with no local install | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
-| Expressive read, or your own voice | `chatterbox` | Very good, a little emotive | MIT, watermarked | Yes | `node scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
-| Close clone of a consenting voice | `f5` | Very good clone | CC-BY-NC-4.0 | **No** | `node scripts/voice.mjs --engine f5 --ref me.wav --ref-text "..." --consent "my own voice" --text "..." --out vo.wav` |
-| Many languages, quick draft | `edge` | Good | edge-tts LGPL-3.0; Microsoft service terms unclear | Not safe | `node scripts/voice.mjs --engine edge --voice en-US-AriaNeural --text "..." --out vo.wav` |
+| Narration, offline, any length | `kokoro` (default) | Very good, 28 English voices | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --file script.txt --out vo.wav` |
+| Narration with no local install | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
+| Expressive read, or your own voice | `chatterbox` | Very good, a little emotive | MIT, watermarked | Yes | `node <folder>/scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
+| Close clone of a consenting voice | `f5` | Very good clone | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/voice.mjs --engine f5 --ref me.wav --ref-text "..." --consent "my own voice" --text "..." --out vo.wav` |
+| Many languages, quick draft | `edge` | Good | edge-tts LGPL-3.0; Microsoft service terms unclear | Not safe | `node <folder>/scripts/voice.mjs --engine edge --voice en-US-AriaNeural --text "..." --out vo.wav` |
 | ElevenLabs, OpenAI, Gemini, xAI voices | Puter page | Premium | Provider terms; the listener's account pays | Per provider | Open `references/puter-voice.html` |
-| Sound effect from a prompt | `tangoflux` (default) | Good, up to 30 s | Non-commercial research only | **No** | `node scripts/sfx.mjs --prompt "door creaks open slowly" --seconds 3 --out door.wav` |
-| Foley that follows a video | `mmaudio` | Good, synced to picture | CC-BY-NC-4.0 | **No** | `node scripts/sfx.mjs --engine mmaudio --video clip.mp4 --prompt "footsteps on gravel" --seconds 8 --out foley.wav` |
-| Real recorded sound, safe for anything | `freesound` | Real recordings (MP3 preview quality) | CC0 | Yes | `FREESOUND_API_KEY=... node scripts/sfx.mjs --engine freesound --prompt "rain on a tin roof" --seconds 6 --out rain.wav` |
+| Sound effect from a prompt | `tangoflux` (default) | Good, up to 30 s | Non-commercial research only | **No** | `node <folder>/scripts/sfx.mjs --prompt "door creaks open slowly" --seconds 3 --out door.wav` |
+| Foley that follows a video | `mmaudio` | Good, synced to picture | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/sfx.mjs --engine mmaudio --video clip.mp4 --prompt "footsteps on gravel" --seconds 8 --out foley.wav` |
+| Real recorded sound, safe for anything | `freesound` | Real recordings (MP3 preview quality) | CC0 | Yes | `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "rain on a tin roof" --seconds 6 --out rain.wav` |
 
 For a commercial project, use `kokoro`, `space-kokoro` or `chatterbox` for voice and `freesound` for effects.
 TangoFlux, MMAudio and F5-TTS output is for personal, school and research work.
@@ -31,21 +32,21 @@ TangoFlux, MMAudio and F5-TTS output is for personal, school and research work.
 ## Quick path for a small model
 
 1. Write the script to `script.txt`, one paragraph per beat. Spell out numbers and abbreviations the way they are said.
-2. Run `node scripts/voice.mjs --file script.txt --out vo.wav`. It uses `af_heart` at speed 1. The first run
+2. Run `node <folder>/scripts/voice.mjs --file script.txt --out vo.wav`. It uses `af_heart` at speed 1. The first run
    installs kokoro-js into `~/.cache/hildegard-voice` and downloads the model (about 90 MB, one time).
 3. If it exits 3, run the same command with `--engine space-kokoro`. If that exits 3 or 4, use `--engine chatterbox`.
-4. Make each effect with `node scripts/sfx.mjs --prompt "<what you hear, in plain words>" --seconds 3 --out fx1.wav`.
+4. Make each effect with `node <folder>/scripts/sfx.mjs --prompt "<what you hear, in plain words>" --seconds 3 --out fx1.wav`.
    If the project is commercial, add `--engine freesound` (it needs `FREESOUND_API_KEY` in the environment).
 5. Mix with the command in [Mix voice, effects and music](#mix-voice-effects-and-music), set loudness with the
-   two-pass command below, then check with `python3 scripts/measure.py mix.wav --lufs -14` before you deliver.
+   two-pass command below, then check with `python3 -B <folder>/scripts/measure.py mix.wav --lufs -14` before you deliver.
 
 ## voice.mjs
 
 ```text
-node scripts/voice.mjs (--text "..." | --file script.txt) --out out.wav
+node <folder>/scripts/voice.mjs (--text "..." | --file script.txt) --out out.wav
   [--engine kokoro|space-kokoro|chatterbox|f5|edge] [--voice af_heart] [--speed 1]
   [--ref ref.wav --ref-text "..." --consent "I own this voice"]
-node scripts/voice.mjs --list-voices [--engine kokoro]
+node <folder>/scripts/voice.mjs --list-voices [--engine kokoro]
 ```
 
 - Long text is split at sentence ends (then commas, then spaces), generated chunk by chunk and joined with 0.12 s of
@@ -98,7 +99,7 @@ for British English, `bf_emma` or `bm_george`.
 ## sfx.mjs
 
 ```text
-node scripts/sfx.mjs --prompt "..." --out out.wav [--seconds 4]
+node <folder>/scripts/sfx.mjs --prompt "..." --out out.wav [--seconds 4]
   [--engine tangoflux|mmaudio|freesound] [--video in.mp4] [--negative "music"]
 ```
 
@@ -196,10 +197,10 @@ ffmpeg -i voice.wav -i sfx.wav -i music.wav -filter_complex "\
 - Ducking too strong (music vanishes): raise `threshold` to 0.05 or lower `ratio` to 4. Too weak: lower
   `threshold` to 0.01.
 - Then run the two-pass loudness command on `mix.wav`.
-- `scripts/duck_mix.py` does the same ducking from Python when the cue list is long.
+- `<folder>/scripts/duck_mix.py` does the same ducking from Python when the cue list is long.
 
 ## Other free options, not wrapped here
 
-- Piper (`pip install piper-tts`, now OHF-Voice/piper1-gpl, GPL-3.0): fast CPU voices in many languages.
+- Piper (OHF-Voice/piper1-gpl on GitHub, GPL-3.0): fast CPU voices in many languages.
 - Stable Audio Open Small (`stabilityai/stable-audio-open-small`, gated, Stability AI Community License): effects
   and loops on a local GPU.
