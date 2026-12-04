@@ -218,7 +218,7 @@ Blender (Eevee for speed, Cycles for realism), or whatever the user has. Pick a 
 
 ### Motion graphics, kinetic type and lyric videos
 
-Use the Remotion skills when present (`remotion-create`, `remotion-best-practices`, `motion-design-rules`, `remotion-captions`). Load the song map JSON as the timing source. Land each word on its timestamp, keep it on screen long enough to read (about 0.3 s minimum per short word, longer for phrases), use one emphasis treatment for key words, respect safe areas, and keep everything legible on a phone.
+Use the Remotion skills when present (`remotion-create`, `remotion-best-practices`, `motion-design-rules`, `remotion-captions`). Load the song map JSON as the timing source. Land each word on its timestamp, keep it on screen long enough to read (about 0.3 s minimum per short word, longer for phrases), use one emphasis treatment for key words, respect safe areas, and keep everything legible on a phone. Without Remotion, the hildegard-motion skill renders lyric and title cards from a JSON spec with no React, and its fframes reference builds custom motion in Rust. Sound effects for transitions come free from `HG/hildegard-sound/scripts/sfx.mjs` (`HG` is the folder holding the Hildegard skills); keep them under the song.
 
 ### Live action
 
@@ -226,7 +226,7 @@ Shoot performance coverage (wide, medium, close-up, detail) for every section. *
 
 ### AI-generated video
 
-The landscape changes monthly, so check current models before recommending one. As of mid-October 2026, leading options include Veo 3.1, Seedance 2 and 2.5, Kling 3.0 (4.0 rolling out), Runway Gen-4.5, Luma Ray 3.2, Grok Imagine and MiniMax H3 (open weights). Clips run roughly 5–15 seconds, and several models generate audio or lip sync. Mute model-generated audio: the master track is the only audio. Use Hildegard's `direct_shot` on the user's own GPUs when it is connected, or another generator the user has connected.
+The landscape changes monthly, so check current models before recommending one. As of mid-October 2026, leading options include Veo 3.1, Seedance 2 and 2.5, Kling 3.0 (4.0 rolling out), Runway Gen-4.5, Luma Ray 3.2, Grok Imagine and MiniMax H3 (open weights). Clips run roughly 5 to 15 seconds, and several models generate audio or lip sync. Mute model-generated audio: the master track is the only audio. Use the video model you have, or a local open model the user runs on their own GPU (Wan or LTX through ComfyUI).
 
 - **Consistency:** make a character and style reference sheet first, generate stills, then animate image-to-video with start and end frames. Repeat the same style phrases and seed where supported.
 - **Prompt anatomy:** subject, action, camera move and lens, lighting, medium and style, motion quality, duration.
