@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Does each skill work when it is the only one there? claude.ai and ChatGPT take one skill folder per zip
 // (scripts/pack-skills.mjs writes skill-<name>.zip), so a skill that points at another skill's file, a script it does not
-// carry, or a Hildegard tool with no way around it is broken for the people who upload it alone.
+// carry, or a tool of the retired Hildegard app is broken for the people who upload it alone.
 //
 //   node scripts/skill-standalone.mjs [--json]    pack every skill, open each zip on its own, print the problems (exit 1)
 //
@@ -11,7 +11,7 @@
 // one names without carrying; a description over 200 characters or with ": " in it; a SKILL.md of 500 lines or more;
 // a SKILL.md that names a script needing Pillow, numpy or PyAV and never gives the install line; a SKILL.md that sends
 // the reader to "the <other> skill's check list" (or reference, template, script), which is not in this zip; and a
-// SKILL.md that names a Hildegard tool and never says what to do "Without Hildegard".
+// skill whose Markdown names a tool of the retired Hildegard app, which no install provides now.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
@@ -63,8 +63,8 @@ export function unzip(buf) {
 }
 
 /**
- * The tools of the retired Hildegard app's MCP server (removed in 0.2.0). A skill that still names one must say what to
- * do "Without Hildegard", since no install provides them now.
+ * The tools of the retired Hildegard app's MCP server (removed in 0.2.0). No skill may name one: no install provides
+ * them now, so a step that calls one is a step nobody can take.
  */
 export const APP_TOOLS = new Set([
   'blender_status',
@@ -240,7 +240,7 @@ export function standaloneProblems(skill, files, others = new Set(), tools = new
         `sends the reader to the ${m[1]} skill's ${m[2]}, which is not in this zip; bundle it or write it here`,
       );
 
-  // A Hildegard tool needs a way around it: "With Hildegard linked: <tool>. Without Hildegard: <steps>."
+  // The app is gone, so a skill that names one of its tools sends the reader to a step nobody can take.
   const tool = namesTool(
     skillMd +
       [...files]
@@ -249,8 +249,8 @@ export function standaloneProblems(skill, files, others = new Set(), tools = new
         .join('\n'),
     tools,
   );
-  if (tool && !/without hildegard/i.test(skillMd))
-    bad('SKILL.md', `names the Hildegard tool ${tool} but never says what to do "Without Hildegard"`);
+  if (tool)
+    bad('SKILL.md', `names ${tool}, a tool of the retired Hildegard app; give the steps that replace it`);
   return problems;
 }
 

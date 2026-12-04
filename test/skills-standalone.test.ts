@@ -65,9 +65,26 @@ describe('each skill, opened alone from its own zip', () => {
     for (const id of ids) expect(loop, `check ${id} in hildegard-loop`).toContain(`\`${id}\``);
   });
 
-  it('knows the retired app tools, so the "Without Hildegard" rule has something to find', () => {
+  it('knows the retired app tools, so the retired-tool rule has something to find', () => {
     expect(tools.has('loop_start')).toBe(true);
     expect(tools.has('hildegard_status')).toBe(true);
+  });
+});
+
+describe('the README skills table', () => {
+  // The Gemini web app takes at most 10 files per skill and no zips, so the column must follow each zip's real count.
+  it('lists every skill, and marks "upload" only where the zip has at most 10 files', () => {
+    const readme = readFileSync(join(root, 'README.md'), 'utf8');
+    const rows = new Map(
+      [
+        ...readme.matchAll(/^\| \[(hildegard[a-z0-9-]*)\]\(skills\/[^)]*\) \| .* \| (upload|folder) \|$/gm),
+      ].map((m) => [m[1], m[2]]),
+    );
+    expect([...rows.keys()].sort()).toEqual([...zips.keys()].sort());
+    for (const [skill, files] of zips)
+      expect(rows.get(skill), `${skill} has ${files.size} files`).toBe(
+        files.size <= 10 ? 'upload' : 'folder',
+      );
   });
 });
 
@@ -262,28 +279,26 @@ describe('the checker itself', () => {
     );
   });
 
-  it('requires "Without Hildegard" wherever a skill names a Hildegard tool', () => {
+  it('fails any skill that names a tool of the retired app, even beside a way around it', () => {
     const body = (text: string) =>
       entries('demo', {
         'demo/SKILL.md': `---\nname: demo\ndescription: ${'Use for a demo thing that exists only to test the checker, with words enough to pass 80 chars.'}\n---\n\n${text}\n`,
       });
-    const toolset = new Set(['loop_start', 'speak']);
-    expect(
-      standaloneProblems('demo', body('Call `loop_start` first.'), new Set(), toolset).join('\n'),
-    ).toMatch(/Without Hildegard/);
-    expect(
-      standaloneProblems('demo', body('Call `speak` with a script.'), new Set(), toolset).join('\n'),
-    ).toMatch(/Without Hildegard/);
-    // An ordinary word is not a tool; a tool with its way around passes.
-    expect(standaloneProblems('demo', body('Speak plainly.'), new Set(), toolset)).toEqual([]);
-    expect(
-      standaloneProblems(
-        'demo',
-        body('With Hildegard linked: `loop_start`. Without Hildegard: do it by hand.'),
-        new Set(),
-        toolset,
-      ),
-    ).toEqual([]);
+    const toolset = new Set(['loop_start', 'speak', 'transcribe']);
+    const problems = (text: string) => standaloneProblems('demo', body(text), new Set(), toolset).join('\n');
+    expect(problems('Call `loop_start` first.')).toMatch(/retired Hildegard app/);
+    expect(problems('Call loop_start first.')).toMatch(/retired Hildegard app/);
+    expect(problems('Call `speak` with a script.')).toMatch(/retired Hildegard app/);
+    expect(problems('With Hildegard linked: `loop_start`. Without Hildegard: do it by hand.')).toMatch(
+      /retired Hildegard app/,
+    );
+    // An ordinary word is not a tool, and neither is a script of the same name.
+    expect(problems('Speak plainly, then transcribe the interview.')).toBe('');
+    const script = entries('demo', {
+      'demo/SKILL.md': `---\nname: demo\ndescription: ${'Use for a demo thing that exists only to test the checker, with words enough to pass 80 chars.'}\n---\n\nRun \`python3 scripts/loop_start.py\` from the working folder.\n`,
+      'demo/scripts/loop_start.py': 'print(1)\n',
+    });
+    expect(standaloneProblems('demo', script, new Set(), toolset)).toEqual([]);
   });
 });
 
