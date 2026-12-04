@@ -1,148 +1,136 @@
 ---
 name: hildegard-film
-description: Use when asked to make a video, scene, short film, ad, music video or animated photo on the user's own GPU with Hildegard's tools (direct_shot, make_sequence, review_take, export_film).
+description: Use when planning or making generated video, such as an ad, reel, short film, scene, shot list, storyboard or video-model prompts, rendered with the user's own video model and checked frame by frame.
 ---
 
-# Directing a film with Hildegard
+# Film
 
-## Fast path: a production plan someone can shoot
+You direct; the user's video model renders. That is whatever they already use (a hosted tool such as Veo, Kling, Runway
+or Sora) or an open model on their own GPU through ComfyUI (LTX-2, Wan 2.2). This skill turns a request into a shot
+list someone can render, prompts the model can follow, and checks on every clip. The user's request wins over every
+default here. For footage they already have, use **hildegard-video-edit**; for titles and graphics drawn in code,
+**hildegard-motion**.
 
-When the request is a plan (a shot list, prompts, an edit and a sound plan) rather than rendering right now:
+**HG** in a command is the folder that holds the Hildegard skills (this skill's folder sits in it).
 
-1. **Facts first.** List every fact the brief gives: names, what happens, numbers, places, lines to be spoken. The
-   voice-over and on-screen text use only these, in the person's own words. "About three cars a day" stays "about
-   three cars a day"; don't turn an estimate into a promise or add a claim.
-2. **Set the limits once, then obey them.** Write the total length, the aspect, and the longest single generation the
-   model makes (`list_presets` gives each model's `maxSeconds`: LTX-2.5 and LTX-2 make up to 10 s, Wan 2.2 up to 5 s;
-   a longer shot is two generations joined on a cut or a match). Every shot in
-   the list must fit them; add the shot lengths and check they sum to the total.
-3. **One shot, one idea.** For each shot: what we see, the camera (body, lens, height, move), the light, the length,
-   and the prompt for the model, written as one concrete paragraph: subject, action, place, light, camera, then what
-   is heard. No "cinematic", "stunning", "epic".
-4. **An arc, not a row of shots.** Open, build, peak, close. Vary the shot size (wide, medium, close), the angle and
-   the move from shot to shot, and let the lengths vary with what each shot holds (a reveal longer, a beat shorter).
-   Every shot changes something: a new action, a new place, a new light. The last shot moves or lands; it doesn't
-   just hold still.
-5. **Continuity.** The same person, clothes, place and time of day carry from shot to shot unless the story changes
-   them; name them the same way in every prompt.
-6. **Edit and sound.** Cuts in order with their reason (on action, on a look), the music's shape against the cuts,
-   the voice-over timed to shots, and the ambience under each place.
-7. **Check before you hand it over:** every spoken line and on-screen fact is in the facts list; every shot is within
-   the model's limit; the lengths add up; nothing contradicts an earlier rule in your own plan.
+## Quick path
 
+If you read nothing else, do these steps.
 
-You direct; Hildegard renders on your user's GPU through ComfyUI. If you have **hildegard-craft**, read it first: its
-gates apply to every step here (`references/slop.md` here is its slop catalogue). Tools are Hildegard's MCP tools; if
-they aren't available, tell your user to run `hildegard connect <your app>` (see the hildegard-setup skill).
+1. **Facts first.** List every fact the brief gives: names, what happens, numbers, places, lines to be spoken. Voice-over
+   and on-screen text use only these, in the person's own words. "About three cars a day" stays "about three cars a
+   day"; never turn an estimate into a promise or add a claim.
+2. **Set the limits once, then obey them.** The total length, the aspect (16:9, 9:16, 1:1) and the longest clip the
+   model makes in one generation (LTX-2 about 10 s, Wan 2.2 about 5 s; check the user's tool). A longer shot is two
+   generations joined on a cut or a match. Add the shot lengths and check they sum to the total.
+3. **One shot, one idea.** For each shot: what we see, the camera (lens, height, move), the light, the length in seconds,
+   and the prompt: one concrete paragraph of subject, action, place, light, camera, then what is heard. No
+   "cinematic", "stunning" or "epic".
+4. **An arc, not a row of shots.** Open, build, peak, close. Vary the shot size (wide, medium, close), angle and move
+   from shot to shot; a reveal runs longer, a beat shorter. Every shot changes something. The last shot moves or lands.
+5. **Continuity.** Write one continuity block (each person's age, build, face, hair and clothes; the place; the time of
+   day) and paste it word for word into every prompt where it applies.
+6. **Edit and sound.** Cuts in order with their reason (on action, on a look), the music's shape against the cuts, the
+   voice-over timed to shots, and the ambience under each place.
+7. **Check before you hand it over.** Every spoken line and on-screen fact is in the facts list, every shot is within
+   the model's limit, the lengths add up, and nothing contradicts your own plan. Clips that come back get the checks in
+   Review every clip.
 
-**Without Hildegard** nothing here renders, but the work is still useful. Do the Fast path above and hand over the
-plan: the facts list, the shot list with a prompt for each shot, the cut and the sound plan. Name the prompts' camera
-and light in plain words, since the preset ids exist only in Hildegard. Your user pastes the prompts into whatever
-video tool they have, or installs Hildegard. For each clip they bring back, run the checks in step 6 below and answer
-the same questions. For cutting and sound, the **hildegard-video-edit** skill.
-## 1. Find out what you have
+A plan is the deliverable when nothing can render here: the facts list, the shot list with a prompt for each shot, the
+cut and the sound plan, and what to set in the tool (aspect, length, seed).
 
-1. With Hildegard linked: `hildegard_status`, which models are installed and what's rendering. No model installed:
-   offer `install_model` and show the license it returns word for word; install only on a clear yes from your user.
-2. `list_presets`: camera bodies, lenses, focal lengths, moves, lighting, palettes, genres, eras, aspects. Use only
-   ids from this list.
+## The shot list
 
-## 2. Brief and shot list (Gate 1)
-
-Write the brief from hildegard-craft. Then a shot list, one line per shot:
+One line per shot, then its prompt:
 
 ```
 1. WIDE, static, 28mm f/8. The empty bakery before dawn; one light on behind the counter. (4 s)
-2. MEDIUM, dolly-in 0.4, 50mm f/2. Mara ties her apron and looks at the clock. (4 s)
+2. MEDIUM, slow push-in, 50mm f/2. Mara ties her apron and looks at the clock. (4 s)
 3. CLOSE, static, 85mm f/1.8. Her floury hands press dough on the dark wood counter. (3 s)
 ```
 
-- Each shot has one action and a reason to exist. Vary size between consecutive shots (wide, medium, close).
-- Replace vague adjectives with numbers: lens focal length and aperture (`35mm f/2.8`, `85mm f/1.8`), colour temperature (`3200 K` key, `7500 K` rim), hero pixel width floor on stills (`>= 170 px` wide at 1080p in main shots, `>= 95 px` in wide group shots), and separate geometric planes so moving elements cannot clip.
-- For code-directed or beat-locked films, derive cuts and sound hits from one master `timing.json` clock (`frames_per_beat = fps * 60 / BPM`, audio hits 1 frame after visual events) and render seamless loops over frames `0..N-1` (never `N`).
-- Separate straight-ahead physics simulation (cloth, hair, rain, particles, crowds) from pose-to-pose hero beats, keep staging restrained (`1` to `3` active focal movers; if a shot feels busy, stop two things), and audit exports in three isolated single-question passes (4x3 1 fps macro sheet, 0.5 s every-frame hero micro-strip, one focus per pass: weight, overlap, staging, plus a muted phone-size check on frame 1; validate contracts with `python3 scripts/check_sync.py --camera spec.json`).
-- Keep `lighting`, `palette`, `camera_body` and `era` the same across a scene unless the story changes.
-- Write a continuity list (people, places, light) and paste it into every prompt word for word.
-- People who appear in more than one shot should be characters (step 2a), not just words.
+- Each shot has one action and a reason to exist. Vary size between consecutive shots.
+- Replace vague adjectives with numbers: lens and aperture (`35mm f/2.8`), color temperature (`3200 K` key, `7500 K`
+  rim), and the subject's width in frame (at least 170 px at 1080p in main shots, 95 px in wide group shots).
+- Keep the light, palette and era the same across a scene unless the story changes them.
 - Length: as short as the idea allows. Three good shots beat ten average ones.
 
-For more than one shot, show your user the brief and shot list before rendering, unless they told you to go ahead.
+For more than one shot, show the user the shot list before anything renders, unless they said to go ahead.
 
-## 2a. Characters, for anyone seen twice
+## Prompts
 
-`list_characters` first: your user may already have them. Otherwise, for each person in more than one shot:
+Write each prompt as one paragraph in plain sentences, in this order: subject (with the continuity block), the one
+action, the place, the light, the camera and its move, then the sound ("rain on a tin roof, a kettle starting to
+whistle"). Check it against `references/slop.md` here (quality filler, generic light, invented text on signs) and fix
+what it finds. Put the aspect and length in the tool's own settings as well as the prompt.
 
-1. `create_character` with a concrete description (age, build, face, hair, marks) and the outfit they wear throughout,
-   `wait_seconds: 120`. It draws four portraits.
-2. Look at each portrait. `keep_still` the one that best fits the description: it becomes their face.
-3. `make_character_stills` with `view: "sheet"`, `wait_seconds: 180`, then keep the angles that match the face.
-4. In `direct_shot`, pass `characters` (ids or names) and still name them in the prompt. Not with a start frame: the
-   characters draw it.
+**People seen twice.** Make one reference still of each person first (the **hildegard-art** skill), get the user's yes
+on it, then use it as the start frame for image-to-video and repeat the continuity block word for word. Only invented
+people: a real person's likeness needs their own consent.
 
-Only invented people. A character of a real person needs that person's own consent, which they give themselves on a
-link from the Studio; you can't make one or give it for them.
+**Continuous shots.** When two shots are continuous in time, take the last frame of the first clip
+(`ffmpeg -sseof -0.1 -i shot1.mp4 -frames:v 1 last.png`) as the start frame of the next.
 
-## 3. Prompts (Gate 2)
+## Review every clip
 
-Write each prompt per hildegard-craft's prompting guide, then `review_prompt`. Fix every `FIX`.
+Look at every clip before you use it, and never describe a clip you haven't checked.
+Run the checks from your working folder, where spec.json and the sheet go; `<skill>` is this skill's folder (install the packages once with `python3 -m pip install pillow numpy av`; without them,
+`ffprobe` still gives length and size, and you look at frames yourself):
 
-## 4. Drafts
+```sh
+echo '{"path": "film.mp4", "sheet": "sheet.jpg", "final": true, "film": true, "audio": true}' > spec.json
+python3 <skill>/scripts/review_media.py spec.json
+```
 
-- One shot: `direct_shot` with `quality: "draft"`, `takes: 2`, `wait: true`.
-- A sequence: `make_sequence` with every shot, `wait: true`. It makes a new film; for more shots in the same film, use
-  `direct_shot` with `film` set to its id.
-- For continuity between shots, use a frame of the previous shot as the next one's `start_frame_path` when the shots
-  are continuous in time.
+It prints each check (exposure, frozen frames, flicker, color, black frames, sound) as pass, warn or fail, and writes a
+sheet of nine frames. `python3 <skill>/scripts/contact_sheet.py sheet.png --video film.mp4 --every 2` makes a denser,
+time-labeled sheet. Look at the sheet: hands, faces, text, continuity against the block. For the finished film, check
+freezes and loudness after the AAC encode (it raises true peak):
 
-## 5. Review every take (Gate 3)
+```sh
+python3 <skill>/scripts/check_sync.py --video film.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0
+```
 
-For each finished take: `review_take`, look at the contact sheet, answer every question. Pick the best take per shot.
-Anything failing: change one thing and re-render that shot only (`direct_shot` into the same `film`). At most three
-rounds per shot, then report honestly.
-
-Common fixes:
+Two takes per shot, then think. A failing clip: change one thing and render that shot again, three rounds at most,
+then report what still fails.
 
 | Problem | Change |
 | --- | --- |
-| Hands or faces break | Lower `motion_strength`; simpler action; frame tighter or wider; another seed |
-| Flicker or morphing | Another seed; shorter `seconds`; less motion; a start frame |
+| Hands or faces break | Less motion; a simpler action; frame tighter or wider; another seed |
+| Flicker or morphing | Another seed; a shorter clip; less motion; a start frame |
 | Looks generic | Add one specific detail to the prompt |
-| Oversaturated | Remove quality words; palette `faded-print` or `silver`; grade later |
-| Continuity breaks | Paste the continuity lines word for word; same presets; cast the same characters; start frame from the previous shot |
-| A character drifts | Keep a clearer face and a full-body reference; shorter shot; less motion |
+| Oversaturated | Remove quality words; name a muted palette; grade later |
+| Continuity breaks | Paste the continuity block word for word; the same start frame or reference still |
+| Text on a sign is garbled | Ask for no text in the prompt and add titles in the edit |
 
-## 6. Finals and export (Gate 4)
+Keep each final clip's seed and prompt so it can be rendered again.
 
-1. Re-render each chosen take with `quality: "final"` and its **seed**. Review each final with `review_take`.
-2. Export uses each shot's kept take (the star in the Studio), or else its newest finished one, so a final you just
-   rendered is used unless an older take is kept.
-3. `export_film` with the film id. It joins each shot's kept (or newest finished) take into one MP4.
-4. Check the exported file (or any clip your user brings). With Hildegard installed on this computer:
-   `hildegard review <file> --film --final --sheet sheet.jpg`. Without Hildegard, from this skill's folder
-   (install the packages once with `python3 -m pip install pillow numpy av`; without them FFmpeg still gives length, size, loudness and black frames, and you look at the sheet yourself):
+## Sound
 
-   ```sh
-   echo '{"path": "film.mp4", "sheet": "sheet.jpg", "final": true, "film": true, "audio": true}' > spec.json
-   python3 scripts/review_media.py spec.json
-   ```
+Some video models make sound with the picture (LTX-2 does; Wan 2.2 doesn't). For narration, free:
+`node "$HG/hildegard-sound/scripts/voice.mjs" --file vo.txt --out vo.wav` (Kokoro, Apache-2.0). Effects:
+`node "$HG/hildegard-sound/scripts/sfx.mjs" --engine freesound --prompt "door creaks open" --seconds 3 --out door.wav`
+(CC0, free key), or `--engine mmaudio --video clip.mp4` for foley that follows a clip (non-commercial only). Engines and
+licenses: `HG/hildegard-sound/references/free-voice-and-sfx.md`. Join the clips, mix the sound under the voice and set
+the loudness with **hildegard-video-edit**.
 
-   It prints each check (exposure, frozen frames, flicker, colour, black frames, sound) as pass, warn or fail, and
-   writes a sheet of nine frames. `python3 scripts/contact_sheet.py sheet.png --video film.mp4 --every 2` makes a
-   denser, time-labelled sheet. Look at the sheet. Stills alone pass frozen renders: run Motion QA and post-AAC
-   loudness verification directly on the exported MP4 (AAC encoding raises true peak, so verify `-14 LUFS` and
-   `<= -2.0 dBTP` after encoding, plus `freezedetect` for any unintended freeze `>= 0.5 s`):
+## Code-directed and beat-locked films
 
-   ```sh
-   python3 scripts/check_sync.py --video film.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0
-   ```
-5. Tell your user: the film's path, its length, what each shot is, and anything still imperfect.
+When shots are drawn in code (a title, a chart, a lyric, a Rust or HTML renderer), use **hildegard-motion**; fframes, for
+custom motion graphics in Rust, is in `HG/hildegard-motion/references/fframes.md`. Derive every cut and sound hit from
+one clock (`frames_per_beat = fps * 60 / bpm`, a sound 1 frame after its picture), render a loop that closes cleanly over frames 0
+to N-1, keep 1 to 3 things moving at once, and validate the contract with
+`python3 <skill>/scripts/check_sync.py --camera spec.json`.
 
-Sound: LTX makes sound with the picture; Wan doesn't. For a voice-over, **hildegard-sound** has the steps: a person
-records it through `record_link`, `clean_voice` cleans it, and `export_film` takes it as `voiceover`. For music or a
-mix, continue with **hildegard-video-edit**.
+## Neon notes
+
+- Every prompt carries the full continuity block and every hard constraint from the request; the video model sees
+  only the prompt.
+- Shot lengths are numbers that add up to the total; show the sum.
+- No invented lines, names or numbers in voice-over or on-screen text.
 
 ## Never
 
-- Never put a real, identifiable person into a shot without their consent; never make a fake of a real event.
-- Never describe a take you haven't reviewed.
-- Never queue dozens of takes hoping one works. Two per shot, then think.
+- Never put a real, identifiable person into a shot without their consent; never fake a real event.
+- Never describe a clip you haven't reviewed.
+- Never queue dozens of takes hoping one works.

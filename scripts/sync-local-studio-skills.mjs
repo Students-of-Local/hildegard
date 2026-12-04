@@ -88,6 +88,7 @@ const WHERE_INLINE =
 const fromWorkingFolder = (text) =>
   text
     .replaceAll('python3 scripts/', 'python3 -B <folder>/scripts/')
+    .replaceAll('python3 <skill>/scripts/', 'python3 -B <folder>/scripts/')
     .replaceAll('python3 <skill>/', 'python3 -B <skill>/');
 
 /** Edits to the copied text: each `find` must occur exactly once in `file` (from skills/). */
@@ -122,13 +123,6 @@ export const EDITS = [
     find: "run `python3 scripts/prose_lint.py draft.md` from this\n   skill's folder",
     replace:
       'run `python3 -B <folder>/scripts/prose_lint.py draft.md`\n   from your working folder (`<folder>` is the folder on the "References are relative to" line above; never write\n   into it)',
-  },
-  {
-    file: 'hildegard-film/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: "Without Hildegard, from this skill's folder\n   (install",
-    replace:
-      'Without Hildegard, from your working folder,\n   where spec.json and the sheet go, never `<folder>` (install',
   },
   {
     file: 'hildegard-art/SKILL.md',
@@ -210,18 +204,18 @@ export const EDITS = [
       'model can be made and sent from any Python, including a chatbot\'s. To use it here, write your build script in your\nworking folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run\nit as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio asks\nthe person to allow the plugin again.\n',
   },
   {
-    file: 'hildegard-3d/scripts/mesh_kit.py',
-    why: 'importing mesh_kit without -B writes __pycache__ into the plugin, which then needs allowing again',
-    find: '\n    from mesh_kit import *\n',
-    replace:
-      "\n    # In your working folder, with this file's folder on sys.path. Run it with `python3 -B`, which writes no\n    # __pycache__ here: Local Studio asks the person to allow a changed plugin again.\n    from mesh_kit import *\n",
-  },
-  {
     file: 'hildegard-motion/references/going-further.md',
     why: 'importing motion without -B writes __pycache__ into the plugin, which then needs allowing again',
     find: 'import sys; sys.path.insert(0, "path/to/hildegard-motion/scripts")  # this skill\'s scripts folder\nimport motion\n',
     replace:
       '# Save this in your working folder and run it with `python3 -B yours.py`: without -B, Python writes\n# __pycache__ into <folder>, the plugin, and Local Studio asks the person to allow it again.\nimport sys; sys.path.insert(0, "<folder>/scripts")  # this skill\'s scripts folder\nimport motion\n',
+  },
+  {
+    file: 'hildegard-3d/scripts/mesh_kit.py',
+    why: 'importing mesh_kit without -B writes __pycache__ into the plugin, which then needs allowing again',
+    find: '\n    from mesh_kit import *\n',
+    replace:
+      "\n    # In your working folder, with this file's folder on sys.path. Run it with `python3 -B`, which writes no\n    # __pycache__ here: Local Studio asks the person to allow a changed plugin again.\n    from mesh_kit import *\n",
   },
 ];
 
@@ -238,7 +232,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-film': [
-    'First write the plan with the Fast path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
+    'First write the plan with the Quick path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
     folder,
   ],
   'hildegard-art': [
