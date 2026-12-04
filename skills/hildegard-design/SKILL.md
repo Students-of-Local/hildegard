@@ -1,6 +1,6 @@
 ---
 name: hildegard-design
-description: Use for a poster, flyer, social post, album or book cover, invitation, menu, sign, banner or logo - built in HTML and SVG at its exact size, rendered, and read back line by line.
+description: Use when designing a poster, flyer, social post, album or book cover, invitation, menu, sign, banner or logo, built in HTML and SVG at its exact size and read back line by line.
 ---
 
 # Design
@@ -9,18 +9,17 @@ A poster or post that a person would print, pin or share. It is built as one HTM
 and SVG, fonts from Google Fonts), rendered to an image, and checked line by line before you hand it over. This skill
 is all you need for it.
 
-## Fast path
+## Quick path
 
 1. **Copy deck first.** Before any layout, write out every piece of text that will appear, copied from the brief:
    names, date, times, address, prices, lines the person wrote. Nothing else goes on the design. No tagline, slogan,
    "3 days only", "thank you for 70 years", year range, hashtag, web address or count that the person didn't give.
    Fix spelling, keep their words. If the brief gives too much text to fit, keep what a passer-by needs (what, when,
-   where, the one reason to come) and put the rest in your reply as a suggestion.
-2. **Rank it.** One headline, the thing someone must read from across the room. Two or three supporting lines. Then
-   the details, small. Write the ranking next to the copy deck.
-3. **Set the canvas.** The exact size asked for (a phone post 1080 x 1350, a square 1080 x 1080, a letter-size flyer
+   where, the one reason to come) and put the rest in your reply as a suggestion. Then rank it: one headline, the
+   thing someone must read from across the room; two or three supporting lines; then the details, small.
+2. **Set the canvas.** The exact size asked for (a phone post 1080 x 1350, a square 1080 x 1080, a letter-size flyer
    1275 x 1650 at 150 dpi). Keep every word inside a safe margin of at least 6% of the short side.
-4. **Pick two typefaces** and nothing more: one for the headline, one for everything else. Choose for the subject, and
+3. **Pick two typefaces and three or four colors**, nothing more: one for the headline, one for everything else. Choose for the subject, and
    check the family is on Google Fonts:
    | Feel | Headline | Text |
    |---|---|---|
@@ -30,20 +29,19 @@ is all you need for it.
    | Wedding, formal, gala | Cormorant Garamond (600 or bolder) | Montserrat |
    | Kids, playful | Fredoka | Nunito |
    | Modern, tech, clean | DM Serif Display or Syne | Manrope or IBM Plex Sans |
-5. **Pick three or four colors** from the subject's own world (harvest gold and barn red, hymnal navy and candle
-   cream), plus one dark and one light for text. Text must stand out: dark on light or light on dark, never mid on mid.
-6. **Size for a phone.** Most people see it as a thumbnail. Set the headline in a bold or heavier weight (never a
+   Colors come from the subject's own world (harvest gold and barn red, hymnal navy and candle cream), plus one dark
+   and one light for text. Text must stand out: dark on light or light on dark, never mid on mid.
+4. **Size for a phone, on a grid.** Most people see it as a thumbnail. Set the headline in a bold or heavier weight (never a
    thin or light display face), spanning at least 60% of the canvas width, at least three times the body text. The
    when and where (date, time, place) come second in size, never small. Body text at least 2.5% of the canvas
-   height. Give the headline `text-wrap: balance`.
-7. **Lay it out on a grid.** Use CSS grid or flex with `gap`, never absolute positions for text. Space separates the
+   height. Give the headline `text-wrap: balance`. Use CSS grid or flex with `gap`, never absolute positions for text. Space separates the
    groups (headline, the when and where, the details); it never sits as an empty band. If a third of the canvas is
    empty, make the headline or the picture bigger.
-8. **One picture, big, or none.** A picture earns its place at a real size: at least a third of the canvas, part of
+5. **One picture, big, or none.** A picture earns its place at a real size: at least a third of the canvas, part of
    the layout, never a small icon floating in a frame. A simple SVG scene or shape that belongs to the subject (a lantern on a porch rail, a sheaf of wheat, a sun over a field) beats a busy illustration; no stick figures or faces
    drawn in code. Never put text over a busy picture.
-9. **Render and read it back** (next section). Fix, render again, until every check passes.
-10. **Deliver** the HTML file, the rendered PNG, and the copy deck. Say which typefaces and colors you used, and list
+6. **Render and read it back** (next section). Fix, render again, until every check passes.
+7. **Deliver** the HTML file, the rendered PNG, and the copy deck. Say which typefaces and colors you used, and list
    anything from the brief you left off and why.
 
 ## Render and read it back
@@ -86,11 +84,10 @@ over a design you haven't rendered and read.
 - **Print and screen.** For print, keep 0.125 in bleed past the trim if asked and no text near it; for screen, check
   the design still reads at phone size.
 
-## With Hildegard
+## Pictures
 
-With Hildegard linked, its image models can make a picture for the design (the **hildegard-art** skill): ask for the
-picture alone, with room left for text, and place the text in HTML. Without Hildegard, use the image tool you have, or
-your user's own picture, or an SVG shape (step 7). Either way, never ask an image model to write the words; it
+For a picture in the design, use your user's own photo, an SVG shape (step 5), or the image tool they have (the
+**hildegard-art** skill): ask for the picture alone, with room left for text, and place the text in HTML. Never ask an image model to write the words; it
 misspells them.
 
 ## Anti-slop Floor and design.md token contract
@@ -196,3 +193,11 @@ Minimal clean vector logo patterns (adapt `viewBox`, colors, and geometry to the
 - **Flattened and transparent:** strict SVG tag/attribute allowlist with direct `fill`/`stroke` presentation attributes only (zero `style` attributes, `<style>`, `<use>`, `<defs>`, `<a>`, nested `<svg>`, SMIL, `display`/`visibility`/`mix-blend-mode`, `opacity < 1`, or `url(...)`/`data:` URIs) and NEVER draw a background `<rect>` filled with the surface color (`#FFFFFF` on light or `#111111` on dark).
 - **Clearspace (hard floor `>= 4%`, drafting target `10%-15%`):** keep every shape inside `15%..85%` of `W` and `H` (e.g. `x = 20%` of `W`, `width = 60%` of `W`), and NEVER let any point, curve extremum, `cx + r`, `x + width`, or `y + height` breach the `4%` margin.
 - **Strokes and cutouts (hard floor `>= min(W, H) / 32`, drafting target `>= 8%`):** use `stroke-width` at least `8%` of `min(W, H)` and keep `cx + r + stroke-width/2` inside `85%` of `W`. For hollow cutouts, use one `<path fill-rule="evenodd" d="..."/>`, never a white overlay shape.
+
+## Neon notes
+
+For Gemini 4 Neon and other models that write long or skip constraints:
+
+- Every word on the design is in the copy deck, spelled the same; no invented tagline, date, count or placeholder.
+- Write the whole HTML or SVG file, every size a number, nothing left as "add your logo here".
+- Say what you rendered and checked in one line; if nothing rendered, say it is unrendered and unchecked.
