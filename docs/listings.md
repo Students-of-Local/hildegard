@@ -31,7 +31,7 @@ draft banner, an `[Owner: ...]` blank or `noindex` comes back. If the site moves
 | Where | https://claude.ai/directory/manage, then the **Plugin bundle** option |
 | Account | A **paid** Claude account (the portal won't take a free one) |
 | Source | The public GitHub repository `Students-of-Local/hildegard-plugin`, which the portal validates |
-| Package | The tree from `scripts/pack-listing.mjs`, published there by CI |
+| Package | The tree from `scripts/pack-listing.mjs`; CI no longer publishes it (see **Publishing is off**) |
 | Plugin name | `hildegard-craft` |
 
 **Publishing is off.** CI used to push the plugin tree to `Students-of-Local/hildegard-plugin` with a deploy key. The
@@ -39,13 +39,14 @@ organization turned deploy keys off, so that push failed from November 25, 2026;
 was removed and `Students-of-Local/hildegard-plugin` is archived. Nothing was submitted to the directory. To publish
 again, choose one:
 
-- Push by hand: unarchive the repository, build the tree with `node scripts/pack-listing.mjs <dir>`, and push that
-  folder's contents to its `main`.
+- Push by hand: unarchive the repository, build the tree with `node scripts/pack-listing.mjs <dir>`, delete the
+  marker file `<dir>/.hildegard-listing-generated`, and push the rest of that folder to its `main`. Then skip step 1
+  below and do step 2 from "open the repository" on.
 - Bring CI back: turn deploy keys on for the organization, unarchive the repository, restore the `publish` job from
   `.github/workflows/listing.yml` at commit `44cd6fc`, follow step 1 below for the key, and update
   `test/listing-workflow.test.ts`, which fails while a publish job exists.
 
-**Before pressing submit**
+**Before pressing submit** (steps 1 and 2 are for the CI path; with publishing off, use one of the two ways above first)
 
 1. Create the public repository `Students-of-Local/hildegard-plugin` (empty, no `.gitattributes`, no LFS), and a deploy key:
    `ssh-keygen -t ed25519 -f hildegard-plugin-deploy -N ""`, add the public half to that repository's Settings ›
