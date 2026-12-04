@@ -1,30 +1,29 @@
 # Security
 
-Hildegard runs on your own computers and can be shared at a link, so a security problem in it can reach people's
-machines and their work. Please report one privately.
+Hildegard's skills are instructions agents follow on people's own computers, with their files and keys at hand, and
+its scripts run there. A security problem in them can reach people's machines and their work. Please report one
+privately.
 
 ## Reporting
 
 Use [Report a vulnerability](https://github.com/Students-of-Local/hildegard/security/advisories/new) on this repository's
-Security tab, or email donovan@dbaney.com. Say what an attacker can do, and how. You’ll get an answer as soon as possible,
-and a fix ships in a signed release, which every install picks up on its own.
+Security tab, or email donovan@dbaney.com. Say what an attacker can do, and how. You'll get an answer as soon as possible.
 
 Please don't open a public issue, and don't test against computers that aren't yours.
 
 ## What's in scope
 
-- The server, the Studio, the CLI and the desktop app in this repository, and the installers in each release.
-- Hildegard at a link (`hildegard host`): sign-in, invites, keys, the MCP endpoint and OAuth for chatbots.
-- Choir pairing between computers, and the update path (signatures, checksums).
-- The safety layers in [docs/safety.md](docs/safety.md), and voice consent in [docs/voice.md](docs/voice.md).
-- The skills, and the way suggestions to them are checked and shipped ([docs/skill-suggestions.md](docs/skill-suggestions.md)):
-  a way to get a hostile instruction into a skill people install is a vulnerability.
+- The skills in `skills/` and their copies in `local-studio/hildegard/` and the plugin manifests: a way to get a
+  hostile instruction into a skill people install is a vulnerability.
+- The scripts in `skills/*/scripts/`, `tools/` and `scripts/`, including the skill scan (`scripts/skill-scan.mjs`)
+  and the way suggestions to skills are checked and shipped ([ROADMAP.md](ROADMAP.md)).
 
-Models, ComfyUI and other projects Hildegard runs have their own maintainers; report problems in them there too.
+Programs the skills call, such as FFmpeg, Blender and OpenSCAD, have their own maintainers; report problems in them
+there too. The Hildegard app was retired in 0.2.0 and gets no more fixes.
 
 ## Supported versions
 
-Only the latest release. Hildegard updates itself, and `hildegard update` brings any install up to date.
+Only `main`. The plugins install from it.
 
 ## Local secret scan
 

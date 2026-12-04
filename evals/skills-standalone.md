@@ -4,7 +4,7 @@ claude.ai and ChatGPT take one skill folder per zip (`skill-<name>.zip` from `no
 what each skill needed from outside its own folder when opened alone, and what was done. Found by packing the skills at
 795677a, unzipping each zip in its own empty folder, and listing every link, `scripts/` or `references/` path, script
 and Hildegard tool or command its files name that is not inside that folder. `node scripts/skill-standalone.mjs` repeats
-the file checks, and `packages/agents/test/skills-standalone.test.ts` holds them in CI.
+the file checks, and `test/skills-standalone.test.ts` holds them in CI.
 
 ## What failed, by skill
 

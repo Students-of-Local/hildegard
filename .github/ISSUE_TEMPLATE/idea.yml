@@ -13,9 +13,4 @@ body:
     id: now
     attributes:
       label: How you do it today
-      description: With Hildegard, another tool, or not at all.
-  - type: input
-    id: gpu
-    attributes:
-      label: Your GPU
-      placeholder: RTX 4080 Laptop, 12 GB
+      description: With a Hildegard skill, another tool, or not at all.
