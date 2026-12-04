@@ -3,7 +3,7 @@
 """Lint prose for the tells that make writing read as machine-made. Stdlib only, plain python3.
 
   python3 prose_lint.py FILE [FILE...]     lint files; "-" reads stdin
-  python3 prose_lint.py --json FILE        the lint as JSON, the shape of ProseLint in packages/craft/src/prose.ts
+  python3 prose_lint.py --json FILE        the lint as JSON: {ok, words, findings}
   python3 prose_lint.py --max 10 FILE      show up to 10 places per finding (1 or more, default 6)
   python3 prose_lint.py --strict FILE      for writing that must carry no tells: the em dash and every other wording or
                                            shape warn (not headings) fails too. The default only warns on them.
@@ -13,11 +13,8 @@ fail. Fix each warn too, unless it is the writer's deliberate voice. Lint again 
 when any input fails, 0 when all pass, and 2 for bad usage or a file that can't be read. With several inputs, --json
 prints a list of {file, ok, words, findings}.
 
-It checks words a person reads, not image or video prompts. The rules live in prose_rules.json beside this file; the
-same file feeds packages/craft/src/prose.ts, which this script reproduces rule for rule (same ids, severities, texts,
-and 1-based line and column). packages/craft/test/prose-py.test.ts runs both on shared cases and the repo's docs.
-
-Differences from the TypeScript engine, all at the edges of Unicode:
+It checks words a person reads, not image or video prompts. The rules live in prose_rules.json beside this file and
+are JavaScript-flavored regexes; this script reads them the same way at the edges of Unicode:
   - JavaScript's \\p{L}, \\p{N}, \\p{Lu} and \\p{Ll} become [^\\W\\d_] and [^\\W_] (letters and digits, which also
     admit a few numeric symbols like "²") and unicodedata categories for the capitals.
   - Offsets, lines and columns count UTF-16 units, as JavaScript does, so an emoji is two columns wide.
