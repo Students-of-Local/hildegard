@@ -10,8 +10,8 @@ node scripts/check-listing.mjs dist/listing dist/listing-extras/hildegard-openai
 
 `dist/listing-extras/` holds `hildegard-openai.zip`, `grok-bot/` (the skill zips) and `listing-fields.md` (every field
 below, filled in and ready to paste). CI builds and checks all of it on every change to skills, manifests or these
-scripts (`.github/workflows/listing.yml`). Only the `publish` job, on a push to `main`, ever sees the deploy key
-(`test/listing-workflow.test.ts` holds the workflow to that), and `pack-listing.mjs` writes only into a
+scripts (`.github/workflows/listing.yml`), and publishes nothing (`test/listing-workflow.test.ts` holds the
+workflow to that). `pack-listing.mjs` writes only into a
 new or empty folder, or one it marked itself (`.hildegard-listing-generated`), and inside the repository only under
 `dist/`.
 
@@ -33,6 +33,17 @@ draft banner, an `[Owner: ...]` blank or `noindex` comes back. If the site moves
 | Source | The public GitHub repository `Students-of-Local/hildegard-plugin`, which the portal validates |
 | Package | The tree from `scripts/pack-listing.mjs`, published there by CI |
 | Plugin name | `hildegard-craft` |
+
+**Publishing is off.** CI used to push the plugin tree to `Students-of-Local/hildegard-plugin` with a deploy key. The
+organization turned deploy keys off, so that push failed from November 25, 2026; on December 4, 2026 the publish job
+was removed and `Students-of-Local/hildegard-plugin` is archived. Nothing was submitted to the directory. To publish
+again, choose one:
+
+- Push by hand: unarchive the repository, build the tree with `node scripts/pack-listing.mjs <dir>`, and push that
+  folder's contents to its `main`.
+- Bring CI back: turn deploy keys on for the organization, unarchive the repository, restore the `publish` job from
+  `.github/workflows/listing.yml` at commit `44cd6fc`, follow step 1 below for the key, and update
+  `test/listing-workflow.test.ts`, which fails while a publish job exists.
 
 **Before pressing submit**
 
