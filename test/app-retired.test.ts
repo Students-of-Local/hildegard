@@ -9,6 +9,7 @@ describe('the retired app', () => {
   it('leaves nothing in the tree that installs, launches, updates or releases it', () => {
     for (const p of [
       'apps/cli',
+      'apps/desktop',
       'install',
       'local-studio/hildegard/bin',
       'plugin/mcp.mjs',
