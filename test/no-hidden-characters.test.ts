@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from './support/vitest.ts';
 
-const HIDDEN = /[​-‏‪-‮⁠-⁯﻿]/u;
+const HIDDEN = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/u;
 
 describe('hidden characters', () => {
   it('appear in no script, only as escapes', () => {
