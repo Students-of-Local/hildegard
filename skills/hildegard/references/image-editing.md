@@ -83,7 +83,7 @@ See `color.md` for grading.
 - **Python:** Pillow, OpenCV (`seamlessClone`, `inpaint`, feature matching), scikit-image, numpy, rembg, Real-ESRGAN.
 - **GIMP** from the command line, and **ImageMagick** for batch work.
 - **The user's own apps** (Photoshop, Affinity, Pixelmator) are often fastest for brush work on a mask. Hand them a clean layered file (PSD through `psd-tools`, or layered TIFF) with the masks done, rather than a flattened image.
-- **AI edits** (inpainting, relighting, outpainting), with the user's okay and disclosed: use Hildegard's own models first (`make_character_stills`, or a held shot), or another image tool the user has connected.
+- **AI edits** (inpainting, relighting, outpainting), with the user's okay and disclosed: use the image model you have (your own image tool, or a local open model the user runs, such as FLUX or Qwen-Image in ComfyUI on their own GPU), never a real person's likeness without consent.
 
 ## Checklist
 

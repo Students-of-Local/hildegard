@@ -60,7 +60,7 @@ drafting a long piece. A line with no fact behind it is a sign to ask, not to in
 
 ## 4. Lint until it passes
 
-Run the prose lint on the draft and on every revision. With Hildegard connected, call `lint_writing`. Without it, from your working folder (`<folder>` is the hildegard
+Run the prose lint on the draft and on every revision, from your working folder (`<folder>` is the hildegard
 skill's folder, on its "References are relative to" line; never write into it):
 
 ```sh

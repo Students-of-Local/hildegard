@@ -60,7 +60,7 @@ drafting a long piece. A line with no fact behind it is a sign to ask, not to in
 
 ## 4. Lint until it passes
 
-Run the prose lint on the draft and on every revision. With Hildegard connected, call `lint_writing`. Without it:
+Run the prose lint on the draft and on every revision:
 
 ```sh
 python3 scripts/prose_lint.py draft.md
