@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { corpusHalf, lintAll, loadCommitted, measure, noWorse, strictNoWorse } from './prose/quality.mjs';
+import { corpusDir, lintAll, loadCommitted, measure, noWorse, strictNoWorse } from './prose/quality.mjs';
 import { afterAll, describe, expect, it } from './support/vitest.ts';
 
 const FIXTURES = JSON.parse(readFileSync(new URL('./prose/fixtures.json', import.meta.url), 'utf8'));
@@ -226,7 +226,7 @@ describe('prose corpus', () => {
     );
 
   it('has no human piece dated 2021 or later, and only the 18F site pages undated', () => {
-    const manifest = JSON.parse(readFileSync(join(corpusHalf('human'), 'manifest.json'), 'utf8')) as Array<{
+    const manifest = JSON.parse(readFileSync(join(corpusDir, 'human/manifest.json'), 'utf8')) as Array<{
       id: string;
       date: string;
     }>;
@@ -241,10 +241,10 @@ describe('prose corpus', () => {
   });
 
   it('names no one: the owner’s name and email are in no piece', () => {
-    const all = [...files(corpusHalf('human')), ...files(corpusHalf('ai'))];
+    const all = files(corpusDir);
     expect(all.length).toBeGreaterThan(300);
     const leaks = all.filter((f) => /baney|donovan/i.test(readFileSync(f, 'utf8')));
-    expect(leaks).toEqual([]);
+    expect(leaks.map((f) => f.slice(corpusDir.length + 1))).toEqual([]);
   });
 
   it('loads every piece the baseline counts', () => {

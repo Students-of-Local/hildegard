@@ -17,19 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 export const corpusDir = join(here, 'corpus');
-// While the app's removal lands in steps, each half of the corpus is read from wherever it is now: here, or its old
-// place in packages/craft/bench. The last step moves both and takes this out.
-export const corpusHalf = (half) =>
-  existsSync(join(corpusDir, half))
-    ? join(corpusDir, half)
-    : join(here, '../../packages/craft/bench/corpus', half);
 export const baselinePath = join(here, 'baseline.json');
 export const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 
 /** Every committed piece: {id, group ('human' or 'ai'), from, genre, split, text}. */
 export function loadCommitted() {
   const out = [];
-  const human = JSON.parse(readFileSync(join(corpusHalf('human'), 'manifest.json'), 'utf8'));
+  const human = JSON.parse(readFileSync(join(corpusDir, 'human/manifest.json'), 'utf8'));
   for (const m of human)
     out.push({
       id: m.id,
@@ -37,15 +31,15 @@ export function loadCommitted() {
       from: m.id.replace(/-\d+$/, ''),
       genre: m.genre,
       split: m.split,
-      text: readFileSync(join(corpusHalf('human'), `${m.id}.md`), 'utf8'),
+      text: readFileSync(join(corpusDir, 'human', `${m.id}.md`), 'utf8'),
     });
-  const briefs = JSON.parse(readFileSync(join(corpusHalf('ai'), 'briefs.json'), 'utf8'));
-  for (const model of readdirSync(corpusHalf('ai')).sort()) {
-    if (!existsSync(join(corpusHalf('ai'), model, `${briefs[0].id}.md`))) continue;
+  const briefs = JSON.parse(readFileSync(join(corpusDir, 'ai/briefs.json'), 'utf8'));
+  for (const model of readdirSync(join(corpusDir, 'ai')).sort()) {
+    if (!existsSync(join(corpusDir, 'ai', model, `${briefs[0].id}.md`))) continue;
     for (const b of briefs)
       for (const generic of [false, true]) {
         const id = `${b.id}${generic ? '-generic' : ''}`;
-        const f = join(corpusHalf('ai'), model, `${id}.md`);
+        const f = join(corpusDir, 'ai', model, `${id}.md`);
         if (!existsSync(f)) continue;
         out.push({
           id: `${model}/${id}`,
