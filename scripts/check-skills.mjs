@@ -24,6 +24,7 @@ const TEXT = new Set([
   '.svg',
   '.js',
   '.mjs',
+  '.rs',
 ]);
 const lineId = (s) => createHash('sha256').update(s.trim()).digest('hex').slice(0, 16);
 

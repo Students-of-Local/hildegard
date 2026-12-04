@@ -1,0 +1,30 @@
+[package]
+name = "fframes-title"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# fframes 1.4.2 is the release cargo-fframes 1.4.2 scaffolds. Keep the two in step.
+[dependencies]
+fframes = { version = "=1.4.2", features = ["compile-time-svgtree", "cli"] }
+
+# H.264 through libx264 (GPL). Windows links a prebuilt FFmpeg instead: leave codec features off there.
+[target.'cfg(not(windows))'.dependencies]
+fframes = { version = "=1.4.2", features = ["h264", "libav-agree-gpl"] }
+
+[[bin]]
+name = "fframes-title"
+path = "src/main.rs"
+
+# A standalone project, not a member of a parent workspace.
+[workspace]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+incremental = true
+codegen-units = 16
