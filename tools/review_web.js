@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The audit Hildegard runs inside a page it renders (apps/server/src/web-review.ts evaluates this file in the page,
- * once per viewport). It only reads the page and returns what it found as JSON: the faults that sink a web page for
+ * The audit run inside a rendered page (a headless browser evaluates this file in the page, once per
+ * viewport). It only reads the page and returns what it found as JSON: the faults that sink a web page for
  * the people using it (text they can't read, a page that scrolls sideways on a phone, buttons with no name, targets
  * too small for a thumb) and the signs of a template nobody designed (placeholder text, stock copy, too many fonts).
  * Every finding that has a place on the page carries its box, so the contact sheet can outline it.

@@ -33,7 +33,7 @@ export const URLS = {
   privacy: `${SITE}privacy/`,
   terms: `${SITE}terms/`,
   support: 'https://github.com/Students-of-Local/hildegard/issues',
-  docs: 'https://github.com/Students-of-Local/hildegard/blob/main/docs/chatbots.md',
+  docs: 'https://github.com/Students-of-Local/hildegard#readme',
   source: 'https://github.com/Students-of-Local/hildegard',
   /** The public repository the Claude directory reads; the owner creates it, CI fills it. */
   listingRepo: 'https://github.com/Students-of-Local/hildegard-plugin',
@@ -61,8 +61,7 @@ export const OPENAI_LIMITS = {
 
 /**
  * The Claude listing: skills only, named for the craft. Anthropic's policy (4B) excludes software that makes
- * images, video or audio with AI models, so the skills about making media with Hildegard's models (film, art, sound)
- * and the two about running the app (cloud, setup) stay out; the rest are craft: writing and design, editing,
+ * images, video or audio with AI models, so the skills about making media with models (film, art, sound) stay out; the rest are craft: writing and design, editing,
  * models drawn in code, parts to print. Named hildegard-craft, not hildegard, so the full plugin can keep its name
  * if Anthropic grants the exception (docs/listings.md has the letter).
  */
@@ -176,8 +175,7 @@ To name a skill yourself, type its name after the plugin's, such as \`/hildegard
 
 ## Good to know
 
-- The skills work on their own. Some mention Hildegard, a separate free open-source app that runs on your own
-  computers. It is not part of this plugin and nothing here needs it; where a skill names one of its tools, use your own.
+- The skills work on their own: nothing here needs a server, an account or another plugin.
 - A few skills use programs you may already have, such as FFmpeg, ImageMagick, OpenSCAD or Blender. They are not
   included. One helper script (cutout.py) needs the rembg library (from pypi.org), which downloads its own model from
   github.com the first time you run it. A few skills suggest installing other Python packages and fonts the same way.
@@ -205,7 +203,7 @@ The skills tell Claude how to use programs that are not included and are not par
 (LGPL-2.1-or-later or GPL-2.0-or-later, by build), ImageMagick (ImageMagick License), OpenSCAD (GPL-2.0-or-later),
 Blender (GPL-3.0-or-later) and, for one script, rembg (MIT). You install them yourself and they stay under their own licenses.
 
-The app these skills come from lists its own dependencies in
+The repository these skills come from lists its own notices in
 https://github.com/Students-of-Local/hildegard/blob/main/THIRD_PARTY_NOTICES.md.
 `;
 }
@@ -354,7 +352,7 @@ export function openaiEntries(version, repo = root) {
   return [
     ['.codex-plugin/plugin.json', pretty(m)],
     ...icons(repo, [m.interface.composerIcon, m.interface.logo]),
-    ['README.md', readFileSync(join(repo, 'plugin', 'README.md'))],
+    ['README.md', readFileSync(join(repo, 'README.md'))],
     ['LICENSE', readFileSync(join(repo, 'LICENSE'))],
     ['LICENSE-APACHE', readFileSync(join(repo, 'LICENSE-APACHE'))],
     ['THIRD_PARTY_NOTICES.md', text(claudeNotices())],
@@ -442,18 +440,10 @@ Long description (${ui.longDescription.length} of ${OPENAI_LIMITS.longDescriptio
 
 ${block(ui.longDescription)}
 
-## xAI Grok: grok.com/connectors
-
-No store. Each person adds Hildegard as a custom connector: New Connector, Custom, then the MCP URL that
-\`hildegard tunnel\` or \`hildegard host --funnel --json\` prints (\`mcpUrl\`). Steps: docs/grok.md.
-
-${block('Name: Hildegard\nURL:  https://<your-name>.<your-tailnet>.ts.net/mcp   (your own public address)\nAuth: OAuth, sign in on Hildegard’s page')}
-
 ## Grok Bot
 
-Files in \`grok-bot/\`: ${skillNames(join(repo, 'skills')).length} per-skill zips and \`hildegard-skills.zip\`. Steps: docs/grok-bot.md.
-
-${block('Add a custom MCP server named "hildegard" at https://<your-address>/mcp (Streamable HTTP, OAuth).\nI will sign in on its page myself. Then call list_skills and read the "hildegard" skill before you make anything.')}
+Files in \`grok-bot/\`: ${skillNames(join(repo, 'skills')).length} per-skill zips and \`hildegard-skills.zip\`, for Grok Bot's private
+skills. Upload the combined zip, or one zip per skill.
 `;
 }
 

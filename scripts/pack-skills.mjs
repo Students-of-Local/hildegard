@@ -4,9 +4,8 @@
 //   node scripts/pack-skills.mjs [out-dir] [version]
 //
 // - hildegard.plugin: every skill, as a Claude plugin for the Claude app and Cowork (Settings › Plugins › Upload).
-//   It carries no MCP server: those apps link Hildegard as a connector (docs/chatbots.md).
 // - hildegard-codex.zip: every skill, as a Codex plugin for OpenAI's plugin directory (platform.openai.com/plugins ›
-//   Upload plugin), which takes skills-only plugins; Codex links Hildegard's tools with `hildegard connect codex`.
+//   Upload plugin), which takes skills-only plugins.
 // - skill-<name>.zip: one skill each, for claude.ai (Settings › Capabilities › Skills) and ChatGPT (Skills ›
 //   Upload), which take one skill folder per zip.
 //
@@ -127,7 +126,7 @@ export function packSkills(out, version, repo = root) {
   delete manifest.mcpServers;
   manifest.version = version;
   const shared = [
-    ['README.md', readFileSync(join(repo, 'plugin', 'README.md'))],
+    ['README.md', readFileSync(join(repo, 'README.md'))],
     ['LICENSE', readFileSync(join(repo, 'LICENSE'))],
     ...tree(skills, 'skills/'),
   ];

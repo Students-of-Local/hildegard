@@ -5,14 +5,14 @@
 //
 //   node scripts/skill-standalone.mjs [--json]    pack every skill, open each zip on its own, print the problems (exit 1)
 //
-// `standaloneProblems` is what packages/agents/test/skills-standalone.test.ts runs in CI. It reads one skill's zip
+// `standaloneProblems` is what test/skills-standalone.test.ts runs in CI. It reads one skill's zip
 // entries and reports: a link or a scripts/, references/ or templates/ path the skill names that is not inside the zip;
 // a path out of the folder (`../`) or into another skill (`skills/<name>`); a script that another skill ships and this
 // one names without carrying; a description over 200 characters or with ": " in it; a SKILL.md of 500 lines or more;
 // a SKILL.md that names a script needing Pillow, numpy or PyAV and never gives the install line; a SKILL.md that sends
 // the reader to "the <other> skill's check list" (or reference, template, script), which is not in this zip; and a
 // SKILL.md that names a Hildegard tool and never says what to do "Without Hildegard".
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,16 +62,72 @@ export function unzip(buf) {
   return out;
 }
 
-/** The names of Hildegard's MCP tools, read from the server's source so a new tool is covered without an edit here. */
-export function mcpToolNames(repo = root) {
-  const names = new Set();
-  const dir = join(repo, 'mcp', 'src');
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.ts'))) {
-    const src = readFileSync(join(dir, f), 'utf8');
-    for (const m of src.matchAll(/registerTool\(\s*'([a-z][a-z0-9_]*)'/g)) names.add(m[1]);
-  }
-  return names;
-}
+/**
+ * The tools of the retired Hildegard app's MCP server (removed in 0.2.0). A skill that still names one must say what to
+ * do "Without Hildegard", since no install provides them now.
+ */
+export const APP_TOOLS = new Set([
+  'blender_status',
+  'cancel_take',
+  'check_watermark',
+  'clean_voice',
+  'clone_voice',
+  'convert_voice',
+  'create_character',
+  'design_voice',
+  'direct_shot',
+  'dub',
+  'export_film',
+  'get_shot',
+  'hildegard_status',
+  'install_model',
+  'install_voice_model',
+  'keep_designed_voice',
+  'keep_still',
+  'link_on',
+  'lint_writing',
+  'list_characters',
+  'list_presets',
+  'list_skills',
+  'list_voices',
+  'loop_critique',
+  'loop_finish',
+  'loop_start',
+  'loop_status',
+  'loop_submit',
+  'make_character_stills',
+  'make_image',
+  'make_sequence',
+  'openscad_status',
+  'printer_profile',
+  'read_skill',
+  'record_link',
+  'recording_status',
+  'report_draft',
+  'report_file',
+  'review_prompt',
+  'review_take',
+  'shot_status',
+  'site_delete_file',
+  'site_export',
+  'site_files',
+  'site_new',
+  'site_post',
+  'site_publish',
+  'site_read',
+  'site_templates',
+  'site_tokens',
+  'site_write',
+  'speak',
+  'transcribe',
+  'update_hildegard',
+  'voice_job_status',
+  'writing_voice',
+  'writing_voice_add_sample',
+  'writing_voice_record_edit',
+  'writing_voice_samples',
+  'writing_voice_update',
+]);
 
 /** The basenames of every script that ships in some skill's scripts/ folder, across the zips. */
 export function shippedScripts(zips) {
@@ -97,7 +153,7 @@ function namesTool(text, tools) {
 
 /**
  * The problems that stop one skill from working alone. `files` is the skill's zip: entry name -> bytes, every name
- * starting `<skill>/`. `others` is shippedScripts() of all the zips; `tools` the MCP tool names.
+ * starting `<skill>/`. `others` is shippedScripts() of all the zips; `tools` the app tool names (APP_TOOLS).
  */
 export function standaloneProblems(skill, files, others = new Set(), tools = new Set()) {
   const problems = [];
@@ -216,7 +272,7 @@ export function packedSkills(repo = root) {
 export function allStandaloneProblems(repo = root) {
   const zips = packedSkills(repo);
   const others = shippedScripts(zips);
-  const tools = mcpToolNames(repo);
+  const tools = APP_TOOLS;
   return [...zips].flatMap(([skill, files]) => standaloneProblems(skill, files, others, tools));
 }
 
