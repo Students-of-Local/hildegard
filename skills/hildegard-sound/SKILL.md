@@ -17,7 +17,8 @@ If you read nothing else, do these steps.
    and podcasts -16 LUFS stereo (-19 mono) with true peak -1.5 dBTP; film and online video -14 LUFS, -1 dBTP. A spoken
    script runs about 2.5 words per second, so 20 s of voice over music holds 40 to 50 words.
 2. **Get the voice.** The user's own recording, cleaned:
-   `python3 scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5`. No recording and no budget:
+   `python3 scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
+   from `references/recipes.md` exactly). No recording and no budget:
    `node scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro, Apache-2.0, free for commercial use; label it
    as an AI voice).
 3. **Get the effects.** Record your own, or for public or commercial work Freesound CC0 recordings:
