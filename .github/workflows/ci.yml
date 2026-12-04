@@ -60,7 +60,7 @@ jobs:
             echo "full=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if ! git fetch --no-tags origin "${BASE_REF}:refs/remotes/origin/${BASE_REF}"; then
+          if ! git fetch --no-tags origin "+${BASE_REF}:refs/remotes/origin/${BASE_REF}"; then
             echo "git fetch failed; failing closed to full suite"
             echo "full=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -139,7 +139,7 @@ jobs:
       # test:py first makes the eval's inputs (make_audio.py downloads one pinned LibriVox file); one BLAS thread keeps
       # its numpy from thrashing on a busy runner. The F2 check reads origin/main's skills, so fetch main first.
       - if: steps.scope.outputs.full == 'true' && runner.os == 'Linux'
-        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+        run: git fetch --no-tags origin +main:refs/remotes/origin/main
       # F5 renders untrusted HTML in Playwright's Chromium.
       - if: steps.scope.outputs.full == 'true' && runner.os == 'Linux'
         run: npx --yes playwright@1.63.0 install --with-deps chromium
