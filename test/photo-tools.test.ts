@@ -318,10 +318,10 @@ runpy.run_path(script, run_name="__main__")
     // Windows checks files out with CRLF (git's autocrlf), and `^`, `$` and the \n in these patterns mean LF. Read the
     // file as LF: the checks below still look at the same words in the same places.
     const md = readFileSync(join(scripts, '../SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
-    it('starts with the fast path', () => {
+    it('starts with the Quick path', () => {
       const body = md.split(/^---$/m)[2] ?? '';
       expect(body.trimStart().split('\n').slice(0, 3).join('\n')).toMatch(
-        /^# Editing photos\n\n## FAST PATH/,
+        /^# Editing photos\n\n## Quick path/,
       );
     });
     it('gives the install line in every code block that runs one of the scripts', () => {
