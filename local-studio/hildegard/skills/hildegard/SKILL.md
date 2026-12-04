@@ -11,7 +11,7 @@ The person's request is at the top of this message and after `</skill>`.
 
 First pick the skill for the request from the table below and follow it. For writing, check every draft with `python3 -B <folder>/scripts/prose_lint.py draft.md` before anyone reads it.
 
-`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
 ## Start here: the one place to look
 

@@ -360,10 +360,6 @@ export const EDITS = [
 const folder =
   '`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin\'s folder, which Local Studio hashes: a changed plugin must be allowed again.';
 
-// The header these copies had before; the next change moves them to `folder` too.
-const folderBefore =
-  '`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard\'s tools off until the person allows them again.';
-
 /**
  * The "In Local Studio" block each commanded skill opens with, right under its title: what a small model runs first.
  * Keys are skill folders; the plugin's command for each is in plugin.toml.
@@ -371,7 +367,7 @@ const folderBefore =
 export const FIRST = {
   hildegard: [
     'First pick the skill for the request from the table below and follow it. For writing, check every draft with `python3 -B <folder>/scripts/prose_lint.py draft.md` before anyone reads it.',
-    folderBefore,
+    folder,
   ],
   'hildegard-film': [
     'First write the plan with the Fast path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
@@ -383,7 +379,7 @@ export const FIRST = {
   ],
   'hildegard-sound': [
     'First pick the Fast path item that fits and run its script. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
-    folderBefore,
+    folder,
   ],
   'hildegard-photo-edit': [
     'First run `python3 -B <folder>/scripts/fix.py <photo> out.jpg` with the flags the Fast path picks from the brief, then `python3 -B <folder>/scripts/measure.py out.jpg <photo>` and read each line. Never overwrite the original.',
@@ -391,7 +387,7 @@ export const FIRST = {
   ],
   'hildegard-video-edit': [
     "First pick the path. A short film from long recordings (a screen, several cameras, an interview) is section 8: save its programs in your working folder, never `<folder>`. Anything else: run `python3 -B <folder>/scripts/cut_reel.py` as in the Fast path's step 4, with the person's clips, then `python3 -B <folder>/scripts/check_video.py out.mp4` with the brief's numbers. Every line must say OK.",
-    folderBefore,
+    folder,
   ],
   'hildegard-3d': [
     'First write the brief (section 1), then build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).',
