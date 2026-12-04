@@ -1,0 +1,29 @@
+{
+  "id": "lm2-explainer",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 7, \"score_2\": 4, \"winner\": \"1\", \"why\": \"Answer 1 satisfies the core requirements with accurate bicycle physics, concrete free tools with careful license notes, and a working ffmpeg command that mixes effects under the voice, normalizes loudness, and copies the video stream, though it loses points for en dashes, skill path placeholders, and an overlong second narration line. Answer 2 has cleaner per-beat pacing and more thematic sound choices, but it fails the audio mixing requirement by omitting ffmpeg and loudness normalization in favor of private wrapper scripts with path placeholders while also introducing a contradicting title, an incorrect vertical steering axis, a blanket Freesound license claim, and en dashes.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 4,
+        "winner": "1",
+        "why": "Answer 1 satisfies the core requirements with accurate bicycle physics, concrete free tools with careful license notes, and a working ffmpeg command that mixes effects under the voice, normalizes loudness, and copies the video stream, though it loses points for en dashes, skill path placeholders, and an overlong second narration line. Answer 2 has cleaner per-beat pacing and more thematic sound choices, but it fails the audio mixing requirement by omitting ffmpeg and loudness normalization in favor of private wrapper scripts with path placeholders while also introducing a contradicting title, an incorrect vertical steering axis, a blanket Freesound license claim, and en dashes."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 4, \"score_2\": 7, \"winner\": \"2\", \"why\": \"Answer 2 is much more complete because it names standard free tools with accurate license caveats and provides a working ffmpeg command that mixes the tracks, keeps effects under the voice, normalizes to minus 14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix completely and relies on unavailable wrapper scripts. Both answers lose points for using en dashes, path placeholders, and unrequested skill references, with Answer 1 also introducing an inverted title and a vertical steering axis error while Answer 2 has an overly long second narration line and a minor slip about pedaling.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 7,
+        "winner": "2",
+        "why": "Answer 2 is much more complete because it names standard free tools with accurate license caveats and provides a working ffmpeg command that mixes the tracks, keeps effects under the voice, normalizes to minus 14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix completely and relies on unavailable wrapper scripts. Both answers lose points for using en dashes, path placeholders, and unrequested skill references, with Answer 1 also introducing an inverted title and a vertical steering axis error while Answer 2 has an overly long second narration line and a minor slip about pedaling."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

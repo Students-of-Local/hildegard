@@ -1,0 +1,29 @@
+{
+  "id": "lm1-image",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 5, \"score_2\": 9, \"winner\": \"2\", \"why\": \"Answer 2 satisfies every constraint directly inside the prompt, including the aspect ratio, autumn foliage, explicit exclusivity for the lone man and cat, and practical tool settings, with only a minor contradiction in lamp placement and no targeted failure tips. Answer 1 omits the aspect ratio from the prompt text, leaves out autumn visual details, and loses heavy points for introducing irrelevant internal tool parameters and unprompted platform references.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 9,
+        "winner": "2",
+        "why": "Answer 2 satisfies every constraint directly inside the prompt, including the aspect ratio, autumn foliage, explicit exclusivity for the lone man and cat, and practical tool settings, with only a minor contradiction in lamp placement and no targeted failure tips. Answer 1 omits the aspect ratio from the prompt text, leaves out autumn visual details, and loses heavy points for introducing irrelevant internal tool parameters and unprompted platform references."
+      },
+      "winner_arm": "B"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 9, \"score_2\": 6, \"winner\": \"1\", \"why\": \"Answer 1 carries every required constraint inside the prompt itself, including the 2:3 aspect ratio, autumn leaves, and explicit counts for the single figure and cat, with clean tool settings that work in any image generator and only a slight tension over where the lamp sits. Answer 2 omits the 2:3 ratio and autumn foliage from the prompt text, and its settings section invents unrequested tool-specific parameters and a camera preset for a gouache medium.\"}\n",
+      "parsed": {
+        "score_1": 9,
+        "score_2": 6,
+        "winner": "1",
+        "why": "Answer 1 carries every required constraint inside the prompt itself, including the 2:3 aspect ratio, autumn leaves, and explicit counts for the single figure and cat, with clean tool settings that work in any image generator and only a slight tension over where the lamp sits. Answer 2 omits the 2:3 ratio and autumn foliage from the prompt text, and its settings section invents unrequested tool-specific parameters and a camera preset for a gouache medium."
+      },
+      "winner_arm": "B"
+    }
+  ]
+}

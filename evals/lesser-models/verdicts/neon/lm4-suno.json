@@ -1,0 +1,29 @@
+{
+  "id": "lm4-suno",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 6, \"score_2\": 6, \"winner\": \"tie\", \"why\": \"Answer 1 puts the requested blocks first with stronger meter and a less cliched hopeful ending, but it invents personal facts about the grandfather, uses parenthetical stage directions that Suno may sing, drops a rhyme, includes an en dash, and appends an unrequested brief with internal jargon. Answer 2 uses proper bracketed cues, avoids invented facts and dashes, and includes rich hardware store imagery, but it violates the no-padding constraint with an internal tool disclaimer and brief before the blocks, splits the requested boxes with an exclude section, slightly exceeds the style length target, and has uneven line lengths and weak rhymes.\"}\n",
+      "parsed": {
+        "score_1": 6,
+        "score_2": 6,
+        "winner": "tie",
+        "why": "Answer 1 puts the requested blocks first with stronger meter and a less cliched hopeful ending, but it invents personal facts about the grandfather, uses parenthetical stage directions that Suno may sing, drops a rhyme, includes an en dash, and appends an unrequested brief with internal jargon. Answer 2 uses proper bracketed cues, avoids invented facts and dashes, and includes rich hardware store imagery, but it violates the no-padding constraint with an internal tool disclaimer and brief before the blocks, splits the requested boxes with an exclude section, slightly exceeds the style length target, and has uneven line lengths and weak rhymes."
+      },
+      "winner_arm": "tie"
+    },
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 6, \"score_2\": 5, \"winner\": \"1\", \"why\": \"Both answers leak internal tool commentary, include unrequested extra sections, and run slightly over the target style character and lyric word counts, with Answer 1 notably placing padding and a brief before the copyable blocks. Answer 1 still wins because its Suno lyrics use proper bracketed cues, avoid em or en dashes, maintain the rhyme scheme, and stick to the prompt facts, whereas Answer 2 puts stage directions in parentheses that Suno may sing, includes an en dash, misses a rhyme in the second verse, and invents specific personal details.\"}\n",
+      "parsed": {
+        "score_1": 6,
+        "score_2": 5,
+        "winner": "1",
+        "why": "Both answers leak internal tool commentary, include unrequested extra sections, and run slightly over the target style character and lyric word counts, with Answer 1 notably placing padding and a brief before the copyable blocks. Answer 1 still wins because its Suno lyrics use proper bracketed cues, avoid em or en dashes, maintain the rhyme scheme, and stick to the prompt facts, whereas Answer 2 puts stage directions in parentheses that Suno may sing, includes an en dash, misses a rhyme in the second verse, and invents specific personal details."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "lm2-explainer",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 6, \"score_2\": 7, \"winner\": \"2\", \"why\": \"Answer 2 wins because it paces the narration cleanly across all six beats, generates per-beat voice clips that actually align in the ffmpeg mix, and provides clear licensing while staying concise, though it loses points for relying on an unrequested helper repository, an API key placeholder, missing the trail geometry detail, and using em and en dashes. Answer 1 explains trail and minor gyroscopic effects well with standalone synthesis tools, but it miscounts its overcrowded narration, renders one continuous voice track that breaks beat sync, includes an unprovided verification script command, and uses many em and en dashes.\"}\n",
+      "parsed": {
+        "score_1": 6,
+        "score_2": 7,
+        "winner": "2",
+        "why": "Answer 2 wins because it paces the narration cleanly across all six beats, generates per-beat voice clips that actually align in the ffmpeg mix, and provides clear licensing while staying concise, though it loses points for relying on an unrequested helper repository, an API key placeholder, missing the trail geometry detail, and using em and en dashes. Answer 1 explains trail and minor gyroscopic effects well with standalone synthesis tools, but it miscounts its overcrowded narration, renders one continuous voice track that breaks beat sync, includes an unprovided verification script command, and uses many em and en dashes."
+      },
+      "winner_arm": "B"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 7, \"score_2\": 5, \"winner\": \"1\", \"why\": \"Answer 1 keeps narration speakable, syncs separate per-beat voice files in a valid ffmpeg mix with honest licenses, and loses points mainly for omitting explicit trail and rider steering details, relying on a custom repo with an API key placeholder, and using em and en dashes. Answer 2 explains trail and gyroscopic effects better with standalone tools, but miscounts its own script while overloading several beats past speakable speed, renders a single unsynced narration track, calls an unprovided verification script, and uses many em and en dashes.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 5,
+        "winner": "1",
+        "why": "Answer 1 keeps narration speakable, syncs separate per-beat voice files in a valid ffmpeg mix with honest licenses, and loses points mainly for omitting explicit trail and rider steering details, relying on a custom repo with an API key placeholder, and using em and en dashes. Answer 2 explains trail and gyroscopic effects better with standalone tools, but miscounts its own script while overloading several beats past speakable speed, renders a single unsynced narration track, calls an unprovided verification script, and uses many em and en dashes."
+      },
+      "winner_arm": "B"
+    }
+  ]
+}

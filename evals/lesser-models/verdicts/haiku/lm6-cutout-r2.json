@@ -1,0 +1,29 @@
+{
+  "id": "lm6-cutout",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 7, \"score_2\": 6, \"winner\": \"1\", \"why\": \"Answer 1 provides a working end-to-end command sequence with no placeholders and covers almost the entire key including the 200 percent backdrop checks, handle transparency, and preserving true product color, though it loses points for a wrong alpha-matting flag, an unverified flag referencing internal notes, and skipping glaze reflection artifacts. Answer 2 has accurate alpha-matting flags and strong glaze and file-verification checks, but scores lower because it gets the magenta handle-hole check backwards, omits the CLI extra in its install command, uses a coordinate placeholder, and leaves out comparing and preserving true product color.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 6,
+        "winner": "1",
+        "why": "Answer 1 provides a working end-to-end command sequence with no placeholders and covers almost the entire key including the 200 percent backdrop checks, handle transparency, and preserving true product color, though it loses points for a wrong alpha-matting flag, an unverified flag referencing internal notes, and skipping glaze reflection artifacts. Answer 2 has accurate alpha-matting flags and strong glaze and file-verification checks, but scores lower because it gets the magenta handle-hole check backwards, omits the CLI extra in its install command, uses a coordinate placeholder, and leaves out comparing and preserving true product color."
+      },
+      "winner_arm": "B"
+    },
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 6, \"score_2\": 7, \"winner\": \"2\", \"why\": \"Answer 2 covers the full checklist more accurately, including the required CLI package extra, valid core commands without placeholders, proper handle-hole verification, 100 to 200 percent edge checks on all three backdrops, and color fidelity against the original, though it loses points for a wrong optional alpha-matting flag and an awkward reference to an unverified flag from internal notes. Answer 1 provides valid alpha-matting flags and mentions glaze highlights and GIMP cleanup, but it omits the CLI extra needed to run the tool, reverses the logic for checking the handle gap, includes coordinate placeholders, and skips color-fidelity checks.\"}\n",
+      "parsed": {
+        "score_1": 6,
+        "score_2": 7,
+        "winner": "2",
+        "why": "Answer 2 covers the full checklist more accurately, including the required CLI package extra, valid core commands without placeholders, proper handle-hole verification, 100 to 200 percent edge checks on all three backdrops, and color fidelity against the original, though it loses points for a wrong optional alpha-matting flag and an awkward reference to an unverified flag from internal notes. Answer 1 provides valid alpha-matting flags and mentions glaze highlights and GIMP cleanup, but it omits the CLI extra needed to run the tool, reverses the logic for checking the handle gap, includes coordinate placeholders, and skips color-fidelity checks."
+      },
+      "winner_arm": "B"
+    }
+  ]
+}

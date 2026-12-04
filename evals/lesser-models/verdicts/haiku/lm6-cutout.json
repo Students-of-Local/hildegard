@@ -1,0 +1,29 @@
+{
+  "id": "lm6-cutout",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 2, \"score_2\": 8, \"winner\": \"2\", \"why\": \"Answer 2 provides a complete, runnable Linux workflow using real free tools with valid syntax, honest framing, and thorough edge and glaze checks, missing only an explicit color comparison against the original and reversing the expected magenta result for the handle hole. Answer 1 leaks raw tool call markup, relies on an unavailable private script with placeholder paths, includes an em dash, and gets the halo contrast colors backwards.\"}\n",
+      "parsed": {
+        "score_1": 2,
+        "score_2": 8,
+        "winner": "2",
+        "why": "Answer 2 provides a complete, runnable Linux workflow using real free tools with valid syntax, honest framing, and thorough edge and glaze checks, missing only an explicit color comparison against the original and reversing the expected magenta result for the handle hole. Answer 1 leaks raw tool call markup, relies on an unavailable private script with placeholder paths, includes an em dash, and gets the halo contrast colors backwards."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 8, \"score_2\": 3, \"winner\": \"1\", \"why\": \"Answer 1 delivers a clean, runnable workflow using real free Linux tools with valid ImageMagick and rembg commands covering cutout, transparent export, centered 2000x2000 white output with an alpha-derived shadow, glaze handling, and edge checks, losing points mainly for an inverted explanation of the handle hole check and omitting a color comparison to the original. Answer 2 is heavily penalized for leaking raw tool-call markup and meta-commentary, relying on private placeholder scripts with unverified flags instead of standard commands, using an em dash, and inverting which contrasting background reveals light versus dark halos.\"}\n",
+      "parsed": {
+        "score_1": 8,
+        "score_2": 3,
+        "winner": "1",
+        "why": "Answer 1 delivers a clean, runnable workflow using real free Linux tools with valid ImageMagick and rembg commands covering cutout, transparent export, centered 2000x2000 white output with an alpha-derived shadow, glaze handling, and edge checks, losing points mainly for an inverted explanation of the handle hole check and omitting a color comparison to the original. Answer 2 is heavily penalized for leaking raw tool-call markup and meta-commentary, relying on private placeholder scripts with unverified flags instead of standard commands, using an em dash, and inverting which contrasting background reveals light versus dark halos."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "lm3-podcast",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 3, \"score_2\": 3, \"winner\": \"tie\", \"why\": \"Both answers fail the core requirement of giving runnable ffmpeg commands for voice cleaning, ducked mixing, and loudness normalization, instead referring to unprovided external recipes and scripts that the user cannot run. Answer 1 includes the woodworking sound signature and avoids en dashes and placeholder audio but omits MP3 export and piles on unavailable scripts, while Answer 2 supplies real ffmpeg commands for trimming, loudness verification, and MP3 export but omits the woodworking sound effect, uses en dashes, and adds a placeholder music bed.\"}\n",
+      "parsed": {
+        "score_1": 3,
+        "score_2": 3,
+        "winner": "tie",
+        "why": "Both answers fail the core requirement of giving runnable ffmpeg commands for voice cleaning, ducked mixing, and loudness normalization, instead referring to unprovided external recipes and scripts that the user cannot run. Answer 1 includes the woodworking sound signature and avoids en dashes and placeholder audio but omits MP3 export and piles on unavailable scripts, while Answer 2 supplies real ffmpeg commands for trimming, loudness verification, and MP3 export but omits the woodworking sound effect, uses en dashes, and adds a placeholder music bed."
+      },
+      "winner_arm": "tie"
+    },
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 4, \"score_2\": 3, \"winner\": \"1\", \"why\": \"Both answers fail the core requirement by punting voice cleaning and mixing commands to unavailable external skill recipes, and neither explicitly warns against unlicensed music. Answer 1 edges out Answer 2 by providing valid ffmpeg commands for trimming, loudness checks, and MP3 export despite omitting a woodworking sound effect and using en dashes, whereas Answer 2 adds missing Python and Node scripts, an unexplained music tool, no MP3 export, and awkward handoff framing.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 3,
+        "winner": "1",
+        "why": "Both answers fail the core requirement by punting voice cleaning and mixing commands to unavailable external skill recipes, and neither explicitly warns against unlicensed music. Answer 1 edges out Answer 2 by providing valid ffmpeg commands for trimming, loudness checks, and MP3 export despite omitting a woodworking sound effect and using en dashes, whereas Answer 2 adds missing Python and Node scripts, an unexplained music tool, no MP3 export, and awkward handoff framing."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

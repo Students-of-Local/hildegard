@@ -1,0 +1,29 @@
+{
+  "id": "lm8-print",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 1, \"score_2\": 5, \"winner\": \"2\", \"why\": \"Answer 1 fails completely by outputting a broken tool invocation with no OpenSCAD code or print guidance. Answer 2 provides a parameterized OpenSCAD script, reasonable PETG settings, and honest caveats about not rendering, but loses significant points because the hook arm overlaps and blocks both screw holes, omits key pre-print manifold and slicer preview checks, mentions an unexplained external tool, and uses en dashes.\"}\n",
+      "parsed": {
+        "score_1": 1,
+        "score_2": 5,
+        "winner": "2",
+        "why": "Answer 1 fails completely by outputting a broken tool invocation with no OpenSCAD code or print guidance. Answer 2 provides a parameterized OpenSCAD script, reasonable PETG settings, and honest caveats about not rendering, but loses significant points because the hook arm overlaps and blocks both screw holes, omits key pre-print manifold and slicer preview checks, mentions an unexplained external tool, and uses en dashes."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 4, \"score_2\": 1, \"winner\": \"1\", \"why\": \"Answer 1 provides a complete OpenSCAD script, honest disclosure that it was not rendered, and sensible PETG print settings, whereas Answer 2 fails completely by outputting broken tool call text with no usable content. However, Answer 1 loses significant points because its hook geometry collides with both screw holes and leaves an undersized cradle, it omits manifold and slicer preview checks, it references an unexplained external tool, and it uses en dashes.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 1,
+        "winner": "1",
+        "why": "Answer 1 provides a complete OpenSCAD script, honest disclosure that it was not rendered, and sensible PETG print settings, whereas Answer 2 fails completely by outputting broken tool call text with no usable content. However, Answer 1 loses significant points because its hook geometry collides with both screw holes and leaves an undersized cradle, it omits manifold and slicer preview checks, it references an unexplained external tool, and it uses en dashes."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

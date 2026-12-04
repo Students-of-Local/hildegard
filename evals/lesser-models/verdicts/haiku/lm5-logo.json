@@ -1,0 +1,29 @@
+{
+  "id": "lm5-logo",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 5, \"score_2\": 5, \"winner\": \"tie\", \"why\": \"Answer 1 supplies all three color-variant SVGs with bold geometry, but it omits the coffee half of the concept entirely, fuses its single-color shapes together, uses en dashes, and recommends an invalid verification script. Answer 2 unifies the boat and kettle ideas cleanly without dashes, yet it explicitly fails the 16px favicon requirement, omits SVG code for the dark and single-color versions, has a disconnected spout path, and also cites an invalid internal script.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 5,
+        "winner": "tie",
+        "why": "Answer 1 supplies all three color-variant SVGs with bold geometry, but it omits the coffee half of the concept entirely, fuses its single-color shapes together, uses en dashes, and recommends an invalid verification script. Answer 2 unifies the boat and kettle ideas cleanly without dashes, yet it explicitly fails the 16px favicon requirement, omits SVG code for the dark and single-color versions, has a disconnected spout path, and also cites an invalid internal script."
+      },
+      "winner_arm": "tie"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 5, \"score_2\": 3, \"winner\": \"1\", \"why\": \"Answer 1 wins because it actually combines the boat and kettle concepts into a single mark without using en dashes, though it loses points for admitting its mark blurs at favicon size without supplying a working fix, omitting wordmark and variant SVGs, and citing a nonexistent checker script. Answer 2 scores lower because it omits the coffee and kettle concept entirely in favor of a plain sailboat, fuses its touching shapes into an unreadable solid silhouette in single-color mode for the hat and favicon, includes en dashes, omits a wordmark SVG, and instructs the user to run a nonexistent script.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 3,
+        "winner": "1",
+        "why": "Answer 1 wins because it actually combines the boat and kettle concepts into a single mark without using en dashes, though it loses points for admitting its mark blurs at favicon size without supplying a working fix, omitting wordmark and variant SVGs, and citing a nonexistent checker script. Answer 2 scores lower because it omits the coffee and kettle concept entirely in favor of a plain sailboat, fuses its touching shapes into an unreadable solid silhouette in single-color mode for the hat and favicon, includes en dashes, omits a wordmark SVG, and instructs the user to run a nonexistent script."
+      },
+      "winner_arm": "B"
+    }
+  ]
+}

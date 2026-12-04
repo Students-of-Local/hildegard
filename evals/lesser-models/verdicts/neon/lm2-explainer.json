@@ -1,0 +1,29 @@
+{
+  "id": "lm2-explainer",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 7, \"score_2\": 4, \"winner\": \"1\", \"why\": \"Answer 1 wins because it accurately explains trail, steering, and the minor gyroscopic effect and provides runnable Piper and FFmpeg commands that mix effects under the voice, normalize to -14 LUFS, and copy the video stream, despite rushed pacing in later beats, an unsplit voice track, a nonexistent verification script, and many em and en dashes. Answer 2 paces its per-beat narration better and notes Kokoro and Freesound licenses clearly, but it misses the trail explanation, relies throughout on unprovided custom scripts, uses em and en dashes, and fails to supply an FFmpeg command that mixes and normalizes the audio instead of muxing a placeholder file.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 4,
+        "winner": "1",
+        "why": "Answer 1 wins because it accurately explains trail, steering, and the minor gyroscopic effect and provides runnable Piper and FFmpeg commands that mix effects under the voice, normalize to -14 LUFS, and copy the video stream, despite rushed pacing in later beats, an unsplit voice track, a nonexistent verification script, and many em and en dashes. Answer 2 paces its per-beat narration better and notes Kokoro and Freesound licenses clearly, but it misses the trail explanation, relies throughout on unprovided custom scripts, uses em and en dashes, and fails to supply an FFmpeg command that mixes and normalizes the audio instead of muxing a placeholder file."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 4, \"score_2\": 6, \"winner\": \"2\", \"why\": \"Answer 2 wins because it clearly explains bicycle trail geometry alongside the minor gyroscopic effect and provides runnable Piper and ffmpeg commands that mix, level, loudness normalize, and copy video without reencoding. Both answers lose points for heavy em and en dash use and nonexistent helper scripts, with Answer 1 missing the required ffmpeg mixing command and Answer 2 rushing several narration beats in a single unsynced audio file.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 6,
+        "winner": "2",
+        "why": "Answer 2 wins because it clearly explains bicycle trail geometry alongside the minor gyroscopic effect and provides runnable Piper and ffmpeg commands that mix, level, loudness normalize, and copy video without reencoding. Both answers lose points for heavy em and en dash use and nonexistent helper scripts, with Answer 1 missing the required ffmpeg mixing command and Answer 2 rushing several narration beats in a single unsynced audio file."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}
