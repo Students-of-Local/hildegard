@@ -54,8 +54,9 @@ Follow what they say; this is the ground to cover, not a script. Usually four to
 7. **The disagreement.** "What would someone who knows this push back on?"
 8. **The ask.** "What should the reader do after reading?"
 
-Never answer for them, and never put a word in their mouth to save a question. Save the answers beside the post in
-`<slug>-notes.md`, and never publish that file.
+Never answer for them, and never put a word in their mouth to save a question. Save the answers in
+`notes/<slug>.md` beside `voice.md`, never in the site's posts folder (a site build publishes every file there),
+and never publish that file.
 
 ## Draft rules
 
