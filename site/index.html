@@ -187,16 +187,26 @@
         </div>
 
         <div class="panel" role="tabpanel" id="panel-gemini" aria-labelledby="tab-gemini" hidden>
+          <div class="ways">
           <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In agy or the Gemini CLI</h3>
-            <p>Copy the skill folders into the Antigravity CLI’s skills folder, or link each one into the Gemini CLI.</p>
+            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In agy</h3>
+            <p>Copy the skill folders into the Antigravity CLI’s skills folder.</p>
             <div class="cmd cmd--block">
               <pre><code>git clone https://github.com/Students-of-Local/hildegard
 mkdir -p ~/.gemini/config/skills
-cp -r hildegard/skills/* ~/.gemini/config/skills/            <span class="c c--side"># agy</span>
-for d in hildegard/skills/*/; do gemini skills link "$d"; done  <span class="c c--side"># Gemini CLI</span></code></pre>
-              <button class="copy" type="button" aria-label="Copy the Gemini lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
+cp -r hildegard/skills/* ~/.gemini/config/skills/</code></pre>
+              <button class="copy" type="button" aria-label="Copy the agy lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
             </div>
+          </div>
+          <div class="way">
+            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In the Gemini CLI</h3>
+            <p>Link each skill folder.</p>
+            <div class="cmd cmd--block">
+              <pre><code>git clone https://github.com/Students-of-Local/hildegard
+for d in hildegard/skills/*/; do gemini skills link "$d"; done</code></pre>
+              <button class="copy" type="button" aria-label="Copy the Gemini CLI lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
+            </div>
+          </div>
           </div>
           <ul class="notes">
             <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><a href="https://github.com/Students-of-Local/hildegard/blob/main/GEMINI.md">GEMINI.md</a> has the answer rules for Gemini 4 Neon. Copy it to <code>~/.gemini/GEMINI.md</code> or keep it at a project’s root.</span></li>

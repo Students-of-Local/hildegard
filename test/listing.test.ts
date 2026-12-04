@@ -281,11 +281,19 @@ describe('the install page', () => {
       ...section.matchAll(/<span class="fold__t">([\s\S]*?)<\/span>[\s\S]*?<div class="fold__body">([\s\S]*?)<\/div>/g),
     ].map((m) => [strip(m[1]), strip(m[2])]);
     expect(asked.length).toBeGreaterThan(3);
+    expect(faq, 'FAQPage node').toBeDefined();
     expect(faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [q.name, q.acceptedAnswer.text])).toEqual(
       asked,
     );
   });
 
+  it('is what the privacy and terms pages say they are about', () => {
+    const ids = [...html.matchAll(/"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"/g)].map((m) => m[1]);
+    for (const f of ['site/privacy/index.html', 'site/terms/index.html']) {
+      const about = read(f).match(/"about":\{"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"\}/)?.[1];
+      expect(ids, `${f} about ${about}`).toContain(about);
+    }
+  });
   it('has no em or en dash', () => {
     for (const f of ['site/index.html', 'site/main.js', 'site/README.md']) expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
   });
