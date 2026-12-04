@@ -1,8 +1,8 @@
-# Open music models for Hildegard's catalog (researched 2026-11-07)
+# Open music models (researched 2026-11-07)
 
-Real songs, with a voice, need a generative model; `music.py` cannot make them. This is the survey behind the catalog
-recommendation. Hildegard's rule applies: the owner accepts each model's license; an agent never does. Nothing here is
-in `presets/models.lock.json` yet, and no model was run for this note (no GPU job).
+Real songs, with a voice, need a generative model; `music.py` cannot make them. This is the survey behind the
+recommendation. The rule: the user accepts each model's license; an agent never does. No model was run for this note
+(no GPU job).
 
 How sure each fact is: **confirmed** means read on the model's own card, repository or ComfyUI documentation on
 2026-11-07. **Reported** means from a README summary or a third-party page. **Unverified** means not found on a primary
@@ -42,38 +42,33 @@ license as MIT and says "You can strictly use the generated music for commercial
 to say when AI was involved and to check originality; that is a request, not a term. The card does not publish a separate weights
 license, and it says its training data is "legally compliant" (licensed tracks, royalty-free and public-domain music,
 and synthetic audio from MIDI); that is the authors' claim and nobody audited it. Read the live card and file list
-again on the day the model is added.
+again before the user downloads it.
 
-**What the catalog entry needs.**
+**Running it on the user's own GPU.**
 - Files (ComfyUI documentation, confirmed): the all-in-one `ace_step_1.5_turbo_aio.safetensors` in `models/checkpoints/`, or
   the split `acestep_v1.5_turbo.safetensors` (diffusion models), `qwen_0.6b_ace15.safetensors` and
-  `qwen_1.7b_ace15.safetensors` (text encoders) and `ace_1.5_vae.safetensors` (vae). Pin each by revision and SHA-256 in
-  `models.lock.json`, as every model is.
-- The license text shown to the owner is the MIT text above; accepting it is a `needs-owner` step with the command for
-  the owner to run, never an agent action. `SafetyCheck.model()` and the SHA-256 blocklist run before download as for any model.
-- Lyrics and prompts go through the usual prompt gates. Voices: this model sings in a generated voice; it is not a voice
-  clone and must never be given a real person's voice (the consent rules in **hildegard-sound** hold).
-- A graph that makes sound is not a graph that makes frames, so `HildegardGuard` does not apply; check what `vetGraph`
-  needs for a new audio-only graph before adding the node classes to `GRAPH_NODE_CLASSES`.
+  `qwen_1.7b_ace15.safetensors` (text encoders) and `ace_1.5_vae.safetensors` (vae). Start from ComfyUI's own
+  ACE-Step 1.5 template rather than a graph from a stranger.
+- Show the user the MIT text above and let them download and accept it; an agent never accepts a license on their
+  behalf. Note the file's revision and SHA-256 so the render can be repeated.
+- Lyrics and style text follow the **hildegard** skill's song method. Voices: this model sings in a generated voice;
+  it is not a voice clone and must never be given a real person's voice (the consent rules in **hildegard-sound**
+  hold).
 
 **Risks.** No independent quality test and no RTX 4080 speed figure; cover and repaint are not in ComfyUI core yet; the XL
-variant and the LM planner inside ComfyUI were not confirmed, so ship the native turbo template first.
+variant and the LM planner inside ComfyUI were not confirmed, so start from the native turbo template.
 
 **Runner-up, for instrumentals and effects: Stable Audio 3 Small Music and Small SFX.** Stability AI Community License
 (https://stability.ai/license): the terms, as written in the Stable Audio Open 1.0 license and not yet confirmed for
 version 3, are that commercial use is free under USD 1,000,000 in annual revenue, commercial users register with
 Stability AI, the outputs may not be used to train or improve another foundation model, and products carry a
 "Powered by Stability AI" notice. The download is gated, and the Gemma text encoder brings the Gemma Terms of Use, so the
-owner would accept two licenses. If one-click permissive licensing is the rule, use ACE-Step for instrumentals too.
-
-## Where this runs today
-
-Parish1 already runs ACE-Step for another tool (`parish-media music`, on-demand jobs, no resident process). Its help
-text only says the arguments follow `--`; no job was run for this note. Hildegard's own install would not share that.
+user would accept two licenses. If one-click permissive licensing is the rule, use ACE-Step for instrumentals too.
 
 ## Using a model from the skill
 
-Until a music model is in `list_presets`, write the brief (see SKILL.md) for Suno or for the model's prompt box, and
-give the user the rendered template as a sketch of form and chords. When the model arrives, brief it the same way:
-style words, tempo, key, instruments, structure with `[Verse]` and `[Chorus]` tags, and lyrics from the **hildegard**
-skill's song method.
+With no music model on the user's machine, write the brief (see SKILL.md) for Suno or for the model's prompt box, and
+give the user the rendered template as a sketch of form and chords. With ACE-Step in their ComfyUI, brief it the same
+way: style words, tempo, key, instruments, structure with `[Verse]` and `[Chorus]` tags, and lyrics from the
+**hildegard** skill's song method. Measure what it renders with `python3 scripts/sheet.py song.wav song.png` before
+you describe it.

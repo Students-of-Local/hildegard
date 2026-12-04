@@ -89,6 +89,7 @@ const fromWorkingFolder = (text) =>
   text
     .replaceAll('python3 scripts/', 'python3 -B <folder>/scripts/')
     .replaceAll('python3 <skill>/scripts/', 'python3 -B <folder>/scripts/')
+    .replaceAll('node scripts/', 'node <folder>/scripts/')
     .replaceAll('python3 <skill>/', 'python3 -B <skill>/');
 
 /** Edits to the copied text: each `find` must occur exactly once in `file` (from skills/). */
@@ -240,7 +241,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-sound': [
-    'First pick the Fast path item that fits and run its script. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
+    'First write the targets (step 1 of the Quick path), then run the script it names. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
     folder,
   ],
   'hildegard-photo-edit': [
