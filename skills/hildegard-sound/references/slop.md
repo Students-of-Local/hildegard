@@ -8,7 +8,7 @@ question to ask of the frame, the sound or the text that catches it.
 | Mark | Why it happens | Check | Instead |
 | --- | --- | --- | --- |
 | Glossy, oversaturated, glowing colour | Quality words in the prompt; models trained on attention-seeking images | `colour`, rubric `colour` | Delete quality words; name a restrained palette (faded print, muted moss greens, black and white); grade saturation down |
-| Teal shadows, orange skin on everything | The default "cinematic" grade | rubric `colour` | Choose the palette for the story; `steel-rust` only when it means something |
+| Teal shadows, orange skin on everything | The default "cinematic" grade | rubric `colour` | Choose the palette for the story; teal and orange only when they mean something |
 | Subject dead centre, nothing else considered | No composition in the brief | rubric `subject` | Decide the subject's place: a third, or centred for a reason |
 | Generic place, generic person | No specifics in the prompt | rubric `specific` | One true detail per shot: a material, a mark of use, a local object |
 | Waxy, airbrushed skin; plastic materials | "Perfect", "flawless", "beautiful" in prompts; heavy denoising | rubric `surface` | Describe texture (pores, wool, rust); ask for film grain |
