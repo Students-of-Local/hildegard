@@ -1,16 +1,20 @@
 {
   "name": "hildegard",
-  "owner": { "name": "Donovan Baney", "url": "https://github.com/baney75" },
+  "owner": {
+    "name": "Donovan Baney",
+    "url": "https://github.com/baney75"
+  },
   "metadata": {
-    "description": "Hildegard, the open-source studio that runs on your own machines, for Claude Code."
+    "description": "Hildegard: craft skills and scripts for creative work, for Claude Code."
   },
   "plugins": [
     {
       "name": "hildegard",
       "source": "./",
-      "description": "Your own studio, on your own GPUs: Hildegard's tools, its craft skills, and its generate, render, critique, refine loop.",
+      "description": "Craft skills and scripts for creative work: film, video editing, motion, images, photo editing, art, design, web, music, songs, sound, voice, 3D, print, games and writing.",
       "category": "creative",
-      "homepage": "https://dbaney.com/hildegard/"
+      "homepage": "https://dbaney.com/hildegard/",
+      "version": "0.2.0"
     }
   ]
 }

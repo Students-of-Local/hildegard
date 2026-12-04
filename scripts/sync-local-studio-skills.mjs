@@ -8,11 +8,8 @@
 //
 // Each skill in CRAFT is copied whole, then changed only by the EDITS and FIRST below, the plugin's only differences
 // from skills/. Every edit must match its source exactly once: when skills/ changes under one, the sync and the check
-// both stop and name it, so a Local Studio change can never silently fall away. apps/cli/test/local-studio-skills.test.ts
-// holds all of this in place.
-//
-// The six media skills in OWN (/image, /video, /speak, /design-voice, /clean-audio, /hildegard) are written for the
-// plugin itself and stay by hand. Any other folder in the plugin's skills/ is a problem for the check.
+// both stop and name it, so a Local Studio change can never silently fall away. test/local-studio-skills.test.ts
+// holds all of this in place. Any other folder in the plugin's skills/ is a problem for the check.
 //
 // No link is followed or written through, and Python caches and .DS_Store files are never copied. Text is compared and
 // written with LF line endings, so a Windows checkout that changed them is not drift.
@@ -50,34 +47,21 @@ export const CRAFT = [
   'hildegard-motion',
   'hildegard-music',
   'hildegard-photo-edit',
-  'hildegard-setup',
   'hildegard-sound',
   'hildegard-video-edit',
   'hildegard-web',
 ];
 
-/** The media skills written for the plugin by hand. The sync never touches them. */
-export const OWN = [
-  'hildegard-clean',
-  'hildegard-image',
-  'hildegard-media',
-  'hildegard-speech',
-  'hildegard-video',
-  'hildegard-voice',
-];
-
 /** Skills in skills/ the plugin leaves out, and why. */
 export const LEFT_OUT = {
-  'hildegard-cloud':
-    'it rents Runpod GPUs, which cost money, and its text asks the person’s yes for the model license, never for the spend',
   'hildegard-print': 'printing belongs to the Gantrel plugin in Local Studio',
   'hildegard-openscad': 'printable parts belong to the Gantrel plugin in Local Studio',
 };
 
 /** Files the plugin carries from elsewhere in the repository, byte for byte. */
 export const FILES = [
-  // The 256 px render of the design system's flat disc (node scripts/app-icons.mjs), for Local Studio's consent sheet.
-  { from: 'apps/desktop/src-tauri/icons/128x128@2x.png', to: 'icon.png' },
+  // The 256 px render of the design system's flat disc, for Local Studio's consent sheet.
+  { from: 'brand/icon-256.png', to: 'icon.png' },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -94,10 +78,10 @@ export const GANTREL = `In Local Studio, printing belongs to the Gantrel plugin:
 
 /**
  * What a skill without an In Local Studio block says about `<folder>`. A Local Studio plugin folder is never written
- * to: Local Studio binds the person's consent to the folder's hash and turns a changed plugin's tools off.
+ * to: Local Studio binds the person's consent to the folder's hash and asks the person to allow a changed plugin again.
  */
 const WHERE_INLINE =
-  '`<folder>` is the folder on the "References are relative to" line above: run its scripts as `python3 -B <folder>/scripts/<name>.py` and never write into it, since a changed plugin has its tools turned off.';
+  '`<folder>` is the folder on the "References are relative to" line above: run its scripts as `python3 -B <folder>/scripts/<name>.py` and never write into it, since Local Studio asks the person to allow a changed plugin again.';
 
 /** A script run relative to the skill folder, made a run from the working folder that writes nothing into the plugin. */
 const fromWorkingFolder = (text) =>
@@ -133,40 +117,40 @@ export const EDITS = [
   },
   {
     file: 'hildegard-blog/SKILL.md',
-    why: 'a draft saved in the skill folder would change the plugin and turn its tools off',
+    why: 'a draft saved in the skill folder would change the plugin, which then needs allowing again',
     find: "run `python3 scripts/prose_lint.py draft.md` from this\n   skill's folder",
     replace:
       'run `python3 -B <folder>/scripts/prose_lint.py draft.md`\n   from your working folder (`<folder>` is the folder on the "References are relative to" line above; never write\n   into it)',
   },
   {
     file: 'hildegard-film/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: "Without Hildegard, from this skill's folder\n   (install",
     replace:
       'Without Hildegard, from your working folder,\n   where spec.json and the sheet go, never `<folder>` (install',
   },
   {
     file: 'hildegard-art/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: 'Without Hildegard, run `echo',
     replace: 'Without Hildegard, from your working folder (never `<folder>`), run `echo',
   },
   {
     file: 'hildegard-craft/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: 'Without Hildegard, write a spec and run the bundled checker.',
     replace: `Without Hildegard, write the spec in your working folder and run the bundled checker from there. ${WHERE_INLINE}`,
   },
   {
     file: 'hildegard-loop/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: 'Write `spec.json` and run the checker for the kind.',
     replace:
       'Write `spec.json` in your working folder and run the checker for the kind from there, never in `<folder>`.',
   },
   {
     file: 'hildegard-3d/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: 'Without Hildegard, write a spec and run the checker:',
     replace: 'Without Hildegard, write a spec in your working folder and run the checker from there:',
   },
@@ -205,7 +189,7 @@ export const EDITS = [
   },
   {
     file: 'hildegard-photo-edit/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin and turn its tools off',
+    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: "without it, from this skill's\nfolder (install",
     replace:
       'without it, from your working folder,\nwhere spec.json and the sheet go, never `<folder>` (install',
@@ -225,24 +209,24 @@ export const EDITS = [
   },
   {
     file: 'hildegard-3d/SKILL.md',
-    why: 'importing mesh_kit without -B writes __pycache__ into the plugin and turns its tools off',
+    why: 'importing mesh_kit without -B writes __pycache__ into the plugin, which then needs allowing again',
     find: "model can be made and sent from any Python, including a chatbot's.\n",
     replace:
-      'model can be made and sent from any Python, including a chatbot\'s. To use it here, write your build script in your\nworking folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run\nit as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio turns\nHildegard\'s tools off.\n',
+      'model can be made and sent from any Python, including a chatbot\'s. To use it here, write your build script in your\nworking folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run\nit as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio asks\nthe person to allow the plugin again.\n',
   },
   {
     file: 'hildegard-3d/scripts/mesh_kit.py',
-    why: 'importing mesh_kit without -B writes __pycache__ into the plugin and turns its tools off',
+    why: 'importing mesh_kit without -B writes __pycache__ into the plugin, which then needs allowing again',
     find: '\n    from mesh_kit import *\n',
     replace:
-      "\n    # In your working folder, with this file's folder on sys.path. Run it with `python3 -B`, which writes no\n    # __pycache__ here: a changed Local Studio plugin has its tools turned off.\n    from mesh_kit import *\n",
+      "\n    # In your working folder, with this file's folder on sys.path. Run it with `python3 -B`, which writes no\n    # __pycache__ here: Local Studio asks the person to allow a changed plugin again.\n    from mesh_kit import *\n",
   },
   {
     file: 'hildegard-motion/references/going-further.md',
-    why: 'importing motion without -B writes __pycache__ into the plugin and turns its tools off',
+    why: 'importing motion without -B writes __pycache__ into the plugin, which then needs allowing again',
     find: 'import sys; sys.path.insert(0, "path/to/hildegard-motion/scripts")  # this skill\'s scripts folder\nimport motion\n',
     replace:
-      '# Save this in your working folder and run it with `python3 -B yours.py`: without -B, Python writes\n# __pycache__ into <folder>, the plugin, and Local Studio turns Hildegard\'s tools off.\nimport sys; sys.path.insert(0, "<folder>/scripts")  # this skill\'s scripts folder\nimport motion\n',
+      '# Save this in your working folder and run it with `python3 -B yours.py`: without -B, Python writes\n# __pycache__ into <folder>, the plugin, and Local Studio asks the person to allow it again.\nimport sys; sys.path.insert(0, "<folder>/scripts")  # this skill\'s scripts folder\nimport motion\n',
   },
   // Every other run of a script by a path relative to the skill folder, which only works from inside the plugin: each
   // `find` is the exact source text, and every `python3 scripts/` in it becomes `python3 -B <folder>/scripts/`.
@@ -371,34 +355,27 @@ export const EDITS = [
       replace: fromWorkingFolder(find),
     })),
   ),
-  {
-    file: 'hildegard-setup/SKILL.md',
-    why: 'hildegard-cloud is not in the plugin: rented GPUs cost money',
-    find: '- **Rented GPUs** (Runpod, Hugging Face, Colab): the **hildegard-cloud** skill.',
-    replace:
-      '- **Rented GPUs** (Runpod, Hugging Face, Colab): not part of the Local Studio plugin, since a rented GPU costs\n  money. Your user sets one up themselves, in a terminal outside Local Studio. You never run `hildegard cloud`.',
-  },
 ];
 
-const tools =
-  "Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.";
 const folder =
-  '`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard\'s tools off until the person allows them again.';
+  '`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin\'s folder, which Local Studio hashes: a changed plugin must be allowed again.';
 
 /**
  * The "In Local Studio" block each commanded skill opens with, right under its title: what a small model runs first.
  * Keys are skill folders; the plugin's command for each is in plugin.toml.
  */
 export const FIRST = {
-  'hildegard-film': [
-    'First call the `hildegard_status` tool to see which video models are installed. If you have no Hildegard tools, render each shot with bash, one at a time: `hildegard make video "<the shot\'s prompt>" --move <camera move> --quality draft` (moves such as `dolly-in`, `pull-back-reveal`, `follow`). It waits, saves the clip and reviews it. If the person asked only for a plan, do the Fast path below and render nothing.',
+  hildegard: [
+    'First pick the skill for the request from the table below and follow it. For writing, check every draft with `python3 -B <folder>/scripts/prose_lint.py draft.md` before anyone reads it.',
     folder,
-    tools,
+  ],
+  'hildegard-film': [
+    'First write the plan with the Fast path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
+    folder,
   ],
   'hildegard-art': [
-    'First call the `hildegard_status` tool, then `list_presets` (section 1). If you have no Hildegard tools, write the art direction (section 2), then draw each prompt with bash the way the /image command does: `hildegard make image "<prompt>"`. It waits, saves the file and reviews it.',
+    'First write the art direction (section 2). Then draw each prompt with the image model the person has, one at a time, and review each image before you draw the next.',
     folder,
-    tools,
   ],
   'hildegard-sound': [
     'First pick the Fast path item that fits and run its script. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
@@ -413,20 +390,17 @@ export const FIRST = {
     folder,
   ],
   'hildegard-3d': [
-    'First write the brief (section 1), then call the `loop_start` tool with `kind` model (and `print` and `size_mm` for a print). If you have no Hildegard tools, build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).',
+    'First write the brief (section 1), then build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).',
     GANTREL,
     folder,
-    tools,
   ],
   'hildegard-web': [
-    'First call the `site_templates` tool, pick the template that fits, and start a site with `site_new`. If you have no Hildegard tools, copy a template folder from `<folder>/templates/` into a new `site/` folder in the working folder and work there, never in `<folder>`.',
+    'First pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
     folder,
-    tools,
   ],
   'hildegard-loop': [
-    'First call the `loop_start` tool with the brief and the `kind` (model, web, image, video or audio). If you have no Hildegard tools, follow "The loop by hand" below.',
+    'First write the brief and pick the `kind` (model, web, image, video or audio). Then follow "The loop by hand" below, one change per round.',
     folder,
-    tools,
   ],
   'hildegard-design': [
     "First write the copy deck (the Fast path's step 1). Render with a browser already on this computer: `chromium --headless=new --hide-scrollbars --window-size=1080,1350 --screenshot=design.png design.html` (or `google-chrome` with the same flags, at the canvas size). `npx playwright` downloads a browser, so ask the person first; without a browser, hand over the HTML, say it is unrendered and unchecked, and stop.",
@@ -608,9 +582,9 @@ export function drift(repo = root) {
         for (const f of files)
           if (!want.has(`skills/${name}/${f}`))
             problems.push(`${skillsDir}/${name}/${f} isn't in skills/${name}: ${runSync} to remove it`);
-      } else if (!OWN.includes(name))
+      } else
         problems.push(
-          `${skillsDir}/${name} is neither a synced craft skill nor one of the plugin's own: delete it, or add it to CRAFT or OWN in scripts/sync-local-studio-skills.mjs`,
+          `${skillsDir}/${name} is not a synced craft skill: delete it, or add it to CRAFT in scripts/sync-local-studio-skills.mjs`,
         );
     }
   return problems;

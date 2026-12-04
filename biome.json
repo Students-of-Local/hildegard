@@ -1,24 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/node_modules",
-      "!apps/desktop/src-tauri/target",
-      "!apps/desktop/src-tauri/gen",
-      "!apps/desktop/src-tauri/payload",
-      "!apps/desktop/.cache",
-      "!**/*.css",
-      "!apps/studio/public/vendor",
-      "!workflows/**/*.json",
-      "!**/playwright-report",
-      "!**/test-results",
-      "!**/*.svg",
-      "!omarchy/Model.js",
-      "!docs/design",
-      "!docs/promo"
-    ]
+    "includes": ["**", "!**/dist", "!**/node_modules", "!**/*.css", "!**/*.svg", "!test/prose/golden.json"]
   },
   "formatter": {
     "indentStyle": "space",

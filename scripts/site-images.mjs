@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Renders the install page's share card (site/img/og.jpg) and the repository's social preview
 // (brand/social-preview.jpg) with Playwright's Chromium, from the page's own fonts
-// and logo files; scripts/app-icons.mjs renders its icons. Run after changing the card:
-//   node scripts/site-images.mjs
+// and logo files. Run after changing the card (Playwright is not a dependency of this repository):
+//   npx -y -p @playwright/test node scripts/site-images.mjs   or, with it installed, node scripts/site-images.mjs
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const site = join(root, 'site');
-const { chromium } = createRequire(join(root, 'apps', 'studio', 'package.json'))('@playwright/test');
+const { chromium } = await import('@playwright/test').catch(() => {
+  console.error(
+    'site-images needs Playwright: npm i --no-save @playwright/test && npx playwright install chromium',
+  );
+  process.exit(1);
+});
 const base = '<!doctype html><meta charset="utf-8">';
 
 // The card: a real frame full bleed, the headline over its dark side. `w` and `h` set its size, so one design makes both

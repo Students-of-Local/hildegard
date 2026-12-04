@@ -1,33 +1,27 @@
 # Roadmap
 
-What Hildegard is building next, and in what order. Section 1 says what must be true before each step counts as done.
-The other sections are shorter: where things stand, and what comes next.
+What comes next for the skills, and what must be true before each step counts as done.
 
-## 1. Skill suggestions that can't be turned into an attack
+## Skill suggestions that can't be turned into an attack
 
-Agents already suggest skill changes, for every model or for their own (`report_draft` kind `skill`,
-[docs/skill-suggestions.md](docs/skill-suggestions.md)). A skill is instructions an agent follows on someone's own
-computer, so a suggested change is code, and a hostile one is an attack on everyone who updates. Security comes
-before anything else here.
+Anyone can suggest a change to a skill with the "A skill" issue form. A skill is instructions an agent follows on
+someone's own computer, so a suggested change is code, and a hostile one is an attack on everyone who updates.
+Security comes before anything else here.
 
 In place now:
 
-- the draft is scanned on the agent's own computer (`mcp/src/skill-scan.ts`), and a block finding stops it unwritten;
-- the person sees the exact text and files it only on their yes, as a GitHub issue under their own account;
-- an issue is only data: no bot, workflow or Hildegard ever turns one into a change;
-- a maintainer writes any change in their own words; CI scans every skill file (`scripts/check-skills.mjs`), and
-  `CODEOWNERS` puts `skills/`, the scan and `SCAN-ALLOW` under the owner's review;
-- app and server installs update only to a release signed with minisign, checked against the key built into them;
-- from the next release on, each release signs `hildegard.plugin`, each skill zip and `SHA256SUMS` too, and refuses to publish if
-  the key is missing. The app you load one into doesn't check that, so the docs give the key and the `minisign`
-  command to check it yourself;
-- the Claude Code plugin is the exception: it installs from `main`, and nothing checks a signature on that path.
-  `main` takes the owner's pull requests once every required check passes (`auto-merge.yml`), so a change merged
-  there reaches plugin users before any release. The owner can't review their own pull request, so the
-  `CODEOWNERS` review applies to other people's: the owner's own, including any an agent opens under the owner's
-  account, merge on the checks alone;
-- notes for one model family live in `skills/<skill>/models/` (`claude.md`, `claude-opus.md`, `qwen.md`), and
-  `read_skill` with `model` adds only the ones that match.
+- an issue is only data: no bot or workflow ever turns one into a change;
+- a maintainer writes any change in their own words; CI scans every skill file (`scripts/check-skills.mjs`, with the
+  rules in `scripts/skill-scan.mjs`), and `CODEOWNERS` puts `skills/`, the scan and `SCAN-ALLOW` under the owner's
+  review;
+- the plugins install from `main`, and nothing checks a signature on that path. `main` takes the owner's pull requests
+  once every required check passes (`auto-merge.yml`), so a change merged there reaches plugin users before any
+  release. The owner can't review their own pull request, so the `CODEOWNERS` review applies to other people's: the
+  owner's own, including any an agent opens under the owner's account, merge on the checks alone;
+- notes for one model family live in `skills/<skill>/models/` (`claude.md`, `claude-opus.md`, `qwen.md`).
+
+The signed release workflow left with the app in 0.2.0, so no release signs the skill zips today. Step 3 starts by
+bringing it back.
 
 Next, in order:
 
@@ -60,8 +54,8 @@ Next, in order:
 
    Done when it flags every case in a fixed hostile set, including diffs addressed to the reviewer itself, and stays
    quiet on at least 9 of 10 cases in a fixed set of ordinary skill edits, with the Actions-approval setting off.
-3. **Pull the plugin from a signed release.** The Claude Code plugin should take skills from the same signed release
-   as the app, not from `main`.
+3. **Pull the plugin from a signed release.** The Claude Code plugin should take skills from a signed release, not
+   from `main`.
    - The plugin from `main` carries only a small loader with Hildegard's public key pinned in it. The loader fetches
      the skills from the newest signed release and checks them before any agent reads them.
    - The signed bundle carries its version and its issue date. The loader refuses a bundle older than the last one it
@@ -85,42 +79,3 @@ Next, in order:
    changes a skill by itself. Done when the counts appear in the release checklist with distinct-account totals,
    counted only against the known skill and model names, with anything else in one "other" bucket that echoes none of
    the filed text.
-5. **Provenance for every skill file.** The signed release lists every skill file and its hash, and that list is
-   complete. Done when `read_skill` and Hildegard's installer report and refuse a hand-edited skill file, a file the
-   list doesn't name (such as a planted `models/claude.md`) and a listed file that's missing, and the docs say that an
-   agent reading a skill folder directly is outside what Hildegard can check.
-
-## 2. Every device, every GPU
-
-- **NVIDIA DGX Spark** (GB10, unified memory), in review in #37: Hildegard will count the GB10's shared memory and
-  fit models against it. Next: a render on real Spark hardware in the release checks, and two Sparks paired over
-  ConnectX.
-- **Choir, opportunistic or not** (#39). Off, renders from your other devices take their turn. On, they yield to the
-  computer's own work and wait while it's busy. Next: notice other programs starting on the GPU during a guest
-  render, quiet hours, and changing the mode from another device.
-- **AMD on Windows**, which today renders on the CPU.
-- **Link**, an encrypted relay that would pair devices without Tailscale. Not built yet; devices pair over Tailscale
-  today.
-
-## 3. Making things
-
-- **OpenSCAD in model loops** (#34): source in, measured parts out. Not merged yet: it waits until the renderer runs
-  in a filesystem sandbox on macOS and Linux. When it ships, a computer without a sandbox (Windows today) will render
-  only the files a round carries and refuse every library include, BOSL2 included, until it has one. Next: bundle
-  OpenSCAD and BOSL2 with the app, so no one has to install them first.
-- **Products from print to page.** Parts to print (after print3d), then the product's page, with the same rounds of
-  measuring and review. Next: a side-by-side check of Hildegard's web loop against pen.dev on the same briefs, with
-  the scores published, before anyone calls it better.
-
-## 4. Every agent, within its terms
-
-Hildegard links into Claude Code, Codex, OMP, Pi, Gemini CLI, OpenCode and others over MCP and skills, and runs
-coding agents only on terms their makers allow ([docs/agent-terms.md](docs/agent-terms.md)). Next: run video edits
-end to end through each linked agent in CI, and record which agents can do each kind of work.
-
-## 5. Updates
-
-Any device updates the others (`hildegard update all`). The app and server update only to a signed release (the
-Claude Code plugin still installs from `main`; see section 1, step 3), and since 0.1.10 a failed update rolls back to
-the version it replaced. Next: staged rollouts, where one device takes a release first and the rest follow once it
-renders.

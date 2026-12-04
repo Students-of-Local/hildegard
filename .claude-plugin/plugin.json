@@ -1,7 +1,7 @@
 {
   "name": "hildegard",
-  "version": "0.1.17",
-  "description": "Your own studio, on your own GPUs: image, film, voice, music and 3D tools from the Hildegard on your computers, the craft skills to make work that isn't slop, and a generate, render, critique, refine loop for 3D models, parts to print, websites and media.",
+  "version": "0.2.0",
+  "description": "Craft skills and scripts for creative work: film, video editing, motion, images, photo editing, art, design, web, music, songs, sound, voice, 3D, print, games and writing.",
   "author": {
     "name": "Donovan Baney",
     "url": "https://github.com/baney75"
@@ -10,28 +10,25 @@
   "repository": "https://github.com/Students-of-Local/hildegard",
   "license": "AGPL-3.0-only",
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/Students-of-Local/hildegard/blob/main/docs/chatbots.md",
+  "documentationUrl": "https://github.com/Students-of-Local/hildegard#readme",
   "supportUrl": "https://github.com/Students-of-Local/hildegard/issues",
   "keywords": [
-    "mcp",
-    "self-hosted",
-    "comfyui",
+    "skills",
+    "creative",
+    "film",
+    "video-editing",
+    "motion",
+    "images",
+    "photo-editing",
+    "art",
+    "design",
+    "web-design",
+    "music",
+    "sound",
+    "voice",
     "3d",
     "3d-printing",
-    "web-design",
-    "website-builder",
-    "figma",
-    "templates",
-    "art",
-    "film",
-    "music",
-    "voice",
-    "gpu"
-  ],
-  "mcpServers": {
-    "hildegard": {
-      "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/plugin/mcp.mjs"]
-    }
-  }
+    "games",
+    "writing"
+  ]
 }

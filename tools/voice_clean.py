@@ -172,7 +172,7 @@ class Ffmpeg:
         if not path:
             raise CleanError(
                 "Cleaning needs audio filters and this computer has neither a PyAV with them nor ffmpeg. "
-                "Run `hildegard install`, or install ffmpeg and try again."
+                "Install ffmpeg, or a PyAV built with its filters, and try again."
             )
         return Ffmpeg(path)
 
@@ -487,6 +487,6 @@ if __name__ == "__main__":
     except CleanError as e:
         say(ok=False, error=str(e))
         sys.exit(1)
-    except Exception as e:  # The server shows this to the person, so keep it to one plain line.
+    except Exception as e:  # The person reads this, so keep it to one plain line.
         say(ok=False, error=str(e) or type(e).__name__)
         sys.exit(1)

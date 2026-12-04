@@ -11,7 +11,7 @@ The person's request is at the top of this message and after `</skill>`.
 
 First write `spec.json` in your working folder for the subsystems in the brief and run `python3 -B <folder>/scripts/check_game.py spec.json` until every line prints OK. Use local assets only, then inspect the running build on a real GPU in headless Chromium before delivering.
 
-`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
 Build interactive 3D scenes, browser games, procedural VFX, and spatial game audio with deterministic math, local assets,
 and real-GPU verification.
