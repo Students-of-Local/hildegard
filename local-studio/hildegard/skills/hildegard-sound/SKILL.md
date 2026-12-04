@@ -1,6 +1,6 @@
 ---
 name: hildegard-sound
-description: Clean up a voice recording, remove hum or hiss, podcast or sermon audio, loudness, music under a voice-over, radio spot, mix and master with FFmpeg, plus speech and sound design for Hildegard films.
+description: Use when cleaning a voice recording, removing hum or hiss, mixing music under a voice, building a podcast intro or radio spot, making free narration or sound effects, or setting loudness.
 ---
 
 # Sound
@@ -9,69 +9,74 @@ description: Clean up a voice recording, remove hum or hiss, podcast or sermon a
 
 The person's request is at the top of this message and after `</skill>`.
 
-First pick the Fast path item that fits and run its script. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.
+First write the targets (step 1 of the Quick path), then run the script it names. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
-## Fast path
+Clean, voice, mix and measure audio with tested scripts that need only Python 3 and FFmpeg (`node` for the free voice
+and effects). The user's request wins over every default here. Never write your own filter graph, gain curve or ducking
+envelope: the scripts and recipes below are tested and yours won't be.
 
-This skill is all you need to clean a voice, put music under it, build a spot and measure the result. Don't write a filter graph, a gain curve or a ducking envelope of your own: the recipes below are tested and yours won't be. Run a script from `scripts/` (Python 3, FFmpeg only), or, if you can deliver only one script, copy a recipe from below exactly and change only the file names and numbers on its first lines.
+## Quick path
 
-1. **Clean a voice recording** (hum, hiss, rumble, quiet passages, loudness): `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`, or paste **Recipe A**.
-2. **Music under speech** (announcement, sermon, voice-over): `python3 -B <folder>/scripts/duck_mix.py voice.wav music.wav out.wav --voice-start 4 --fade-in 3 --tail 4 --fade-out 4`, or paste **Recipe B**. The music drops 16 dB under the voice and rises in pauses.
-3. **A radio spot** (lines in order, a bed, a sting, an exact length): `python3 -B <folder>/scripts/spot.py out.wav --music music.wav --sting sting.wav --lines line1.wav line2.wav line3.wav --total 15`, or paste **Recipe C**.
-4. **3D spatial scene or frame-clocked demo mix** (binaural azimuth/distance, camera cuts, focus margin, quiet windows): `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav` (section **Spatial and demo audio** below).
-5. **Cut clips into a reel with titles and music**: the **hildegard-video-edit** skill, if you have it.
+If you read nothing else, do these steps.
 
-Pasting: copy the recipe into your one script, edit the first lines (file names, times, target), run it on the real files, then run the check below. Recipes A to C write a WAV; the file names in them are the ones the brief gave.
+1. **Set the targets.** Copy every number in the request (length, loudness, where each sound lands). Defaults: speech
+   and podcasts -16 LUFS stereo (-19 mono) with true peak -1.5 dBTP; film and online video -14 LUFS, -1 dBTP. A spoken
+   script runs about 2.5 words per second, so 20 s of voice over music holds 40 to 50 words.
+2. **Get the voice.** The user's own recording, cleaned:
+   `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5`. No recording and no budget:
+   `node scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro, Apache-2.0, free for commercial use; label it
+   as an AI voice).
+3. **Get the effects.** Record your own, or for public or commercial work Freesound CC0 recordings:
+   `FREESOUND_API_KEY=... node scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
+   (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.
+4. **Get the music.** The user's own, a CC0 or properly licensed track, or one made by script with
+   **hildegard-music**. Never a commercial song without a license.
+5. **Mix with a script.** Music under speech: `python3 -B <folder>/scripts/duck_mix.py voice.wav music.wav out.wav --voice-start 4 --fade-in 3 --tail 4 --fade-out 4`.
+   Lines over a bed with a closing sting at an exact length: `python3 -B <folder>/scripts/spot.py out.wav --music music.wav --sting sting.wav --lines line1.wav line2.wav --total 20`.
+   Effects at set times: the `adelay` mix in `references/free-voice-and-sfx.md`.
+6. **Measure.** `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1.5` with the targets from step 1, and fix
+   every miss (see Check before you deliver).
+7. **Deliver.** The file, its measured loudness and true peak, a timeline if one was asked for, and every source with
+   its license. Say an AI voice is AI.
 
-### Check before you deliver
+Building the commands without running them (a plan for the user): give the same commands in order, with the user's own
+file names, and say which numbers to read back from `measure.py`.
 
-Run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` (use the targets from the brief). With no Python, read the last two lines each recipe prints.
+## The scripts
 
-- Loudness within 1 LU of the target, and true peak at or under the limit. If not, run the recipe again; never ship a miss.
+| Job | Script |
+|---|---|
+| Clean a voice: hum, hiss, rumble, quiet passages, loudness | `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`; one-script version: Recipe A in `references/recipes.md` |
+| Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `scripts/duck_mix.py`, or paste Recipe B |
+| A radio spot or intro: lines in order, a bed, a sting, an exact length | `scripts/spot.py`, or paste Recipe C |
+| Free narration (Kokoro and others) and sound effects | `node scripts/voice.mjs`, `node scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
+| Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
+| A 3D spatial scene or a frame-clocked demo mix | `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
+| Measure loudness, true peak, hum and clipping | `python3 -B <folder>/scripts/measure.py out.wav` (it reads a video's sound too) |
+| Cut clips into a reel with titles and music | **hildegard-video-edit** |
+
+If you can deliver only one script, paste a recipe exactly and change only the file names and numbers on its first
+lines. Recipes write a WAV and print the delivered loudness and true peak on their last two lines.
+
+## Check before you deliver
+
+Run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` (use the targets from the brief). With no Python, read the
+last two lines each recipe prints.
+
+- Loudness within 1 LU of the target, and true peak at or under the limit. If not, run it again; never ship a miss.
 - Length and timing as asked (a spot to the second, music up to the word you were told).
 - `hum` lines say `clean`. If one says `HUM`, the notch step did not run; fix that and measure again.
 - No `CLIPPING`.
 
-Then listen to a few seconds of the quiet parts and the loudest part, and say what you changed and what the numbers are.
+You can't hear the result, so report the measured numbers rather than describing the sound, and ask the user to
+listen to the quiet parts and the loudest part.
 
 ## Recipes to paste
 
-Each one is tested on recordings with hum at 50 and 60 Hz, heavy rumble, heavy hiss, big level dips, pops and clipped peaks. They need only `ffmpeg`, `ffprobe`, `awk` and `sed`.
-
-### Recipe A: clean a voice recording
-
-Hum notches at 50 and 60 Hz and their harmonics, a steep rumble cut, hiss reduction, clicks and clipped peaks, near and far passages evened out, quieter pauses with a little room tone (pauses are never dead silent), gentle compression, then loudnorm in two passes. Mono or stereo; same length and sample rate.
-
-```bash
-#!/usr/bin/env bash
-# Clean a voice recording and deliver it at a loudness target. Edit IN, OUT, TARGET and PEAK on the next lines, then run: bash process.sh
-set -euo pipefail
-IN=${IN:-voice_raw.wav}; OUT=${OUT:-out.wav}; TARGET=${TARGET:--16}; PEAK=${PEAK:--1.5}
-SR=$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of csv=p=0 "$IN")
-CH=$(ffprobe -v error -select_streams a:0 -show_entries stream=channels -of csv=p=0 "$IN"); LAYOUT=mono; [ "$CH" -ge 2 ] && LAYOUT=stereo
-DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$IN")
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-# Hum: narrow notches at 50 and 60 Hz and their harmonics (mains is one or the other; notching both costs nothing).
-HUM=""; for f in 50 60 100 120 150 180 200 240 250 300; do HUM="$HUM,bandreject=f=$f:width_type=q:w=25"; done
-# Rumble: nothing below 85 Hz. The FIR delays the sound 0.1 s and each denoiser 0.025 s, so trim that back (length and timing stay).
-RUMBLE="firequalizer=gain_entry='entry(0,-100);entry(85,-100);entry(115,0);entry(24000,0)':delay=0.1:accuracy=1,atrim=start=0.1,asetpts=PTS-STARTPTS"
-# 1) rumble, hum, hiss (low-pass and two denoise passes), clicks and clipped peaks; even out near and far; gentle compression.
-ffmpeg -hide_banner -loglevel error -y -i "$IN" -af "${RUMBLE}${HUM},lowpass=f=10000,adeclick,adeclip,afftdn=nr=30:nf=-35:tn=1,afftdn=nr=30:nf=-45:tn=1,atrim=start=0.05,asetpts=PTS-STARTPTS,apad=whole_dur=$DUR,dynaudnorm=f=200:g=15:p=0.9:m=14:s=5,acompressor=threshold=-21dB:ratio=3:attack=8:release=160:makeup=2" -t "$DUR" -ar "$SR" -c:a pcm_f32le "$TMP/s1.wav"
-# 2) quieter pauses: a gate whose threshold is measured from this file (between its floor and its speech level), then a little room tone.
-LV=$(ffmpeg -hide_banner -nostats -i "$TMP/s1.wav" -af "asetnsamples=n=4410:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-" -f null - 2>/dev/null | sed -n 's/.*RMS_level=//p' | grep -v inf | sort -n)
-N=$(printf '%s\n' "$LV" | wc -l)
-FLOOR=$(printf '%s\n' "$LV" | sed -n "$((N/10+1))p"); SPEECH=$(printf '%s\n' "$LV" | sed -n "$((N*9/10+1))p")
-THR=$(awk -v f="$FLOOR" -v s="$SPEECH" 'BEGIN{t=f+(s-f)*0.3; if(t<f+4)t=f+4; if(t>s-15)t=s-15; if(t<f)t=f; t=10^(t/20); if(t<0.001)t=0.001; if(t>1)t=1; printf "%.4f", t}')
-ffmpeg -hide_banner -loglevel error -y -i "$TMP/s1.wav" -f lavfi -i "anoisesrc=color=pink:amplitude=0.004:sample_rate=$SR:duration=$DUR" -filter_complex "[0:a]agate=threshold=$THR:ratio=4:range=0.03:attack=5:release=250:detection=rms[a];[1:a]aformat=channel_layouts=$LAYOUT[n];[a][n]amix=inputs=2:duration=first:normalize=0" -ar "$SR" -c:a pcm_f32le "$TMP/s2.wav"
-# 3) loudness in two passes: measure, then apply with the measured values and linear=true, so it lands on the target.
-M=$(ffmpeg -hide_banner -i "$TMP/s2.wav" -af "loudnorm=I=$TARGET:TP=$PEAK:LRA=11:print_format=json" -f null - 2>&1 | sed -n '/^{/,/^}/p')
-v() { printf '%s' "$M" | sed -n "s/.*\"$1\" : \"\([^\"]*\)\".*/\1/p"; }
-ffmpeg -hide_banner -loglevel error -y -i "$TMP/s2.wav" -af "loudnorm=I=$TARGET:TP=$PEAK:LRA=11:measured_I=$(v input_i):measured_TP=$(v input_tp):measured_LRA=$(v input_lra):measured_thresh=$(v input_thresh):offset=$(v target_offset):linear=true" -ar "$SR" -c:a pcm_s16le "$OUT"
-# 4) what you delivered: integrated loudness and true peak. Compare them with the target; if off, fix and run again.
-ffmpeg -hide_banner -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tail -2
-```
+Why they look like this, and what to keep if you change one: `references/recipes.md`. Tested on recordings with hum at 50 and 60 Hz, heavy rumble, heavy hiss, big level dips, pops and clipped peaks. They
+need only `ffmpeg`, `ffprobe`, `awk` and `sed`.
 
 ### Recipe B: music under a voice-over
 
@@ -173,89 +178,26 @@ ffmpeg -hide_banner -loglevel error -y -i "$TMP/mix.wav" -af "loudnorm=I=$TARGET
 ffmpeg -hide_banner -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):" | tail -2
 ```
 
-## Why the recipes look like this
+## Voice
 
-Keep these if you must change one.
+- **Consent first.** Clone or imitate only the user's own voice or one with written consent (`voice.mjs` asks for
+  `--consent`). Never imitate a real person's voice otherwise; refuse and say why. Label AI voices.
+- Write for speaking: short sentences, one idea each, punctuation where a breath goes. Spell out numbers the way
+  they are said.
+- Make it line by line (one `voice.mjs` run per line or paragraph), so a bad line can be redone alone.
+- Check narration and lyrics against the Sound section of `references/slop.md`. Generic "epic" music and robotic
+  narration are the sound of slop.
 
-- **Hum is 50 Hz or 60 Hz, plus harmonics.** Notch both families and the first five harmonics. A high-pass alone leaves it.
-- **Rumble is below 80 Hz.** Cut it with a steep filter (the FIR here); a gentle one leaves a hump near 60 Hz.
-- **Denoise before you level.** Leveling lifts the hiss with the quiet words. Then gate the pauses and add room tone.
-- **Loudness takes two passes.** One pass of `loudnorm` misses the target. Measure, then apply the measured values with `linear=true`. Check the result with `ebur128`.
-- **Duck at least 12 dB** (16 here), starting 0.3 s before the voice and recovering over 0.5 s after it. Ducking 5 dB is not ducking.
-- **No sidechain unless you split the voice.** A label can feed only one filter. If you write `sidechaincompress`, split the voice with `asplit` first. The gain curve in Recipe B avoids the problem.
-- **Fades of 5 to 20 ms at every cut,** so nothing clicks.
-- **Length is exact.** Set it with `-t`, and fade the last second.
-
-## What Hildegard has
-
-Everything above needs only FFmpeg and Python. The rest of this section is for when Hildegard is linked: `hildegard_status`
-and `list_presets` show what's installed; `list_voices` shows the voices. Without Hildegard: for speech, use the voice
-tool your user has (or have them record it), and for transcripts any transcription tool; the cleaning, ducking, spot and
-measuring scripts work on any file.
-
-- **Speech:** `speak` turns a script into speech on the owner's GPU, in a voice from `list_voices`. Act a line with
-  tags in square brackets (`[whispers]`, `[laughs]`) and `[pause 0.5s]`; give one line of `direction` ("warm, close
-  to the mic"). `design_voice` makes a new voice from a description, and `keep_designed_voice` saves it.
-- **Changing and reading speech:** `convert_voice` says a recording in another voice, `transcribe` turns speech into
-  text with timings, and `dub` does both into another language. Long jobs return an id: poll `voice_job_status`.
-- **Cloning a real person's voice** happens only in the Studio, with that person reading a fresh consent line aloud.
-  `clone_voice` explains it; you can't start one. Never imitate a real person's voice any other way.
-- **Sound with picture:** LTX makes sound together with its video, from the prompt: say what is heard ("rain on a
-  tin roof, a kettle starting to whistle"). Wan makes none.
-- **Music:** Hildegard has no music model. Use music your user provides or a library track with a license that
-  allows the use, write a brief for a music model they run elsewhere (below), and mix it with Recipe B.
-- If a voice model isn't installed, `install_voice_model` downloads it. Its first call returns the license terms:
-  show them to your user word for word, and call again with `accept_license` only if they say yes.
+**Recording the user's own voice.** On Linux, `ffmpeg -f pulse -i default -ac 1 -ar 48000 voice_raw.wav` (stop with
+`q`); on macOS, `ffmpeg -f avfoundation -i ":0" -ac 1 -ar 48000 voice_raw.wav`; or any recorder app saving WAV. Record
+10 s of room silence first, keep the mic a hand's width away, then run `scripts/clean_voice.py` on it.
 
 ## Music
 
-If you have **hildegard-craft**, read it first for anything Hildegard makes; `references/slop.md` here is its slop
-catalogue, with a Sound section. Generic "epic" music and robotic narration are the sound of slop.
-
-For instrumental music, a jingle, a bed or a sound effect you can make without a model, use **hildegard-music**: presets
-and templates rendered by tested scripts, with its checks. The rest of this section is for briefing a music model or Suno.
-
-A music brief, not a mood word:
-
-- **Form and length:** "45 s: 8 bars intro, verse, lift at 0:28 on the door opening, ring out".
-- **Tempo and key:** "78 BPM, D minor".
-- **Instruments:** "felt piano, upright bass, brushed snare, no synth pads".
-- **Era or scene:** "late-night jazz club, 1958", by qualities, not by an artist's name.
-- **Where it sits:** under dialogue (sparse, no lead melody where words are) or in front (a music video).
-
-Lint lyrics with `review_prompt` and `medium: "music"` (Hildegard linked); without it, check them against the Sound
-section of `references/slop.md`. Stock lines ("set me free", "into the night") are slop. Write lyrics from one
-concrete scene.
-
-## Voice
-
-- **Consent first.** Never clone or imitate a real person's voice without their clear permission. Refuse and say why.
-- Write for speaking: short sentences, one idea each, punctuation where a breath goes. Read it aloud in your head.
-- Lint narration with `review_prompt` and `medium: "voice"` (Hildegard linked); without it, against the Sound section
-  of `references/slop.md`.
-- Generate line by line, so a bad line can be redone alone. Listen to every line; re-generate any that are flat,
-  rushed or mispronounced.
-
-### A person's own voice, for a voice-over
-
-You can't use your user's microphone from a chat, so ask Hildegard for a page that can. `record_link` with
-`kind: "voice"` and a short `purpose` gives a link that works once for 30 minutes. On your user's own computer it opens
-in a browser there, with nothing to set up. If they want to record on a phone, ask for `where: "phone"`: with
-Hildegard's link on you get a link and a QR code to show (if the answer says the link is public, tell them so). With none
-on, nothing is made; the answer gives a private route with its question, or says a phone link would be public. For a
-private one, ask them the sentence word for word and call `link_on` with `confirmed: true` and the plan id only after
-they say yes. A public link you can't turn on from a chat: tell them what the answer says (the Studio's “Record on your
-phone” button, or `hildegard tunnel cloudflare --quick` in a terminal) and offer to record on this computer. Show your
-user the link and the sentence it comes with, then call `recording_status` until it says received. The link is a secret for that person:
-don't paste it anywhere else. Then `clean_voice` with the `media_id`: it takes out hum, rumble, clicks and room noise,
-evens the level and sets it to -16 LUFS with the true peak under -1.5 dB (`target_lufs` and `peak` change that), and
-returns the loudness it measured. Listen to the cleaned file before you use it. The cleanup chain lives in one place,
-`tools/voice_clean.py`; point to that file and don't write the filters out again.
-
-Put it over a film with `export_film` and `voiceover: { media_id }`. The film's own sound ducks 12 dB while the voice
-speaks (`duck_db`), `start_seconds` and `gain_db` place and level it, and the mix is set to -14 LUFS and -1 dBTP at the
-film's length. For video of a person, `record_link` with `kind: "video"`; `clean_voice` cleans its sound and keeps
-the picture.
+For instrumental music, a jingle, a bed or an effect made by script, use **hildegard-music**. For a song or a music
+model, the **hildegard** skill's `HG/hildegard/references/song-suno.md` (**HG** is the folder that holds the Hildegard
+skills). Brief music by form and length in seconds, tempo and key,
+named instruments and where it sits (under dialogue: sparse, no lead melody where words are), never by an artist.
 
 ## Sound design
 
@@ -268,82 +210,22 @@ Every shot has a sound even if nothing "happens": a room tone, wind, distant tra
 Change the ambience exactly on the cut when the place changes; overlap it a few frames (a J or L cut) to carry the
 viewer across.
 
-## Spatial and demo audio
-
-For listener-relative 3D scenes, camera-cut continuity, focus-preserving mixes, locked stems, and frame-clocked demo cues,
-use `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav --json` (needs Python 3 + NumPy, install with
-`python3 -m pip install numpy`, and FFmpeg for two-pass EBU R128 loudness; never assumes FFmpeg `sofalizer`).
-
-- **Coordinate frame (right-handed metres):** `+X` is right, `-X` is left, `+Y` is up, `-Z` is forward, `+Z` is behind.
-  Default listener sits at `"pos": [0, 0, 0]`, `"forward": [0, 0, -1]`, `"up": [0, 1, 0]`. A source 2 m right and 1 m in front
-  is `"pos": [2.0, 0.0, -1.0]`; a source 1.5 m left and 1 m in front is `"pos": [-1.5, 0.0, -1.0]`.
-- **Binaural cues and mono safety:** `spatial_mix.py` applies analytical Woodworth ITD, head-shadow ILD, inverse-distance
-  attenuation (`ref_distance`, `rolloff`), HF air absorption, `obstruction` (`0.0` to `1.0`), and radial Doppler (`vel`),
-  while keeping stereo-to-mono correlation at least `+0.2`.
-- **Camera cuts:** list pose jumps in `"camera_cuts": [{"t": 1.0, "listener": {"pos": [0, 0, 0], "forward": [0, 0, 1], "up": [0, 1, 0]}}]`
-  with `"camera_cut_fade_ms"` set to `6.0` (always `<= 8.0` ms) so cuts never click.
-- **Focus margin and locked stems:** tag speech/lead with `"role": "focus"` and competing layers with `"role": "bed"`.
-  Set `"focus_margin_db": 8.0` so the focus stem stays at least 6 dB above the bed across fullband and the 300-3400 Hz phone band.
-  Set `"locked": true` on a stem that must pass through untouched.
-- **Demo cues and quiet windows:** set `"fps"` (`30` or `60`), put UI/action impulses in `"cues"` with `"frame"` and `"group"`,
-  and set `"gesture_dedupe_ms"` (`100` to `120`) so rapid double-taps collapse to one click. List protected silences in
-  `"quiet_windows": [[t0, t1]]` so peaks stay under `-45 dBFS`.
-- **Loudness target:** set `"target_lufs": -16` (speech/podcast) or `-14` (film) and `"peak_dbtp": -1.0`. Omit `"target_lufs"`
-  only when preserving raw distance/obstruction attenuation.
-
-Exact `spatial_mix.py` JSON shape (include only the keys the brief asks for):
-
-```json
-{
-  "duration_s": 2.0,
-  "sample_rate": 48000,
-  "fps": 30,
-  "listener": { "pos": [0, 0, 0], "forward": [0, 0, -1], "up": [0, 1, 0] },
-  "camera_cut_fade_ms": 6.0,
-  "camera_cuts": [{ "t": 1.0, "listener": { "pos": [0, 0, 0], "forward": [0, 0, 1], "up": [0, 1, 0] } }],
-  "focus_margin_db": 8.0,
-  "gesture_dedupe_ms": 120,
-  "quiet_windows": [[1.0, 1.4]],
-  "target_lufs": -16,
-  "peak_dbtp": -1.0,
-  "sources": [
-    {
-      "role": "focus",
-      "spatial": false,
-      "locked": false,
-      "signal": { "kind": "voice", "gain": 0.4 }
-    },
-    {
-      "role": "bed",
-      "spatial": true,
-      "pos": [2.0, 0.0, -1.0],
-      "vel": [0.0, 0.0, 0.0],
-      "ref_distance": 1.0,
-      "rolloff": 1.0,
-      "obstruction": 0.0,
-      "signal": { "kind": "tone", "freq_hz": 440, "gain": 0.35 }
-    }
-  ],
-  "cues": [
-    { "frame": 15, "group": "ui", "signal": { "kind": "click", "gain": 0.45 } }
-  ]
-}
-```
-
-Valid `signal.kind` values are `"tone"`, `"voice"`, `"bed"`, `"noise"`, `"click"`, and `"file"` (with `"path"`).
-Check any finished spatial render with `python3 -B <folder>/scripts/spatial_mix.py --check out.wav --spec spec.json`.
-
 ## Mix and master
 
 - Speech is the reference: everything else sits under it.
-- Duck music under speech with Recipe B or `duck_mix.py`.
-- Master to about -14 LUFS integrated with true peak under -1 dB for a film (speech-only: -16 LUFS), with the two-pass loudnorm in the recipes.
-- Check: `python3 -B <folder>/scripts/measure.py final.wav` (it reads a finished video's sound too; with Hildegard installed,
-  `hildegard review final.mp4 --audio` also works). `clipping` or `loudness` failing means fix the mix, not the
-  limiter.
+- Duck music under speech at least 12 dB, with Recipe B or `duck_mix.py`.
+- Film: about -14 LUFS integrated, true peak under -1 dBTP. Speech only: -16 LUFS. Use the two-pass loudnorm in the
+  recipes.
+- Check: `python3 -B <folder>/scripts/measure.py final.wav`. `clipping` or `loudness` failing means fix the mix, not the limiter.
+
+## Neon notes
+
+- Put every timing in seconds on a timeline (0.0 s music in, 1.5 s voice, 18.5 s sting), never "after a beat".
+- Use the scripts' exact flags as written here; don't invent ffmpeg options or filter names.
+- Keep the voice script to the word count step 1 set; count it before you hand it over.
 
 ## Deliver
 
-Listen through once, start to end, before you say it's done. Tell your user what is in the mix, its loudness, and
-where any sound came from (generated, their files, a library and its license). Report measured checks (loudness, true peak,
-L/R azimuth, ITD, mono correlation, quiet windows) and state plainly that personalized HRTF perception requires human ears.
+Tell the user what is in the mix, its measured loudness and true peak, and where every sound came from (their files,
+a free source and its license, an AI voice and its license). For spatial work, report the measured checks and say
+plainly that personal HRTF perception needs human ears.
