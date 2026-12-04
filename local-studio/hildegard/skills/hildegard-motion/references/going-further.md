@@ -21,7 +21,7 @@ reuse `motion.py`'s own measurements.
 
 ```python
 # Save this in your working folder and run it with `python3 -B yours.py`: without -B, Python writes
-# __pycache__ into <folder>, the plugin, and Local Studio turns Hildegard's tools off.
+# __pycache__ into <folder>, the plugin, and Local Studio asks the person to allow it again.
 import sys; sys.path.insert(0, "<folder>/scripts")  # this skill's scripts folder
 import motion
 

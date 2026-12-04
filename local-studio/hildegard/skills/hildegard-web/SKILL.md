@@ -9,11 +9,9 @@ description: Use for any web page, site, landing page, portfolio, product page o
 
 The person's request is at the top of this message and after `</skill>`.
 
-First call the `site_templates` tool, pick the template that fits, and start a site with `site_new`. If you have no Hildegard tools, copy a template folder from `<folder>/templates/` into a new `site/` folder in the working folder and work there, never in `<folder>`.
+First pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
-
-Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.
 
 A generated web page is slop when it's the template: a centred hero with a gradient, three icon cards, a testimonial
 strip, "Unlock the power of…", and a phone layout nobody looked at. A good page is made the way a designer makes one:

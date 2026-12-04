@@ -9,13 +9,11 @@ description: Use for any 3D model, sculpture, figurine, game asset, relief or li
 
 The person's request is at the top of this message and after `</skill>`.
 
-First write the brief (section 1), then call the `loop_start` tool with `kind` model (and `print` and `size_mm` for a print). If you have no Hildegard tools, build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).
+First write the brief (section 1), then build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).
 
 In Local Studio, printing belongs to the Gantrel plugin: when it is installed, use its /plan and /print commands (Gantrel owns slicing, printer checks and printing). Without Gantrel, hand the person the mesh file (STL or 3MF) and stop there.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
-
-Hildegard's tools (`hildegard_status`, `loop_start` and the rest) are here once the person allows the Hildegard plugin in Local Studio's Settings, Plugins. If you don't have them, use this skill's way without Hildegard.
 
 A 3D model made in one shot is slop: it reads from the front and collapses from the side, it has holes a slicer
 chokes on, and it is the wrong size. Make it the way a sculptor does: big masses first, turned and checked from every
@@ -77,8 +75,8 @@ scripts/mesh_kit.py`) is plain numpy: watertight
 primitives (box, sphere, cylinder), transforms, signed-distance modeling, and writers for OBJ, STL and GLB, so a
 model can be made and sent from any Python, including a chatbot's. To use it here, write your build script in your
 working folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run
-it as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio turns
-Hildegard's tools off.
+it as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio asks
+the person to allow the plugin again.
 
 ### Blender by script
 
