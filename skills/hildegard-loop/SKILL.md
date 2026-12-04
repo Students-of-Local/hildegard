@@ -1,62 +1,74 @@
 ---
 name: hildegard-loop
-description: Use when a 3D model, image, video or sound needs several rounds, or when asked to keep improving something on its own - generate, render, critique, refine, by hand or as an agent run.
+description: Use when a 3D model, image, video, sound or web page needs several rounds, or when asked to keep improving something on its own, as render, critique and refine rounds driven by a script.
 ---
 
 # The loop: generate, render, critique, refine
 
 Most generated work fails because nobody looked at it before the next attempt. The loop makes looking the price of
-the next attempt: Hildegard takes round two only after round one has been critiqued, and every answer must point at
-the view, frame or check that shows it. Read **hildegard-craft** first; for 3D, **hildegard-3d**; for a part to
+the next attempt: `scripts/loop.py` takes round two only after round one has been critiqued, and every answer must
+point at the view, frame or check that shows it. Read **hildegard-craft** first; for 3D, **hildegard-3d**; for a part to
 print, **hildegard-print**; for a website, **hildegard-web**.
 
-This skill works alone. The loop is a habit, not a program: render, look, answer honestly, change one thing. With
-Hildegard linked it is four tools that measure and draw each round (below). Without Hildegard, you run the same loop
-by hand, with the checkers bundled in `scripts/` (section "The loop by hand").
+Run every command from your working folder; the loop keeps its state in `loop.json` there. The checkers need Python
+packages; install them once with `python3 -m pip install pillow numpy av` (a model needs only numpy and Pillow, a
+still image no PyAV). Without them, FFmpeg and `ffprobe` still give length, size, loudness and black frames, and you
+judge the pictures by looking at them.
 
-## The four tools (with Hildegard linked)
+## Quick path
 
-| Step | Tool | What happens |
+If you read nothing else, do these steps.
+
+1. **Start** with the brief and the targets:
+   `python3 scripts/loop.py start --kind model --for "a hallway shelf" --what "a standing heron finial" --specific "the S-curve neck" --specific "a flat base" --print --size-mm 40x40x120`.
+   Kinds: `model`, `web`, `image`, `video`, `audio`. Rounds: 6 for a model, 5 for the web, 3 otherwise
+   (`--rounds` up to 12). It prints the questions you answer every round.
+2. **Render** the round into its own file (`round-1.stl`, `round-2.png`, `site-1/`), never over the last one.
+3. **Submit** it: `python3 scripts/loop.py submit round-1.stl --note "what changed"`. It runs the checker for the kind,
+   writes `spec-1.json` and the sheet, and prints every check, `fail` first. A web round prints the screenshot command
+   and the checks to audit by hand.
+4. **Look** at the sheet (it is an image: open it) view by view, frame by frame.
+5. **Critique** in `critique-1.json`, one answer per question, then
+   `python3 scripts/loop.py critique critique-1.json`. It answers `ready`, `revise` or `stop`.
+6. **Change one thing**, the one that fixes the first failing check or the worst "no", and go to step 2.
+7. **Finish**: `python3 scripts/loop.py finish --note "what it is and what still fails"`. It delivers the best round
+   (fewest fails, then fewest noes), not always the last, and writes `final.md`.
+
+The critique file:
+
+```json
+{"answers": [
+  {"answer": "yes", "evidence": "front and left views: the S-curve and the flat base both show"},
+  {"answer": "no", "evidence": "check overhang: fail at 58 degrees under the beak"},
+  {"answer": "yes", "evidence": "all eight silhouettes read as a heron"},
+  {"answer": "yes", "evidence": "check size: 39.6 x 40.1 x 119.8 mm"},
+  {"answer": "yes", "evidence": "top view: one body, no floating bits"}],
+ "change": "tilt the beak up 15 degrees so its underside is under 45 degrees"}
+```
+
+`python3 scripts/loop.py status` shows every round, its failing checks, verdict and change.
+
+## The checkers alone
+
+`loop.py` runs these for you. To check one file outside a loop, write `spec.json` and run the checker yourself; each
+prints `{"id", "status", "detail"}` for every check, `fail` first.
+
+| Kind | Run | It gives you |
 | --- | --- | --- |
-| Start | `loop_start` | The brief (for, what, specifics) and the targets: `kind` model, web, image, video or audio; for a model `print`, `size_mm`, `bed_mm`, `max_triangles`, and for a print `fits`, `views`, `print_pose`, `evidence`; for the web `pages`, `dark`; for media `final`, `seconds`, `audio`. Returns the questions you'll answer each round |
-| Render | `loop_submit` | Send a version: `file_path` (an agent on the same computer; a site's folder is packed), `text` or `data` (any app), `take_id` (a take Hildegard rendered) or `still_id` (a still it drew). Hildegard measures it and draws it, and returns the checks and the sheet |
-| Critique | `loop_critique` | Every question, `yes` or `no`, each with its evidence, and the one change for the next round. The answer is `ready`, `revise` (with the fixes) or `stop` (no rounds left) |
-| Deliver | `loop_finish` | The round to deliver (the best, not always the last) and an honest note. A print loop also writes the print sheet |
+| model | `{"path": "round-1.stl", "sheet": "sheet-1.png", "print": true, "size_mm": [40, 40, 120]}` then `python3 scripts/review_mesh.py spec.json` | the model checks as JSON, and eight views with silhouettes |
+| image, video, audio | `{"path": "round-1.mp4", "sheet": "sheet-1.jpg", "final": false, "seconds": 8, "audio": true}` then `python3 scripts/review_media.py spec.json` | the media checks as JSON, and nine frames of a video |
+| variants side by side | `python3 scripts/contact_sheet.py sheet.png a.png b.png c.png --title "Round 2"` | one labelled sheet to answer "B3" from |
 
-`loop_status` shows a loop's rounds, critiques and changes. Rounds: 6 for a model, 5 for the web, 3 otherwise (`max_rounds` up to
-12). Every round stays in Hildegard, so your user can go back to an earlier one.
-
-## The loop by hand (without Hildegard)
-
-1. **Start.** Write `brief.md`: what it is for, what it is, three specifics, and the targets (size, length, bed,
-   loudness). Keep `rounds.md`: one entry per round with what you changed, what the checks said, your critique, and
-   the one change for the next round. Rounds: 6 for a model, 5 for a site, 3 otherwise.
-2. **Render** the round into its own file (`round-1.png`, `round-2.stl`), never over the last one.
-3. **Measure and draw it.** Write `spec.json` and run the checker for the kind. The checkers need Python packages;
-   install them once with `python3 -m pip install pillow numpy av` (the model checker needs only numpy and Pillow, `contact_sheet.py` only
-   Pillow, and a still image no PyAV). Without them, FFmpeg and `ffprobe` still give length, size, loudness and black
-   frames, and you judge the pictures by looking at them:
-
-   | Kind | Run | It gives you |
-   | --- | --- | --- |
-   | model | `{"path": "round-1.stl", "sheet": "sheet-1.png", "print": true, "size_mm": [40, 40, 120]}` then `python3 scripts/review_mesh.py spec.json` | the model checks as JSON, and eight views with silhouettes |
-   | image, video, audio | `{"path": "round-1.mp4", "sheet": "sheet-1.jpg", "final": false, "seconds": 8, "audio": true}` then `python3 scripts/review_media.py spec.json` | the media checks as JSON, and nine frames of a video |
-   | variants side by side | `python3 scripts/contact_sheet.py sheet.png a.png b.png c.png --title "Round 2"` | one labelled sheet to answer "B3" from |
-   | web | render each page at 390, 820 and 1440 px wide, light and dark, then audit them against the web checks below | the screens to look at |
-
-   Each checker prints `{"id", "status", "detail"}` for every check; `fail` comes first.
-
-   **Web checks.** Go down these against the screens and the files, `fail` rows first (warn where marked):
-   `loads`, `errors`: the page settles and no script throws. `overflow`: nothing wider than the screen. `contrast`: text
-   meets WCAG AA. `alt`, `images`: every image has `alt` and loads. `names`, `labels`: every button, link and field has a
-   name. `targets`: tap targets at least 44 × 44 px on a phone (warn). `text-size`, `measure`: body text 16 px or more,
-   lines under about 80 characters (warn). `fonts`, `headings`: three families at most, no skipped heading level, one
-   `h1` (warn). `head`: viewport meta and title (fail), description and language (warn). `placeholder`, `stock-copy`,
-   `emoji-icons`: no lorem ipsum, no "unlock the power of" copy, no emoji as icons. `offline`, `weight`, `image-size`: no
-   requests off the site, a light page, images no bigger than shown. `dark`, `motion`, `focus`: dark designed when asked
-   for, reduced motion respected, focus outlines kept.
-4. **Critique** exactly as below, and write it in `rounds.md`. Then change one thing and go to step 2.
-5. **Finish** with the best round, not always the last, and a note that says what it is and what still fails.
+**Web checks.** Render each page at 390, 820 and 1440 px wide, light and dark (the command is in **hildegard-web**),
+then go down these against the screens and the files, `fail` rows first (warn where marked):
+`loads`, `errors`: the page settles and no script throws. `overflow`: nothing wider than the screen. `contrast`: text
+meets WCAG AA. `alt`, `images`: every image has `alt` and loads. `names`, `labels`: every button, link and field has a
+name. `targets`: tap targets at least 44 × 44 px on a phone (warn). `text-size`, `measure`: body text 16 px or more,
+lines under about 80 characters (warn). `fonts`, `headings`: three families at most, no skipped heading level, one
+`h1` (warn). `head`: viewport meta and title (fail), description and language (warn). `placeholder`, `stock-copy`,
+`emoji-icons`: no lorem ipsum, no "unlock the power of" copy, no emoji as icons. `offline`, `weight`, `image-size`: no
+requests off the site, a light page, images no bigger than shown. `dark`, `motion`, `focus`: dark designed when asked
+for, reduced motion respected, focus outlines kept.
 
 ## How to critique
 
@@ -72,45 +84,34 @@ by hand, with the checkers bundled in `scripts/` (section "The loop by hand").
 - **Failing checks come first.** A model that isn't watertight, a take with blown highlights, a sound that clips:
   fix the measured failure before the matters of taste.
 
-## Iterating media Hildegard renders
+## Iterating generated media
 
-For a shot or a still, the loop wraps the renders you already make:
+For a shot or a still from the user's image or video model, the loop wraps the renders they already make: start with
+`--kind video` (or `image`) and `--final`, `--seconds`, `--audio` as the shot asks; download each take to its own file
+and submit it with a note of the prompt, seed and settings; change one thing in the prompt or the settings and render
+again with the same seed unless the seed is the change.
 
-1. `loop_start` with `kind` video (or image), and `final`, `seconds`, `audio` as the shot asks.
-2. Render with `direct_shot` (or `make_character_stills`), wait for it, then `loop_submit` with its `take_id` (or
-   `still_id`) and a note on the prompt and settings.
-3. Critique; change one thing in the prompt or the settings; render again with the same seed unless the seed is the
-   change.
+## Handing the loop to an agent
 
-## A coding agent that loops on its own (with Hildegard installed)
+The loop runs unattended in any coding agent that has a shell: give it this skill, the brief and the start command,
+and tell it to finish when `critique` answers `ready` or `stop`. It works in its own folder, sends each round by path
+and never starts a loop your user didn't ask for. Read `loop.json` and `final.md` to see where it got to.
 
-Your user can hand a whole loop to a coding agent on their computer. Hildegard starts it with its MCP tools and these
-skills in a workspace of its own, within each provider's terms (https://github.com/Students-of-Local/hildegard/blob/9180348/docs/agent-terms.md):
+## What each kind measures
 
-```sh
-hildegard loop run codex "a standing heron finial, 120 mm, for an FDM print" --kind model --print --size 40x40x120
-hildegard loop run claude-code "a lithophane of the attached photo" --kind model --print --add-dir ~/Pictures/heron
-hildegard loop run omp "a low-poly fox for a web game, under 3,000 triangles" --kind model --use local --model ollama/qwen3-coder
-```
-
-- With a Claude or ChatGPT plan, only your user starts a run, and it's paced like a person working; `--use key`
-  (their API key, from the keychain) is the way to run on a schedule or for longer.
-- The agent builds in its workspace (Blender, OpenSCAD, Python, whatever is installed), sends each round by path,
-  critiques it, and finishes with the best round. `hildegard loop show <id>` shows where it got to; the result's
-  `loop` field names it.
-- Never start a run your user didn't ask for, and never put a key on a command line.
-
-## Beyond 3D
-
-The loop is a renderer and a rubric per kind, and each kind's checks are the measurable half of the quality bar:
-
-| Kind | Hildegard measures | The sheet |
+| Kind | Measured | The sheet |
 | --- | --- | --- |
-| model | watertight, manifold, winding, volume, bodies, debris, size; for prints units, bed, base, overhang, balance, slender, interference and fits between parts, likeness to the photo, and slicing (time, grams, cost) | eight views, a top or bottom view, silhouettes, and the photo's outline against the model |
-| web | loads, errors, overflow, contrast, alt, images, names, labels, tap targets, text size, line length, fonts, headings, head, stand-in and stock copy, emoji icons, offline, weight, image size, dark, motion, focus | every page's first screen and whole page at phone, tablet and desktop width, light and dark, with problems outlined |
+| model | watertight, manifold, winding, volume, bodies, debris, size; for prints units, bed, base, overhang, balance, slender, interference and fits between parts | eight views, a top or bottom view, silhouettes |
+| web | the web checks above, by your audit | your screenshots at three widths, light and dark |
 | image | size, highlights, shadows, contrast, colour | the image |
 | video | size, length, highlights, colour, black frames, frozen, flicker, sound clipping and loudness | nine frames, start to end |
 | audio | clipping and loudness | none: you can't hear it, so say what was measured and ask your user to listen |
 
-When a piece isn't one of these (a poster as SVG, a song's lyrics), loop by hand the same way: render it (a PNG of
-the SVG), send the render as an image round, and critique that.
+When a piece isn't one of these (a poster as SVG, a song's lyrics), loop the same way: render it (a PNG of the SVG),
+submit the render as an image round, and critique that.
+
+## Neon notes
+
+- Answer every question with the view, frame or check id that shows it; `loop.py` refuses an answer without evidence.
+- One change per round, written in `change`. Never several.
+- Report the verdict and the failing checks as printed; never claim a round you did not submit.

@@ -140,9 +140,9 @@ export const EDITS = [
   {
     file: 'hildegard-loop/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: 'Write `spec.json` and run the checker for the kind.',
+    find: 'To check one file outside a loop, write `spec.json` and run the checker yourself;',
     replace:
-      'Write `spec.json` in your working folder and run the checker for the kind from there, never in `<folder>`.',
+      'To check one file outside a loop, write `spec.json` in your working folder and run the checker from there, never\nin `<folder>`;',
   },
   {
     file: 'hildegard-3d/SKILL.md',
@@ -261,7 +261,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-loop': [
-    'First write the brief and pick the `kind` (model, web, image, video or audio). Then follow "The loop by hand" below, one change per round.',
+    'First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start` from your working folder and follow the Quick path below, one change per round.',
     folder,
   ],
   'hildegard-design': [

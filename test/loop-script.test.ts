@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// skills/hildegard-loop/scripts/loop.py: the loop's gates (critique before the next round, a new file per round,
+// evidence for every answer) and the checker it runs for each kind.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from './support/vitest.ts';
+
+const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+const script = resolve(import.meta.dirname, '../skills/hildegard-loop/scripts/loop.py');
+const havePillow = spawnSync(python, ['-c', 'import numpy, PIL']).status === 0;
+let dir: string;
+
+function loop(...args: string[]) {
+  const r = spawnSync(python, ['-B', script, ...args], { cwd: dir, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr, json: r.status === 0 ? JSON.parse(r.stdout) : null };
+}
+
+function critique(name: string, answers: { answer: string; evidence: string }[], change = '') {
+  writeFileSync(join(dir, name), JSON.stringify({ answers, change }));
+  return loop('critique', name);
+}
+
+const yes = (n: number) =>
+  Array.from({ length: n }, () => ({ answer: 'yes', evidence: 'phone 390 light: first screen' }));
+
+describe('loop.py', () => {
+  beforeEach(() => {
+    dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'hg-loop-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('starts a loop with the kind default rounds and refuses to start over it', () => {
+    const s = loop(
+      'start',
+      '--kind',
+      'model',
+      '--for',
+      'a shelf',
+      '--what',
+      'a heron finial',
+      '--specific',
+      'beak',
+    );
+    expect(s.code).toBe(0);
+    expect(s.json.max_rounds).toBe(6);
+    expect(s.json.questions.length).toBe(5);
+    const again = loop('start', '--kind', 'web', '--for', 'x', '--what', 'y', '--specific', 'z');
+    expect(again.code).toBe(1);
+    expect(again.err).toMatch(/already exists/);
+    expect(
+      loop('start', '--kind', 'web', '--for', 'x', '--what', 'y', '--specific', 'z', '--force').code,
+    ).toBe(0);
+  });
+
+  it('refuses a submit with no loop and a missing file', () => {
+    expect(loop('submit', 'site').err).toMatch(/no loop\.json/);
+    loop('start', '--kind', 'web', '--for', 'neighbours', '--what', 'a bakery page', '--specific', 'prices');
+    expect(loop('submit', 'nope').err).toMatch(/nope was not found/);
+  });
+
+  it('gates every round: critique first, evidence for each answer, a new file, one named change', () => {
+    loop(
+      'start',
+      '--kind',
+      'web',
+      '--for',
+      'neighbours',
+      '--what',
+      'a bakery page',
+      '--specific',
+      'prices',
+      '--rounds',
+      '3',
+    );
+    mkdirSync(join(dir, 'site-1'));
+    mkdirSync(join(dir, 'site-2'));
+    const r1 = loop('submit', 'site-1', '--note', 'first draft');
+    expect(r1.code).toBe(0);
+    expect(r1.json.audit).toContain('overflow');
+    expect(r1.json.audit.length).toBeGreaterThan(20);
+    expect(loop('submit', 'site-2').err).toMatch(/round 1 has no critique/);
+    expect(critique('c1.json', yes(2)).err).toMatch(/5 questions need 5 answers/);
+    const noEvidence = [...yes(4), { answer: 'no', evidence: '' }];
+    expect(critique('c1.json', noEvidence).err).toMatch(/needs evidence/);
+    const oneNo = [...yes(4), { answer: 'no', evidence: 'dark 1440: headline lost on the ground' }];
+    expect(critique('c1.json', oneNo).err).toMatch(/name the one change/);
+    const c1 = critique('c1.json', oneNo, 'lift the dark ground to #16181d');
+    expect(c1.json.verdict).toBe('revise');
+    expect(loop('submit', 'site-1').err).toMatch(/render each round into a new file/);
+    expect(loop('submit', 'site-2').code).toBe(0);
+    expect(critique('c2.json', yes(5)).json.verdict).toBe('ready');
+    mkdirSync(join(dir, 'site-3'));
+    expect(loop('submit', 'site-3').err).toMatch(/the loop is ready/);
+    const f = loop('finish', '--note', 'Checked at three widths; not on a real phone.');
+    expect(f.json.delivered).toBe(2);
+    expect(readFileSync(join(dir, 'final.md'), 'utf8')).toContain('Questions answered no: none');
+  });
+
+  it('stops when the rounds run out and delivers the best round, not the last', () => {
+    loop('start', '--kind', 'web', '--for', 'x', '--what', 'y', '--specific', 'z', '--rounds', '2');
+    mkdirSync(join(dir, 'a'));
+    mkdirSync(join(dir, 'b'));
+    loop('submit', 'a');
+    critique('c1.json', [...yes(4), { answer: 'no', evidence: 'phone 390: overflow' }], 'clip the overflow');
+    loop('submit', 'b');
+    const two = [
+      ...yes(3),
+      ...Array.from({ length: 2 }, () => ({ answer: 'no', evidence: 'desktop 1440: broken' })),
+    ];
+    expect(critique('c2.json', two, 'revert').json.verdict).toBe('stop');
+    expect(loop('finish', '--note', 'Round 1 is better.').json.delivered).toBe(1);
+  });
+
+  it.skipIf(!havePillow)('runs the media checker on an image round and writes the spec and the sheet', () => {
+    const make =
+      'import sys, numpy as np; from PIL import Image; y, x = np.mgrid[0:480, 0:640]; ' +
+      'Image.fromarray(np.dstack([x % 256, y % 256, (x + y) % 256]).astype(np.uint8)).save(sys.argv[1])';
+    expect(spawnSync(python, ['-c', make, join(dir, 'round-1.png')]).status).toBe(0);
+    loop('start', '--kind', 'image', '--for', 'a cover', '--what', 'a test card', '--specific', 'gradient');
+    const r = loop('submit', 'round-1.png');
+    expect(r.code).toBe(0);
+    expect(r.json.checks.length).toBeGreaterThan(0);
+    expect(existsSync(join(dir, 'spec-1.json'))).toBe(true);
+    expect(existsSync(join(dir, 'sheet-1.jpg'))).toBe(true);
+  });
+});
