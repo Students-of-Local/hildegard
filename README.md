@@ -26,25 +26,29 @@ local models. Each skill tells an agent how to do one kind of creative work well
 Each folder in [`skills/`](skills/) is one skill: a `SKILL.md` the agent reads, plus the references and scripts it
 names.
 
-| Skill | What it is for |
-| --- | --- |
-| [hildegard](skills/hildegard/) | The router for any creative or writing request: it picks the one skill the task needs, and covers fiction, essays and papers itself |
-| [hildegard-3d](skills/hildegard-3d/) | 3D models, sculptures, figurines, game assets, reliefs and lithophanes in Blender, OpenSCAD or code, measured and drawn each round |
-| [hildegard-art](skills/hildegard-art/) | Art, illustration, key art, mood boards and a visual style |
-| [hildegard-blog](skills/hildegard-blog/) | Blog posts, newsletters, emails, bios and announcements in a person's own voice, learned from their samples and edits |
-| [hildegard-craft](skills/hildegard-craft/) | The brief before a piece and the review after it: lint the prompt, score against the rubric, decide whether to deliver |
-| [hildegard-design](skills/hildegard-design/) | Posters, flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG at their exact size and read back |
-| [hildegard-film](skills/hildegard-film/) | Videos, scenes, short films, ads and music videos, planned shot by shot |
-| [hildegard-game](skills/hildegard-game/) | Interactive 3D scenes and browser games in Three.js, with procedural effects, a fixed-timestep simulation and spatial audio |
-| [hildegard-loop](skills/hildegard-loop/) | Several rounds on one piece: generate, render, critique and refine, by hand or as an agent run |
-| [hildegard-motion](skills/hildegard-motion/) | Animation drawn in code: title cards, promos, explainers, kinetic type, data reveals and lower thirds, rendered and checked |
-| [hildegard-music](skills/hildegard-music/) | Music, jingles, beds, sound effects, ambience and nature soundscapes from recipes, rendered and loudness-checked |
-| [hildegard-openscad](skills/hildegard-openscad/) | Exact parametric parts in OpenSCAD: brackets, mounts, boxes, snap fits, clips, threads, knobs and gears |
-| [hildegard-photo-edit](skills/hildegard-photo-edit/) | Photo edits: straighten, crop, color, retouch, denoise and resize, with tested Python tools and ImageMagick recipes |
-| [hildegard-print](skills/hildegard-print/) | Functional 3D prints from a brief, photo or listing: fits checked, sliced with time, grams and cost, and a print sheet |
-| [hildegard-sound](skills/hildegard-sound/) | Voice cleanup, hum and hiss removal, podcast and sermon audio, music under a voice-over, mixing and mastering with FFmpeg |
-| [hildegard-video-edit](skills/hildegard-video-edit/) | Video edits with FFmpeg: reels from clips, short films from long recordings, titles, grade, captions, vertical cuts and loudness |
-| [hildegard-web](skills/hildegard-web/) | Web pages, sites, landing pages and UI mockups in real HTML and CSS, rendered at phone, tablet and desktop in both themes and audited |
+| Skill | What it is for | Gemini web |
+| --- | --- | --- |
+| [hildegard](skills/hildegard/) | The router for any creative or writing request: it picks the one skill the task needs, and covers fiction, essays and papers itself | folder |
+| [hildegard-3d](skills/hildegard-3d/) | 3D models, sculptures, figurines, game assets, reliefs and lithophanes in Blender, OpenSCAD or code, measured and drawn each round | upload |
+| [hildegard-art](skills/hildegard-art/) | Art, illustration, key art, mood boards and a visual style | upload |
+| [hildegard-blog](skills/hildegard-blog/) | Blog posts, newsletters, emails, bios and announcements in a person's own voice, learned from their samples and edits | upload |
+| [hildegard-craft](skills/hildegard-craft/) | The brief before a piece and the review after it: lint the prompt, score against the rubric, decide whether to deliver | upload |
+| [hildegard-design](skills/hildegard-design/) | Posters, flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG at their exact size and read back | upload |
+| [hildegard-film](skills/hildegard-film/) | Videos, scenes, short films, ads and music videos, planned shot by shot | upload |
+| [hildegard-game](skills/hildegard-game/) | Interactive 3D scenes and browser games in Three.js, with procedural effects, a fixed-timestep simulation and spatial audio | upload |
+| [hildegard-loop](skills/hildegard-loop/) | Several rounds on one piece: generate, render, critique and refine, by hand or as an agent run | upload |
+| [hildegard-motion](skills/hildegard-motion/) | Animation drawn in code: title cards, promos, explainers, kinetic type, data reveals and lower thirds, rendered and checked | folder |
+| [hildegard-music](skills/hildegard-music/) | Music, jingles, beds, sound effects, ambience and nature soundscapes from recipes, rendered and loudness-checked | folder |
+| [hildegard-openscad](skills/hildegard-openscad/) | Exact parametric parts in OpenSCAD: brackets, mounts, boxes, snap fits, clips, threads, knobs and gears | upload |
+| [hildegard-photo-edit](skills/hildegard-photo-edit/) | Photo edits: straighten, crop, color, retouch, denoise and resize, with tested Python tools and ImageMagick recipes | folder |
+| [hildegard-print](skills/hildegard-print/) | Functional 3D prints from a brief, photo or listing: fits checked, sliced with time, grams and cost, and a print sheet | upload |
+| [hildegard-sound](skills/hildegard-sound/) | Voice cleanup, hum and hiss removal, podcast and sermon audio, music under a voice-over, mixing and mastering with FFmpeg | folder |
+| [hildegard-video-edit](skills/hildegard-video-edit/) | Video edits with FFmpeg: reels from clips, short films from long recordings, titles, grade, captions, vertical cuts and loudness | folder |
+| [hildegard-web](skills/hildegard-web/) | Web pages, sites, landing pages and UI mockups in real HTML and CSS, rendered at phone, tablet and desktop in both themes and audited | folder |
+
+**Gemini web** says how the skill gets into the Gemini web app, which takes at most 10 files per skill and no zips:
+"upload" fits as is; "folder" carries more files (scripts, presets, references) and needs a folder install in agy,
+the Gemini CLI or another agent. [GEMINI.md](GEMINI.md) has the paths.
 
 The skills call programs you install yourself, such as FFmpeg, ImageMagick, OpenSCAD, Blender and Python with numpy
 and Pillow. Each skill names what it needs.
@@ -58,12 +62,15 @@ and Pillow. Each skill names what it needs.
 /plugin install hildegard@hildegard
 ```
 
-**Gemini and Antigravity.** Copy the skill folders into Gemini's skills folder:
+**Gemini and Antigravity.** Copy the skill folders into the Antigravity CLI's skills folder, or link each one into
+the Gemini CLI. [GEMINI.md](GEMINI.md) has the answer rules for Gemini 4 Neon; copy it to `~/.gemini/GEMINI.md` or
+keep it at a project's root:
 
 ```sh
 git clone https://github.com/Students-of-Local/hildegard
 mkdir -p ~/.gemini/config/skills
-cp -r hildegard/skills/* ~/.gemini/config/skills/
+cp -r hildegard/skills/* ~/.gemini/config/skills/            # agy
+for d in hildegard/skills/*/; do gemini skills link "$d"; done  # Gemini CLI
 ```
 
 **Local Studio.** Install the plugin in [`local-studio/hildegard`](local-studio/hildegard/), a copy of the craft
