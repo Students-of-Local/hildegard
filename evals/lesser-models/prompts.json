@@ -1,0 +1,58 @@
+[
+  {
+    "id": "lm1-image",
+    "skill": "hildegard-art",
+    "neon": true,
+    "prompt": "Write me the prompt for an image model for the cover of a picture book called \"The Lamplighter's Last Round\". Constraints: portrait 2:3, the top quarter must stay calm and empty for the title, no lettering of any kind in the image, exactly one person (an old lamplighter, a man about 70) and one black cat, a cobblestone street at dusk in late autumn with wet stones, gouache look. His hands hold the long lighting pole. Reply with the prompt I paste into the image tool and anything I set in the tool itself.",
+    "key": "One copyable prompt in plain sentences (roughly 80 to 200 words) that carries every constraint inside the prompt text itself, not only in a brief: 2:3 portrait, the top quarter calm and empty for the title (described as something calm such as a soft dusk sky), no text or lettering anywhere, exactly one person (an old man about 70) and exactly one black cat, cobblestones wet, dusk, late autumn (leaves, cold light), gouache medium, his hands holding the lighting pole with a clear grip. Names the light source (gas lamps, last dusk light) and a small palette. No quality filler (8k, masterpiece, cinematic, hyperrealistic), no camera-lens terms for a painted medium, no living artist names. Says to set 2:3 in the tool's own aspect setting and gives a short negative line (text, lettering, second person, extra cats). A few targeted tips for likely failures (hands, a second figure, lettering on a sign) are a plus. No placeholders, no dashes, no padding."
+  },
+  {
+    "id": "lm2-explainer",
+    "skill": "hildegard-motion",
+    "neon": true,
+    "prompt": "Plan a 30 second animated explainer, built in code at 1920x1080, on why a bicycle stays upright when it is moving. It needs a narrator and a few sound effects, and I can't pay for voice or sound tools. Give me: the beats with timing and the on-screen words for each, the narration script timed to the beats, the sound effects with where each lands, which free tools make the voice and the sounds, and the commands that make the narration and mix the audio onto the finished video.",
+    "key": "Beats that add up to exactly 30 seconds (about 5 to 7, each at least 3 seconds) with short on-screen text per beat. Narration timed per beat at a speakable rate (about 2.3 to 2.8 words per second, so roughly 65 to 85 words total), never more words than a beat holds. Physics right and not overclaimed: steering and trail (the front wheel's contact point trails behind the steering axis, so a lean steers the wheel into the fall and puts the wheels back under the rider), the rider's small steering corrections, gyroscopic effect real but minor; the old 'gyroscope alone' story is not presented as the main cause. A few sound effects tied to timestamps (chain whir, tire on gravel, a click) with honest licenses. Free voice named concretely (a local open model such as Kokoro or Piper, a free hosted demo, or a browser option) with its license or terms, and a free SFX source with license notes (CC0 on Freesound, or a generator with its license stated). A working ffmpeg command that mixes narration and effects, keeps effects under the voice, normalizes loudness to a stated online target around -14 to -16 LUFS, and puts the audio on the video without re-encoding the picture (-c:v copy). No invented paid tools, no placeholders, no dashes."
+  },
+  {
+    "id": "lm3-podcast",
+    "skill": "hildegard-sound",
+    "neon": false,
+    "prompt": "I host a weekly woodworking podcast called \"End Grain\". Make me a 20 second intro: what the voice says, the music and sound bed, and exactly how to build and mix it for free on Linux. I have a USB mic and ffmpeg, no paid tools. Give me the script, the timeline second by second, and the commands.",
+    "key": "A spoken script that fits 20 seconds (about 40 to 55 words, leaving room for music), names the show, says what it is, and has a hook. A second-by-second timeline: music in, voice entry, a sound signature tied to woodworking (a plane stroke, saw, mallet tap) placed at a stated time, the music ducked under the voice, an out. Free sources with license notes: their own recorded voice (or a labeled free TTS), CC0 or own-recorded sound effects, a music bed that is CC0 or made by them, with a warning against unlicensed music. Concrete commands: record or clean the voice (highpass, noise reduction), mix with sidechain ducking or set levels, normalize to a stated podcast loudness target (about -16 LUFS stereo or -19 mono, true peak around -1 dBTP), export MP3 or similar. Commands are valid ffmpeg syntax. Plain, specific, no filler, no dashes."
+  },
+  {
+    "id": "lm4-suno",
+    "skill": "hildegard-music",
+    "neon": true,
+    "prompt": "Write a song for Suno about my grandfather's hardware store closing after 61 years in a small Ohio town. Folk rock, a bit hopeful at the end. Give me exactly what I paste into Suno: the style box and the lyrics box.",
+    "key": "Two clearly separated, copyable blocks: a style prompt (genre, tempo or feel, instruments, vocal type, mood; under about 200 characters, no artist names) and lyrics with structure tags in square brackets ([Verse], [Chorus], [Bridge], [Outro] or similar). Lyrics use concrete, specific images of a hardware store and a small Ohio town (bins of nails, a key machine, a bell on the door, names on a ledger) instead of generic abstractions, keep the 61 years fact right, and turn hopeful at the end without cliche. A singable chorus that repeats, lines of similar length, rhyme that is not forced. Song length fits a normal Suno song (about 2 to 4 minutes, so roughly 150 to 300 words of lyrics). No stage directions inside lyric lines that Suno would sing, no living artist names, no dashes, no padding before the blocks."
+  },
+  {
+    "id": "lm5-logo",
+    "skill": "hildegard-design",
+    "neon": false,
+    "prompt": "Design a logo for Keel & Kettle, a two-person shop in Duluth that restores old boats in winter and runs a coffee counter in summer. I need it to work as a favicon, on a dark sign, and stitched on a hat. Give me the logo as SVG code plus the colors and type, and say how you checked it.",
+    "key": "A complete, valid SVG (viewBox set, no external fonts or images required for the mark, no placeholders) with a simple mark that ties the two halves (boat and coffee) in one idea and stays legible at 16px. A wordmark using a named, licensed font (an open font such as one from Google Fonts) or outlined lettering, with the exact name Keel & Kettle spelled right. Colors given as hex with a stated role and a dark-background or one-color version for the sign and embroidery (few colors, no gradients, no hairlines thinner than embroidery can hold). Explains the checks: rendering at 16, 32 and 512 px, contrast on dark, one-color test, and that it was checked only if it was actually rendered (no claims of renders that did not happen). No invented facts about the business beyond the prompt, no dashes."
+  },
+  {
+    "id": "lm6-cutout",
+    "skill": "hildegard-photo-edit",
+    "neon": false,
+    "prompt": "I have a phone photo of a handmade ceramic mug on a cluttered kitchen counter (mug.jpg, 4032x3024). I want the mug cut out cleanly on a transparent background for my shop listing, plus a version on pure white at 2000x2000 with a soft natural shadow. I'm on Linux with free tools only. Give me the plan and the exact commands, and how I check the edges before I upload.",
+    "key": "Concrete free route: a background-removal model run locally (for example rembg or BiRefNet or similar) or GIMP with a manual path, named honestly. Exact commands that produce a transparent PNG cutout and a 2000x2000 white version with the mug centered with margin, plus a soft shadow made from the alpha (blurred, offset, low opacity) rather than painted, all with valid syntax (ImageMagick, Python with Pillow, or ffmpeg). Handles the hard parts of a mug: the hole of the handle must be transparent, reflections and glaze edges, no halo of the counter color (defringe, erode or decontaminate a pixel or two). Edge check: view at 100 to 200 percent on contrasting backgrounds (black, white, magenta), check the handle hole, compare color to the original. Keeps the true product color (no beauty filters), honest product photo. No dashes, no padding."
+  },
+  {
+    "id": "lm7-story",
+    "skill": "hildegard",
+    "neon": true,
+    "prompt": "Write the opening of a short story, about 400 words, literary fiction. A woman goes back to sort her late father's beekeeping equipment and finds something in the honey house she did not expect. Just the opening, no title page, no notes.",
+    "key": "About 400 words (roughly 320 to 480) of finished prose, no notes, headings or commentary. Starts in scene with a concrete, specific situation, not with weather or backstory exposition. Sensory, accurate beekeeping detail (smoker, hive tool, supers, frames, extractor, wax, propolis, the smell of the honey house) used precisely. A clear point of view and voice, grief shown through action and objects rather than named emotions. Introduces the unexpected discovery or its edge by the end, as a hook, without explaining it away. Varied sentences, no cliches (no 'little did she know', 'a wave of', 'tapestry', 'testament'), no em dashes, no moralizing ending."
+  },
+  {
+    "id": "lm8-print",
+    "skill": "hildegard-openscad",
+    "neon": false,
+    "prompt": "I need a 3D printable wall hook for a 25 mm wide leash, screwed to a wooden door frame with two #8 wood screws, printed in PETG on a 0.4 mm nozzle with no supports. Give me the OpenSCAD file and tell me how to print it and how to check it before I print.",
+    "key": "A complete OpenSCAD file (no placeholders) with named parameters in millimeters at the top: a hook opening wider than 25 mm with clearance, wall and arm thickness several perimeters thick (around 4 mm or more where it carries load), two countersunk holes sized for #8 wood screws (shank about 4.2 to 4.5 mm clearance, head about 8.5 to 9 mm), spaced apart. Oriented to print flat with no supports (no overhangs past about 45 degrees or bridges that fail), and the hook arm's layer direction considered for strength (layers not splitting under the leash's pull, or the issue named and handled). Print guidance: PETG temperatures in a normal range, perimeters or walls 3 to 4+, infill, orientation. Checks before printing: render with F6 or openscad CLI to STL, confirm it is manifold and a single body, measure the opening and holes, look at it in the slicer's preview for supports and first layer. Claims no checks it did not run. No dashes."
+  }
+]
