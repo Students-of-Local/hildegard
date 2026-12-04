@@ -124,13 +124,6 @@ export const EDITS = [
       'run `python3 -B <folder>/scripts/prose_lint.py draft.md`\n   from your working folder (`<folder>` is the folder on the "References are relative to" line above; never write\n   into it)',
   },
   {
-    file: 'hildegard-film/SKILL.md',
-    why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: "Without Hildegard, from this skill's folder\n   (install",
-    replace:
-      'Without Hildegard, from your working folder,\n   where spec.json and the sheet go, never `<folder>` (install',
-  },
-  {
     file: 'hildegard-art/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
     find: 'Without Hildegard, run `echo',
@@ -238,7 +231,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-film': [
-    'First write the plan with the Fast path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
+    'First write the plan with the Quick path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
     folder,
   ],
   'hildegard-art': [
