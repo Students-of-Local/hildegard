@@ -62,4 +62,20 @@ describe('the vitest stand-in', () => {
   ])('adds %s and %s to %s', (a, b, sum) => {
     expect((a as number) + (b as number)).toBe(sum);
   });
+
+  describe('describe.concurrent.each', () => {
+    let active = 0;
+    let maxActive = 0;
+    describe.concurrent.each([1, 2, 3])('row %s', () => {
+      it('overlaps with sibling rows', async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((r) => setTimeout(r, 80));
+        active -= 1;
+      });
+    });
+    it('ran more than one row at a time', () => {
+      expect(maxActive).toBeGreaterThan(1);
+    });
+  });
 });

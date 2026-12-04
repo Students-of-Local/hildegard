@@ -9,8 +9,8 @@ import { promisify } from 'node:util';
 import { measure } from './audio-meter.ts';
 import { afterAll, describe, expect, it, vi } from './support/vitest.ts';
 
-// A template renders for several seconds of CPU, and CI machines are slow: this file sets its own limit, and renders
-// the long ones one at a time so ten Python processes never fight for two cores.
+// A template renders for several seconds of CPU; templates run concurrently (bounded by describe.concurrent)
+// with OPENBLAS_NUM_THREADS=1 in CI so numpy threads do not fight over cores.
 vi.setConfig({ testTimeout: 300_000 });
 
 const run = promisify(execFile);
@@ -233,7 +233,7 @@ suite('hildegard-music: music templates', () => {
     for (const f of templates) expect(read('templates', f).note.length, f).toBeGreaterThan(60);
   });
 
-  describe.each(templates)('%s', (f) => {
+  describe.concurrent.each(templates)('%s', (f) => {
     it('passes --check and renders at -14 LUFS, under -1 dBTP, unclipped, the right length', async () => {
       const score = read('templates', f);
       const out = join(work, `mus-${f}.wav`);

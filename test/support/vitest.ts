@@ -37,10 +37,14 @@ function makeDescribe(base: Opts) {
     return nt.describe(name, o, fn as () => void);
   };
   d.each = (rows: unknown[]) => (name: string, fn: (...a: unknown[]) => unknown) => {
-    for (const [i, r] of rows.entries())
-      nt.describe(title(name, rowOf(r), i), base, () => {
-        fn(...rowOf(r));
-      });
+    const register = () => {
+      for (const [i, r] of rows.entries())
+        nt.describe(title(name, rowOf(r), i), base, () => {
+          fn(...rowOf(r));
+        });
+    };
+    if (base.concurrency) return nt.describe('', base, register);
+    register();
   };
   return d;
 }
