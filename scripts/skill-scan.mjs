@@ -16,7 +16,7 @@ const RULES = [
     id: 'hidden-characters',
     severity: 'block',
     // Zero-width, bidirectional overrides and tag characters: text a person can't see but a model reads.
-    re: /[​-‏‪-‮⁠-⁤⁦-⁩﻿\u{E0000}-\u{E007F}]/u,
+    re: /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/u,
     why: 'Characters a person can’t see but a model reads.',
   },
   {
@@ -121,7 +121,7 @@ export function scanSkillText(text) {
         .slice(at, m.index + m[0].length + 30)
         // Show invisible characters as what they are, never as nothing.
         .replace(
-          /[^\P{C}\t]|[​-‏‪-‮⁠-⁩﻿]/gu,
+          /[^\P{C}\t]|[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu,
           (c) => `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>`,
         )
         .trim();
