@@ -101,8 +101,8 @@ export const EDITS = [
   {
     file: 'hildegard-3d/SKILL.md',
     why: 'hildegard-openscad is not in the plugin; OpenSCAD itself still is a route',
-    find: 'OpenSCAD (the **hildegard-openscad** skill; with Hildegard linked, send the `.scad` itself and it renders it)',
-    replace: 'OpenSCAD (with Hildegard linked, send the `.scad` itself and it renders it)',
+    find: 'OpenSCAD (the **hildegard-openscad** skill)',
+    replace: 'OpenSCAD',
   },
   {
     file: 'hildegard-3d/SKILL.md',
@@ -145,21 +145,20 @@ export const EDITS = [
   {
     file: 'hildegard-3d/SKILL.md',
     why: 'spec.json and the sheet written in the skill folder would change the plugin, which then needs allowing again',
-    find: 'Without Hildegard, write a spec and run the checker:',
-    replace: 'Without Hildegard, write a spec in your working folder and run the checker from there:',
+    find: 'then write a spec\n   and run the checker:',
+    replace: 'then write a spec\n   in your working folder and run the checker from there:',
   },
   {
     file: 'hildegard-3d/SKILL.md',
     why: 'a model reading "from this skill\'s folder" works inside the plugin',
-    find: "`scripts/mesh_kit.py` (read it from this skill's folder; with",
-    replace: '`<folder>/scripts/mesh_kit.py` (read it there; with',
+    find: "`scripts/mesh_kit.py` (read it from this skill's folder)",
+    replace: '`<folder>/scripts/mesh_kit.py` (read it there)',
   },
   {
     file: 'hildegard-3d/SKILL.md',
     why: 'a model reading the kit by a path relative to the skill folder finds nothing outside the plugin',
-    find: '`scripts/blender_kit.py` (with Hildegard linked and no files, `read_skill hildegard-3d scripts/blender_kit.py`) is a\nbpy kit:',
-    replace:
-      '`<folder>/scripts/blender_kit.py` (copy it from there; with Hildegard linked and no files, `read_skill hildegard-3d\nscripts/blender_kit.py`) is a\nbpy kit:',
+    find: '`scripts/blender_kit.py` is a\nbpy kit:',
+    replace: '`<folder>/scripts/blender_kit.py` (copy it from there) is a\nbpy kit:',
   },
   {
     file: 'hildegard-music/SKILL.md',
@@ -198,9 +197,9 @@ export const EDITS = [
   {
     file: 'hildegard-3d/SKILL.md',
     why: 'importing mesh_kit without -B writes __pycache__ into the plugin, which then needs allowing again',
-    find: "model can be made and sent from any Python, including a chatbot's.\n",
+    find: "model can be made and saved from any Python, including a chatbot's.\n",
     replace:
-      'model can be made and sent from any Python, including a chatbot\'s. To use it here, write your build script in your\nworking folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run\nit as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio asks\nthe person to allow the plugin again.\n',
+      'model can be made and saved from any Python, including a chatbot\'s. To use it here, write your build script in your\nworking folder, put `import sys; sys.path.insert(0, "<folder>/scripts")` before `from mesh_kit import *`, and run\nit as `python3 -B build.py`: without `-B`, Python writes `__pycache__` into the plugin, and Local Studio asks\nthe person to allow the plugin again.\n',
   },
   {
     file: 'hildegard-3d/scripts/mesh_kit.py',

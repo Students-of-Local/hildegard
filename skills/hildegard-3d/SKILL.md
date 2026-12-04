@@ -1,23 +1,37 @@
 ---
 name: hildegard-3d
-description: Use for any 3D model, sculpture, figurine, game asset, relief or lithophane, in Blender, OpenSCAD or code. Hildegard measures and draws each round (views, watertight, size) until it passes.
+description: Use when making a 3D model, sculpture, figurine, game asset, relief or lithophane in Blender, OpenSCAD or code, checked each round for views, watertightness and size.
 ---
 
 # Modeling in 3D, in rounds
 
 A 3D model made in one shot is slop: it reads from the front and collapses from the side, it has holes a slicer
 chokes on, and it is the wrong size. Make it the way a sculptor does: big masses first, turned and checked from every
-side, detail last. Hildegard's loop does the turning and the measuring; you do the looking and the deciding.
+side, detail last. `scripts/review_mesh.py` does the turning and the measuring; you do the looking and the deciding.
+**hildegard-loop** drives the same rounds with a script that refuses to skip a critique.
 
-This skill works alone. With Hildegard linked, `loop_start`, `loop_submit`, `loop_critique` and `loop_finish` run the
-rounds, and measure and draw each one. Without Hildegard, you run the same rounds yourself: build with
-`scripts/mesh_kit.py` or Blender, then measure and draw each round with `scripts/review_mesh.py` (section 3). Both
-need Python with numpy and Pillow: install them once with `python3 -m pip install pillow numpy av` (`av` is for the media checker; the
+Build with `scripts/mesh_kit.py` or Blender, then measure and draw each round with `scripts/review_mesh.py`
+(section 3). Both need Python with numpy and Pillow: install them once with `python3 -m pip install pillow numpy av` (`av` is for the media checker; the
 mesher `mesh_sdf` also needs `scikit-image`). Without them, take the size from the exporter and look at renders.
 
 If you have them, the **hildegard** skill (its sculpture and figure-anatomy references) gives the method and the
 anatomy for any figure, face, hand or animal, and **hildegard-craft** the brief and the slop to avoid. Here,
 `references/slop.md` is the slop catalogue.
+
+## Quick path
+
+If you read nothing else, do these steps.
+
+1. **Decide what it is for** (the table in section 1): print, viewing, a game or a render. That sets the format,
+   units, up axis and targets.
+2. **Write the brief** in `brief.md`: for, what, three specifics, the size in mm (or the triangle budget), the bed.
+3. **Pick the route** (section 2) and keep the build in one script with named parameters, so each round is one edit.
+4. **Block out** the primary masses only, then check: write `spec.json` and run `python3 scripts/review_mesh.py spec.json`.
+5. **Look at the sheet** (eight views, silhouettes, magenta for holes), read the checks, and write the critique in
+   `rounds.md`: each answer with the view or check that shows it, and one change.
+6. **Change that one thing** and check again: silhouette first, then secondary forms, then detail. Six rounds by
+   default.
+7. **Deliver** the best round's file, the sheet and the build script, with what was measured and what wasn't.
 
 ## 1. The brief, then the loop
 
@@ -31,20 +45,16 @@ references (qualities, not names). Decide what the model is **for**, since that 
 | A game | GLB | metres, Y up | a hard triangle budget, clean silhouette at small size, unit scale, UV/rig/LOD checks |
 | A render or turntable | GLB or the Blender file | as authored | form and surface under raking light |
 
-Then start the loop with those targets. With Hildegard linked, call `loop_start`:
+Then write the brief and targets into `brief.md` in your working folder, for example:
 
-```json
-loop_start {
-  "kind": "model", "title": "Heron finial",
-  "for": "a 3D print for the end of a curtain rod, FDM, PLA",
-  "what": "a standing heron, neck folded, on a round plinth that fits a 25 mm rod",
-  "specifics": ["the S of the folded neck", "one leg lifted", "feather tracts as planes, not noise"],
-  "print": true, "size_mm": [40, 40, 120]
-}
+```
+For: a 3D print for the end of a curtain rod, FDM, PLA
+What: a standing heron, neck folded, on a round plinth that fits a 25 mm rod
+Specifics: the S of the folded neck; one leg lifted; feather tracts as planes, not noise
+Targets: print, size_mm 40 x 40 x 120, bed 220 x 220 x 250
 ```
 
-Without Hildegard, write the same brief and targets into `brief.md` in the project folder, and keep one line per
-round in `rounds.md`: what you changed, what the checks said, what you will change next.
+Keep one entry per round in `rounds.md`: what you changed, what the checks said, your critique, the next change.
 
 ## 2. Choose how to build it
 
@@ -54,28 +64,25 @@ parameters** (`build.py`, `model.scad`), seeded, so each round is a small edit y
 | Subject | Route | Notes |
 | --- | --- | --- |
 | Organic: figures, animals, drapery, rocks | Signed-distance fields + smooth union, meshed with marching cubes | `scripts/mesh_kit.py` has the primitives, `smin`, and the mesher (needs scikit-image) |
-| Organic, with Blender here | A Blender build script (below); with Hildegard linked, send the script itself and it runs it | primitives, Subdivision, Remesh, Sculpt by script, Geometry Nodes; `scripts/blender_kit.py` exports GLB Y up and STL |
-| Hard-surface, functional, printable parts | OpenSCAD (the **hildegard-openscad** skill; with Hildegard linked, send the `.scad` itself and it renders it); or build123d / CadQuery | exact dimensions, fillets, clearances, parts that fit |
+| Organic, with Blender here | A Blender build script (below) | primitives, Subdivision, Remesh, Sculpt by script, Geometry Nodes; `scripts/blender_kit.py` exports GLB Y up and STL |
+| Hard-surface, functional, printable parts | OpenSCAD (the **hildegard-openscad** skill); or build123d / CadQuery | exact dimensions, fillets, clearances, parts that fit |
 | Booleans and extrusions in Python | trimesh + manifold3d | `manifold3d` keeps booleans watertight |
 | Reliefs, coins, lithophanes | A heightmap image turned into a mesh | lithophanes 0.6 mm (light) to 3 mm (dark) thick |
-| No code here (a chatbot) | Write a blockout as OBJ text and send it as `text`; or run Python in the app's code tool and send the file as base64 `data` | keep text models to a few thousand faces |
+| No shell here (a chatbot) | Write a blockout as OBJ text for the user to save, or run `mesh_kit.py` in the app's code tool | keep text models to a few thousand faces |
 
-`scripts/mesh_kit.py` (read it from this skill's folder; with Hildegard linked and no files, `read_skill hildegard-3d
-scripts/mesh_kit.py`) is plain numpy: watertight
+`scripts/mesh_kit.py` (read it from this skill's folder) is plain numpy: watertight
 primitives (box, sphere, cylinder), transforms, signed-distance modeling, and writers for OBJ, STL and GLB, so a
-model can be made and sent from any Python, including a chatbot's.
+model can be made and saved from any Python, including a chatbot's.
 
 ### Blender by script
 
-`scripts/blender_kit.py` (with Hildegard linked and no files, `read_skill hildegard-3d scripts/blender_kit.py`) is a
+`scripts/blender_kit.py` is a
 bpy kit: an empty scene in millimetres, primitives, Subdivision, voxel Remesh, exact Booleans, bevels, smooth
 shading, simple PBR materials, export of named objects to GLB (Y up) and STL (Z up), and `turntable(out, frames)`
 (Cycles on the CPU, an empty at the model's centre with the camera parented to it). Copy it beside `build.py` and
-import it from the script's own folder, by its absolute path: Blender reads relative paths against its own folder,
-and Hildegard runs the build where nothing outside its folder can be read.
+import it from the script's own folder, by its absolute path: Blender reads relative paths against its own folder.
 
 ```python
-# hildegard: blender
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blender_kit as bk
@@ -91,27 +98,23 @@ bk.remesh(figure, voxel=1.5)                  # one watertight surface
 bk.subdivide(figure, levels=1)
 bk.smooth(figure)
 bk.material(figure, "clay", (0.8, 0.75, 0.7))
-bk.export_glb(out, ["figure"])                # model.glb, what Hildegard checks
+bk.export_glb(out, ["figure"])                # model.glb, what review_mesh.py checks
 bk.export_stl(out, ["figure"])
 ```
 
 The exports keep millimetres, as a print loop wants. glTF counts in metres, so for a GLB meant for viewing, AR, the
 web or a game, export `bk.export_glb(out, ["figure"], scale=0.001)`: it comes out in metres, Y up. The turntable is
-for delivery: its defaults (96 Cycles frames at 512 px) can outrun a loop round's 180 s build limit, so run it with
-Blender directly on the finished model, never inside a loop round.
+for delivery: its defaults (96 Cycles frames at 512 px) take minutes, so run it on the finished model, never inside a
+round.
 
-With Hildegard linked, call `blender_status`, then send the folder (`build.py`, `blender_kit.py`, an optional
-`params.json`) with `loop_submit` `file_path`: Hildegard runs it in a sandbox, only when it comes from the computer
-it runs on, and checks the `model.glb`. A failing build comes back as `blender_failed` with its line and error.
-Without Hildegard, run it yourself, every path absolute:
+Run the build with every path absolute; a failing build exits 1 with its line and error:
 `blender --background --factory-startup --python-exit-code 1 --python "$PWD/build.py" -- --out "$PWD/out"`.
 
 ## 3. Rounds: big to small, one change each
 
 1. **Blockout.** Primary masses only (spheres, capsules, boxes), at low resolution. Get proportion, gesture and the
-   silhouette right from all eight views. With Hildegard linked, send it: `loop_submit` with `file_path` (a coding
-   agent) or `text`/`data` (a chatbot), and a `note` on how you built it; OpenSCAD source goes in as it is and
-   Hildegard renders it. Without Hildegard, write a spec and run the checker:
+   silhouette right from all eight views. Export it (OpenSCAD: `openscad -o heron.stl model.scad`), then write a spec
+   and run the checker:
 
    ```sh
    echo '{"path": "heron.stl", "sheet": "round-1.png", "print": true, "size_mm": [40, 40, 120]}' > spec.json
@@ -124,16 +127,16 @@ Without Hildegard, run it yourself, every path absolute:
    black silhouettes. Grey clay is the surface; **magenta is a back face showing**: a hole, or faces turned inside
    out. Read the checks: `watertight`, `manifold`, `winding`, `volume`, `bodies`, `debris`, `size`, and for prints
    `units`, `bed`, `base`, `overhang`, `balance`.
-3. **Critique honestly** (with Hildegard linked, `loop_critique`): answer every question, each with the view or check
+3. **Critique honestly**: answer every question, each with the view or check
    that shows it (`silhouette: no, back-left view reads as a blob; the neck and body merge`). Name one change. The
-   questions, when you have no tool to ask: is the silhouette readable from every side, are the proportions right,
+   questions: is the silhouette readable from every side, are the proportions right,
    does the back match the front's quality, is the base real, does it read at the size it will be seen, and which
    check failed. Write the answers in `rounds.md`.
 4. **Change that one thing** in the script, rebuild, send the next round. Secondary forms (major muscle groups, fold
    forms, planes of the face) come only after the silhouette passes; tertiary detail (feathers, texture,
    inscriptions) last, and only where it will be seen.
-5. **Finish** (with Hildegard linked, `loop_finish`) on the best round, which is not always the last, with a note that
-   says what it is and what still fails. Without it, deliver that round's file and say the same.
+5. **Finish** on the best round, which is not always the last: deliver that round's file with a note that says what
+   it is and what still fails.
 
 Six rounds is the default for a model. If a check still fails at the end, say so; never call a model printable when
 `watertight` or `bed` fails.
@@ -141,9 +144,8 @@ Six rounds is the default for a model. If a check still fails at the end, say so
 ## 4. Getting a print right
 
 - **Walls:** FDM at least 1.2 mm, resin 0.8 mm; details at least 0.4 mm; engraved text 0.6 mm deep and 5 mm tall.
-- **Parts that fit together:** size them from the printer's clearance for the fit (`printer_profile` with Hildegard
-  linked; otherwise ask your user what they measured, or use 0.2 mm per side for a sliding fit), never a guessed
-  number.
+- **Parts that fit together:** size them from the printer's clearance for the fit (ask your user what they measured
+  on a test print, or use 0.2 mm per side for a sliding fit), never a guessed number.
   A part that has to work (a replacement, a bracket, a clip, anything measured off a photo or a listing) follows
   **hildegard-print**: evidence for every dimension, fits measured, every round sliced, a print sheet at the end.
 - **Overhangs:** at most 45° from vertical, or plan supports, or chamfer the undersides. Reorient before redesigning.
@@ -217,8 +219,15 @@ Run `python3 scripts/check_game_asset.py model.glb --max-triangles 25000 --max-m
 
 ## 7. Deliver
 
-The chosen round's file (with Hildegard linked, the link `loop_finish` gives), the sheet, and the build script so the
-user can change it.
+The chosen round's file, the sheet, and the build script so the user can change it.
 For viewing, offer a turntable (Blender: `blender_kit.turntable(out)`, an empty at the model's centre, the camera parented to it, 360° over 96 frames) or a
-`<model-viewer>` page pinned to an exact version. State plainly what was measured (Hildegard's checks) and what wasn't
-(it hasn't been printed or held). No weapons or weapon parts, in any form.
+`<model-viewer>` page pinned to an exact version. State plainly what was measured (the checks `review_mesh.py` ran) and
+what wasn't (it hasn't been printed or held). No weapons or weapon parts, in any form.
+
+## Neon notes
+
+- Every size in the brief is a number in mm (or metres for a GLB), and the checker's `size` result is quoted, not
+  restated from memory.
+- One change per round, named in `rounds.md`.
+- Never call a model printable when `watertight`, `manifold` or `bed` fails; never claim a render or a print that did
+  not happen.
