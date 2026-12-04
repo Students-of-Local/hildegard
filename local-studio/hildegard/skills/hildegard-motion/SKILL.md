@@ -36,6 +36,10 @@ template needs them.
 
 If you read nothing else, do these steps.
 
+**No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
+in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
+did not get.
+
 1. **Write the beats.** One idea per beat, each with a start and end in seconds, adding up to exactly the length asked
    (default: the template's length). On-screen words per beat: 12 at most, held as long as the timing table below
    says. Narration runs about 2.5 words per second, so a 5 s beat holds about 12 spoken words, never more.
@@ -144,9 +148,19 @@ Place every file by second in the spec, and the script mixes and normalizes it:
 ]
 ```
 
-The mix is normalized to -14 LUFS unless `"loudnorm": false`. For a video rendered elsewhere, mix the same way with the
-**hildegard-sound** scripts and put the sound on without re-encoding the picture:
-`ffmpeg -i video.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest out.mp4`.
+The mix is normalized to -14 LUFS unless `"loudnorm": false`.
+
+**A video rendered elsewhere, or a plan the user runs with FFmpeg alone:** give this tested command, never a script
+they don't have. Each narration line and effect starts at its beat's second (`adelay` in ms), effects sit 10 dB under
+the voice, the mix is normalized to -14 LUFS, and the picture is copied, not re-encoded:
+
+```sh
+ffmpeg -i explainer.mp4 -i vo1.wav -i vo2.wav -i fx1.wav -filter_complex "[1:a]adelay=500:all=1[v1];[2:a]adelay=5500:all=1[v2];[3:a]adelay=4000:all=1,volume=-10dB[f1];[v1][v2][f1]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,apad[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out.mp4
+```
+
+Add one input and one `adelay` per line or effect, and raise `inputs=`. Tested on a 10 s 1080p clip: -14.0 LUFS, true
+peak -1.5 dB, video stream copied. The voice and effect scripts above come with the Hildegard skills
+(`git clone https://github.com/Students-of-Local/hildegard`; **HG** is its `skills` folder).
 
 ## What --check says, and what to do
 
@@ -222,6 +236,8 @@ base layer, then composite your own frames over it with ffmpeg's `overlay`.
 
 - Make the beat seconds add up to the asked length exactly; list them in a table.
 - Count narration words per beat against 2.5 words per second before you hand it over.
+- A plan for the user names the free engine and its license (Kokoro, Apache-2.0; Freesound CC0) and gives the FFmpeg
+  mix command itself.
 - Never invent a statistic, a date or a name for a chart or a caption; leave the layer out instead.
 
 ## Fonts and licenses

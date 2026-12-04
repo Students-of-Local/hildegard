@@ -37,6 +37,10 @@ with the sections of a piece marked. Open the PNG before you deliver and read it
 
 If you read nothing else, do these steps.
 
+**No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
+in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
+did not get.
+
 1. **Pick the closest preset or template** from "Which one" below; `python3 -B <folder>/scripts/sfx.py --list`,
    `python3 -B <folder>/scripts/music.py --list` and `python3 -B <folder>/scripts/soundscape.py --list` print each with a note. Never write a
    recipe from nothing. Words or a singer in the brief: stop and use "Words, voices and real songs".
@@ -150,9 +154,13 @@ table lacks, say so and pick the nearest row.
 
 For a real song, a singer, spoken words or a recorded sound, do not fake it here. Pick a route and say which.
 
-- **A song for Suno.** Read the **hildegard** skill's `song-suno.md` for the method, the output contract and Suno's
-  limits. It owns lyrics, hooks, hymns, the Styles box and the Exclude box. Follow it; do not restate it here. Fill
-  this brief first, from the request and the mood table (not from your taste):
+- **A song for Suno.** When the **hildegard** skill's `song-suno.md` is with you, follow it: it owns lyrics, hooks,
+  hymns and the Exclude box. Without it, deliver exactly two copyable blocks and nothing before them: **Style** (genre,
+  tempo, named instruments, vocal type, mood; under 200 characters; no artist names) and **Lyrics** (`[Verse]`,
+  `[Chorus]`, `[Bridge]`, `[Outro]` tags; 150 to 300 words; concrete things from the brief, such as a key machine or a
+  bell on the door, not abstractions; a chorus that repeats; lines of similar length; no stage directions in
+  parentheses, which Suno sings). Never mention a file you did not open. Fill this brief first, from the request and
+  the mood table (not from your taste):
   - **Use and length**: "45 s bed under a talk" or "3 min worship song".
   - **Form**: sections and bar counts ("8 bars intro, verse, chorus, 4 bar outro").
   - **Tempo and key**: "76 BPM, G major", inside the mood table's ranges.

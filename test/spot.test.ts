@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from './support/vitest.ts';
 const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 const root = resolve(import.meta.dirname, '..');
 const script = join(root, 'skills/hildegard-sound/scripts/spot.py');
-const skillMd = readFileSync(join(root, 'skills/hildegard-sound/SKILL.md'), 'utf8');
+const recipesMd = readFileSync(join(root, 'skills/hildegard-sound/references/recipes.md'), 'utf8');
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 let dir: string;
 
@@ -115,8 +115,8 @@ describe.skipIf(!hasFfmpeg)('a spot whose lines do not fit --total', () => {
     expect(length(out)).toBeGreaterThan(10);
   });
 
-  it('Recipe C in SKILL.md does the same', () => {
-    const recipe = skillMd.split('### Recipe C')[1]?.match(/```bash\n([\s\S]*?)```/)?.[1];
+  it('Recipe C in references/recipes.md does the same', () => {
+    const recipe = recipesMd.split('## Recipe C')[1]?.match(/```bash\n([\s\S]*?)```/)?.[1];
     expect(recipe).toBeDefined();
     const sh = join(dir, 'recipe-c.sh');
     execFileSync('node', [

@@ -20,6 +20,10 @@ work) the evidence for every dimension and fits from the printer's clearance.
 
 If you read nothing else, do these steps.
 
+**No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
+in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
+did not get.
+
 1. **Check the computer**: `openscad --version`, and BOSL2 in OpenSCAD's libraries folder (section 1).
 2. **Write `main.scad`** with every number a named parameter at the top, its unit and its source (section 2).
 3. **Size every mating feature from the printer's clearance** (section 5): a 20 mm boss in a slide fit gets a hole

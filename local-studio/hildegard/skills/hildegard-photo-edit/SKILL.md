@@ -15,6 +15,10 @@ First run `python3 -B <folder>/scripts/fix.py <photo> out.jpg` with the flags th
 
 ## Quick path
 
+**No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
+in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
+did not get.
+
 The scripts in this skill's `scripts/` folder do the measuring for you, so you never judge a tilt, a colour cast or a crop by eye.
 Install once (Pillow and numpy; nothing else, no OpenCV): `python3 -m pip install pillow numpy`
 
@@ -164,10 +168,14 @@ symmetry), not to fill a format by habit.
 
 ## Cut out a product or a person
 
-Background removal runs locally with the **hildegard** skill's cutout script (rembg with BiRefNet; the model downloads
-once): `python3 -B "$HG/hildegard/scripts/cutout.py" mug.jpg mug.png --decontaminate` (install once:
-`python3 -m pip install rembg onnxruntime pillow numpy`). **HG** is the folder that holds the Hildegard skills.
-`--decontaminate` pulls the old background's colour out of the edge pixels, so no halo of the counter shows. No
+Background removal runs locally with rembg's own command (the BiRefNet model downloads once):
+
+```sh
+python3 -m pip install "rembg[cpu,cli]"            # once; "rembg[gpu,cli]" with an NVIDIA card
+rembg i -m birefnet-general -dc mug.jpg mug.png    # -dc pulls the counter's colour out of the edge pixels
+```
+
+The **hildegard** skill's cutout script does the same with `--decontaminate`, when that skill is with you. No
 Python: GIMP's Paths tool and Layer, Transparency, Add Alpha Channel, by hand.
 
 ```sh
@@ -179,10 +187,12 @@ magick mug-trim.png -resize 1600x1600 \( +clone -background black -shadow 40x18+
 for c in black white magenta; do magick mug.png -background $c -flatten -gravity center -crop 50%x50%+0+0 +repage -scale 200% edge-$c.png; done
 ```
 
-Look at each `edge-*.png`: a pale or dark rim is a halo (run again with `--decontaminate`, or shrink the matte a pixel
-with `magick mug.png -channel A -morphology Erode Disk:1 +channel mug.png`); a hole that should be see-through (a mug
-handle, the gap under an arm) must show the background colour, not the old counter. Compare the colour with the
-original side by side (`scripts/contact_sheet.py`); a product photo keeps its true colour and shape.
+Look at each `edge-*.png`. A pale rim shows on black and a dark rim on white; either is a halo (run again with `-dc`,
+or shrink the matte a pixel with `magick mug.png -channel A -morphology Erode Disk:1 +channel mug.png`). Magenta shows
+any of the counter's colour left in a soft edge. A hole that should be see-through (a mug handle, the gap under an arm)
+must show the backdrop colour in all three sheets, never the counter. Then put the original and `mug-white.jpg` side
+by side (`python3 -B <folder>/scripts/contact_sheet.py compare.png mug.jpg mug-white.jpg`) and check the glaze colour matches; no
+saturation boost, a product photo keeps its true colour and shape.
 
 ## Change it with words
 
