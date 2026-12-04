@@ -66,6 +66,9 @@ jobs:
       # its numpy from thrashing on a busy runner. The F2 check reads origin/main's skills, so fetch main first.
       - if: runner.os == 'Linux'
         run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+      # F5 renders untrusted HTML in Playwright's Chromium.
+      - if: runner.os == 'Linux'
+        run: npx --yes playwright@1.63.0 install --with-deps chromium
       - if: runner.os == 'Linux'
         run: npm run test:py
         env:
