@@ -13,7 +13,7 @@ First write the brief (section 1), then build in one script and check each round
 
 In Local Studio, printing belongs to the Gantrel plugin: when it is installed, use its /plan and /print commands (Gantrel owns slicing, printer checks and printing). Without Gantrel, hand the person the mesh file (STL or 3MF) and stop there.
 
-`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
 A 3D model made in one shot is slop: it reads from the front and collapses from the side, it has holes a slicer
 chokes on, and it is the wrong size. Make it the way a sculptor does: big masses first, turned and checked from every

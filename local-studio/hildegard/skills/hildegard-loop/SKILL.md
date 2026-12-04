@@ -11,7 +11,7 @@ The person's request is at the top of this message and after `</skill>`.
 
 First write the brief and pick the `kind` (model, web, image, video or audio). Then follow "The loop by hand" below, one change per round.
 
-`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
 Most generated work fails because nobody looked at it before the next attempt. The loop makes looking the price of
 the next attempt: Hildegard takes round two only after round one has been critiqued, and every answer must point at
