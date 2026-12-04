@@ -14,18 +14,18 @@ chatbot's code tool included. Signed-distance modeling (`mesh_sdf`) also needs s
     v, f = mesh_sdf(shape, lo=(-20, -20, 0), hi=(20, 20, 90), step=0.6)
     v, f = merge((v, f), cylinder(r=12, h=6))          # a plinth: a separate body, on purpose
     write_stl("heron.stl", v, f)                          # or write_glb / write_obj
-    # then: loop_submit with file_path="…/heron.stl", or data=base64 of the file
+    # then measure it with review_mesh.py, beside this file
 
 A mesh is (vertices: float array N×3, faces: int array M×3), faces wound counter-clockwise seen from outside.
 
 Several parts (a box and its lid, a pin and its hole) go as one file with each part named, modelled where it sits
-when assembled, so Hildegard can measure how they fit:
+when assembled, so the checks can measure how they fit:
 
-    c = 0.20                                             # this printer's slide clearance per side (printer_profile)
+    c = 0.20                                             # this printer's slide clearance per side
     sleeve = tube(r_in=5.0, r_out=9.0, h=20)
     pin = cylinder(r=5.0 - c, h=24, base=(0, 0, -2))
     write_parts_glb("pin.glb", {"sleeve": sleeve, "pin": pin})   # or parts_obj_text({...}) for a chatbot
-    # loop_start with print: true and fits: [{"a": "pin", "b": "sleeve", "kind": "slide"}]
+    # a slide fit: the pin is c smaller than the sleeve's hole on every side
 """
 
 import json
