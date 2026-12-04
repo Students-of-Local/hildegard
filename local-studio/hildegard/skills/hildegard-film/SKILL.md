@@ -11,7 +11,7 @@ The person's request is at the top of this message and after `</skill>`.
 
 First write the plan with the Fast path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.
 
-`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin, which would turn Hildegard's tools off until the person allows them again.
+`<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
 ## Fast path: a production plan someone can shoot
 
