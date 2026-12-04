@@ -48,18 +48,27 @@ def render(html, png, w, h):
         for sandbox in (True, False):
             if os.path.exists(png):
                 os.remove(png)
-            subprocess.run([chromium(), '--headless=new'] + ([] if sandbox else ['--no-sandbox']) +
-                           ['--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', f'--window-size={w},{h}',
-                            '--virtual-time-budget=12000', f'--user-data-dir={base}/profile', '--proxy-server=socks5://127.0.0.1:9',
-                            '--proxy-bypass-list=<-loopback>;' + ';'.join(GOOGLE_FONTS),
-                            '--host-resolver-rules=MAP * ~NOTFOUND, ' + ', '.join('EXCLUDE ' + h for h in GOOGLE_FONTS),
-                            f'--screenshot={png}', 'file://' + os.path.abspath(html)],
-                           capture_output=True, timeout=120, env=env)
+            try:
+                _chrome(sandbox, w, h, base, png, html, env)
+            except subprocess.TimeoutExpired:
+                if not sandbox:
+                    raise
+                continue  # a sandbox that hangs (some CI runners) is one this machine cannot run
             if os.path.exists(png):
                 return {'sandbox': sandbox}
         return {'sandbox': False}
     finally:
         shutil.rmtree(base, ignore_errors=True)
+
+
+def _chrome(sandbox, w, h, base, png, html, env):
+    subprocess.run([chromium(), '--headless=new'] + ([] if sandbox else ['--no-sandbox']) +
+                   ['--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', f'--window-size={w},{h}',
+                    '--virtual-time-budget=12000', f'--user-data-dir={base}/profile', '--proxy-server=socks5://127.0.0.1:9',
+                    '--proxy-bypass-list=<-loopback>;' + ';'.join(GOOGLE_FONTS),
+                    '--host-resolver-rules=MAP * ~NOTFOUND, ' + ', '.join('EXCLUDE ' + h for h in GOOGLE_FONTS),
+                    f'--screenshot={png}', 'file://' + os.path.abspath(html)],
+                   capture_output=True, timeout=60 if sandbox else 120, env=env)
 
 
 def png_size(png):
