@@ -58,14 +58,14 @@ for a closer photo with the reference beside the feature, or ask your user to me
 ## 3. Outline each view
 
 Trace the object's outer edge in photo pixels: corners first, then enough points along curves to follow them (8 to
-30 points). Or cut the object out (Hildegard's background removal, or any cut-out tool) and give the mask:
+30 points). Or cut the object out (any background-removal tool) and give the mask:
 
 ```sh
 python print_kit.py outline front 860,700,1410,702,1408,1210,862,1208
 python print_kit.py outline top --mask top-cutout.png     # opaque or white on the object, the photo's size
 ```
 
-`python print_kit.py loop` then prints `views` (each outline in millimetres) and `evidence` for `loop_start`; the `views` also go in the `spec.json` for `scripts/review_mesh.py`. Each
+`python print_kit.py loop` then prints `views` (each outline in millimetres) and `evidence`; the `views` go in the `spec.json` for `scripts/review_mesh.py`. Each
 round, the likeness check lays the model's silhouette over each outline: red is in the photo and missing from the
 model, blue is model the photo doesn't show. If it says the part matches better seen another way, turn the part, or
 fix that view's `--look` and `--up`. If the shape is right and the size isn't, fix the dimension that drives it, or
