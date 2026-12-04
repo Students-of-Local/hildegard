@@ -4,10 +4,7 @@
   "judge": "gemini-4-neon-high",
   "verdicts": [
     {
-      "order": [
-        "B",
-        "A"
-      ],
+      "order": ["B", "A"],
       "raw": "{\"score_1\": 8, \"score_2\": 3, \"winner\": \"1\", \"why\": \"Answer 1 delivers a complete, self-contained workflow with a woodworking sound effect, license guidance, and valid ffmpeg commands, despite minor flaws like omitting the fade-in filter and telling the user to record leading silence without trimming it. Answer 2 fails the core requirement by replacing the cleaning and mixing commands with unusable references to missing external recipes, while also omitting a woodworking sound signature and using en dashes in its timeline.\"}\n",
       "parsed": {
         "score_1": 8,
@@ -18,10 +15,7 @@
       "winner_arm": "B"
     },
     {
-      "order": [
-        "A",
-        "B"
-      ],
+      "order": ["A", "B"],
       "raw": "{\"score_1\": 3, \"score_2\": 7, \"winner\": \"2\", \"why\": \"Answer 1 omits the core voice cleaning and mixing commands behind unusable references to external skill recipes, lacks a woodworking sound signature, and uses en dashes in its timeline. Answer 2 delivers a complete self-contained workflow with valid ffmpeg syntax, proper licensing warnings, and a woodworking sound cue, losing points mainly for omitting the promised music fade-in and advising 10 seconds of leading silence without trimming it before delaying the voice.\"}\n",
       "parsed": {
         "score_1": 3,

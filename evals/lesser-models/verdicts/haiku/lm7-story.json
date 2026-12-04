@@ -4,10 +4,7 @@
   "judge": "gemini-4-neon-high",
   "verdicts": [
     {
-      "order": [
-        "B",
-        "A"
-      ],
+      "order": ["B", "A"],
       "raw": "{\"score_1\": 8, \"score_2\": 6, \"winner\": \"1\", \"why\": \"Answer 1 delivers a stronger literary voice, more restrained grief shown through action and objects, and a sharper concrete opening, despite a clear chronological slip from afternoon to noon and a slightly withholding final beat. Answer 2 uses vivid beekeeping vocabulary and an atmospheric closing image, but undermines itself with logical and factual errors including assuming a single letter label refers to a person right after listing only floral sources, describing honey flowing straight out of a deep freezer, and claiming quiet cold hives vibrate through a building wall.\"}\n",
       "parsed": {
         "score_1": 8,
@@ -18,10 +15,7 @@
       "winner_arm": "B"
     },
     {
-      "order": [
-        "A",
-        "B"
-      ],
+      "order": ["A", "B"],
       "raw": "{\"score_1\": 7, \"score_2\": 8, \"winner\": \"2\", \"why\": \"Both openings meet the length, format, and stylistic constraints with understated grief, but Answer 2 delivers a sharper literary voice, stronger characterization, and richer sensory beekeeping detail including propolis and moth larvae. While Answer 2 contains a chronological slip placing afternoon light before noon and ends on a slightly coy cliffhanger, Answer 1 has more distracting logical and factual flaws, including surprise at a clean extractor despite the father's fastidiousness, visibly moving honey straight from a deep freezer, and assuming a single initial among floral labels must refer to a person.\"}\n",
       "parsed": {
         "score_1": 7,

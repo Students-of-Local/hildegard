@@ -4,10 +4,7 @@
   "judge": "gemini-4-neon-high",
   "verdicts": [
     {
-      "order": [
-        "B",
-        "A"
-      ],
+      "order": ["B", "A"],
       "raw": "{\"score_1\": 9, \"score_2\": 7, \"winner\": \"1\", \"why\": \"Both openings stay near the word target, avoid cliches and em dashes, and convey grief through concrete action rather than stated emotion. Answer 1 wins for its tighter scene work, more organic and haunting discovery, and stronger beekeeping accuracy, whereas Answer 2 introduces a beekeeping error about rinsing an extractor with boiling water and leaves small continuity gaps around the hidden suit and the child's gender.\"}\n",
       "parsed": {
         "score_1": 9,
@@ -18,10 +15,7 @@
       "winner_arm": "B"
     },
     {
-      "order": [
-        "A",
-        "B"
-      ],
+      "order": ["A", "B"],
       "raw": "{\"score_1\": 7, \"score_2\": 9, \"winner\": \"2\", \"why\": \"Both openings hit the word count, avoid dashes and cliches, and ground grief in concrete work, but Answer 2 reads more convincingly as literary fiction with richer sensory specificity and a quieter, more resonant hook that does not over-explain the mystery. Answer 1 also includes a beekeeping error about flushing a honey extractor with boiling water and a slightly contrived discovery setup, whereas Answer 2 integrates authentic apiculture terminology naturally despite minor slips around smoker soot and empty supers.\"}\n",
       "parsed": {
         "score_1": 7,

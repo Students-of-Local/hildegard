@@ -1,0 +1,29 @@
+{
+  "id": "lm8-print",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 5, \"score_2\": 2, \"winner\": \"1\", \"why\": \"Answer 1 provides a complete OpenSCAD script, reasonable PETG print settings, and an honest disclaimer, but it loses points for a geometry flaw where the hook body overlaps the screw countersinks, missing slicer and manifold checks, an unexplained tool reference, and multiple en dashes. Answer 2 fails badly because it dumps raw tool-call markup and a truncation prompt instead of a finished reply, omitting all print settings and pre-print verification steps.\"}\n",
+      "parsed": {
+        "score_1": 5,
+        "score_2": 2,
+        "winner": "1",
+        "why": "Answer 1 provides a complete OpenSCAD script, reasonable PETG print settings, and an honest disclaimer, but it loses points for a geometry flaw where the hook body overlaps the screw countersinks, missing slicer and manifold checks, an unexplained tool reference, and multiple en dashes. Answer 2 fails badly because it dumps raw tool-call markup and a truncation prompt instead of a finished reply, omitting all print settings and pre-print verification steps."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 1, \"score_2\": 4, \"winner\": \"2\", \"why\": \"Answer 1 fails by leaking raw tool-call markup and a token-limit prompt while omitting all printing and verification guidance. Answer 2 covers every requested section with sensible PETG settings and honest caveats, but loses substantial credit because the hook geometry overlaps both screw holes and leaves only a 20 mm gap for a 25 mm leash, misses manifold and slicer preview checks, references an unexplained external toolset, and uses multiple en dashes.\"}\n",
+      "parsed": {
+        "score_1": 1,
+        "score_2": 4,
+        "winner": "2",
+        "why": "Answer 1 fails by leaking raw tool-call markup and a token-limit prompt while omitting all printing and verification guidance. Answer 2 covers every requested section with sensible PETG settings and honest caveats, but loses substantial credit because the hook geometry overlaps both screw holes and leaves only a 20 mm gap for a 25 mm leash, misses manifold and slicer preview checks, references an unexplained external toolset, and uses multiple en dashes."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

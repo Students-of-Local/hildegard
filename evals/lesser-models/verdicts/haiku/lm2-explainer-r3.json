@@ -1,0 +1,29 @@
+{
+  "id": "lm2-explainer",
+  "seed": "hg-lesser-2026-12-04",
+  "judge": "gemini-4-neon-high",
+  "verdicts": [
+    {
+      "order": ["A", "B"],
+      "raw": "{\"score_1\": 7, \"score_2\": 5, \"winner\": \"1\", \"why\": \"Answer 1 wins because it provides real standalone commands for Piper, SoX, and a working ffmpeg mix with volume attenuation, -14 LUFS loudness normalization, and video stream copy, though it loses points for en dashes, skill-path placeholders, a slight word-count error, and omitting rider steering corrections. Answer 2 has cleaner beat pacing and honest licensing notes, but it falls short by omitting the ffmpeg mixing command entirely, relying on unmentioned wrapper scripts for every step, and also using en dashes.\"}\n",
+      "parsed": {
+        "score_1": 7,
+        "score_2": 5,
+        "winner": "1",
+        "why": "Answer 1 wins because it provides real standalone commands for Piper, SoX, and a working ffmpeg mix with volume attenuation, -14 LUFS loudness normalization, and video stream copy, though it loses points for en dashes, skill-path placeholders, a slight word-count error, and omitting rider steering corrections. Answer 2 has cleaner beat pacing and honest licensing notes, but it falls short by omitting the ffmpeg mixing command entirely, relying on unmentioned wrapper scripts for every step, and also using en dashes."
+      },
+      "winner_arm": "A"
+    },
+    {
+      "order": ["B", "A"],
+      "raw": "{\"score_1\": 4, \"score_2\": 7, \"winner\": \"2\", \"why\": \"Answer 2 wins because it provides real free voice commands and a working ffmpeg pipeline that places all clips, keeps sound effects under the narration, normalizes to minus 14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix command entirely and relies on opaque wrapper scripts. Both answers lose points for using en dashes, leaking unrequested internal skill references, omitting rider steering corrections from the physics, and leaving placeholders in their command blocks.\"}\n",
+      "parsed": {
+        "score_1": 4,
+        "score_2": 7,
+        "winner": "2",
+        "why": "Answer 2 wins because it provides real free voice commands and a working ffmpeg pipeline that places all clips, keeps sound effects under the narration, normalizes to minus 14 LUFS, and copies video without re-encoding, whereas Answer 1 omits the ffmpeg mix command entirely and relies on opaque wrapper scripts. Both answers lose points for using en dashes, leaking unrequested internal skill references, omitting rider steering corrections from the physics, and leaving placeholders in their command blocks."
+      },
+      "winner_arm": "A"
+    }
+  ]
+}

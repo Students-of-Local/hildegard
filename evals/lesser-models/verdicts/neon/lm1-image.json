@@ -4,10 +4,7 @@
   "judge": "gemini-4-neon-high",
   "verdicts": [
     {
-      "order": [
-        "A",
-        "B"
-      ],
+      "order": ["A", "B"],
       "raw": "{\"score_1\": 7, \"score_2\": 9, \"winner\": \"2\", \"why\": \"Answer 2 meets every constraint inside a tight, directly usable prompt with an explicit palette, light sources, aspect setting, and negative line, while avoiding padding and prohibited dashes. Answer 1 provides a vivid prompt and a helpful check on the hands, but loses points for its unrequested art direction preamble, em and en dashes, slightly long prompt, and omitting the 2:3 ratio from the prompt text itself.\"}\n",
       "parsed": {
         "score_1": 7,
@@ -18,10 +15,7 @@
       "winner_arm": "B"
     },
     {
-      "order": [
-        "B",
-        "A"
-      ],
+      "order": ["B", "A"],
       "raw": "{\"score_1\": 9, \"score_2\": 6, \"winner\": \"1\", \"why\": \"Answer 1 stays concise, meets every hard constraint inside a well-sized prompt with no dashes or padding, and includes the aspect ratio and negative prompt, missing only minor troubleshooting tips. Answer 2 pads the response with an unrequested art direction brief, omits the exact aspect ratio inside the prompt text, runs slightly long, and uses both an em dash and an en dash.\"}\n",
       "parsed": {
         "score_1": 9,
