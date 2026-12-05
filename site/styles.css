@@ -806,3 +806,45 @@ code, .mono { font-family: var(--font-mono); font-size: .875em; }
   font-size: 16px; line-height: 25px; color: var(--text-primary);
 }
 .draft strong { color: var(--gold-text); letter-spacing: .06em; }
+
+/* Skill pack page: the retired-app notice, the skill groups, plain tables and the three-column spec sheet. */
+.retired {
+  display: inline-flex; gap: var(--space-2); align-items: flex-start; max-width: 40em; margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--hairline-strong); border-radius: var(--radius-md);
+  font-size: 14px; line-height: 21px; color: var(--text-secondary); text-align: left;
+}
+.retired .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--gold-text); }
+.retired a { color: var(--text-primary); text-underline-offset: 3px; }
+
+.kit { display: grid; gap: var(--space-12); }
+@media (min-width: 840px) { .kit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); } }
+.kit__group { min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--hairline-strong); }
+.kit__group h3 { font: 600 12px/16px var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-text); }
+.kit dl { display: grid; gap: var(--space-4); margin: var(--space-4) 0 0; }
+.kit dt { font: 500 15px/22px var(--font-mono); }
+.kit dt a { color: var(--text-primary); text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
+.kit dt a:hover { color: var(--sapphire-text); }
+.kit dd { margin: var(--space-1) 0 0; font-size: 15px; line-height: 23px; color: var(--text-secondary); text-wrap: pretty; }
+
+.lics--3 { margin-top: 0; }
+@media (min-width: 1100px) { .lics--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.compare--plain { margin-top: var(--space-6); overflow-x: auto; }
+.compare--plain + .small, .compare--plain + .split { margin-top: var(--space-6); }
+.compare--plain table { min-width: 0; }
+.compare--plain tbody th { width: 40%; }
+.compare--plain td b { color: var(--text-primary); }
+@media (max-width: 839px) {
+  .compare--plain thead { display: table-header-group; }
+  .compare--plain tr { display: table-row; padding: 0; border: 0; }
+  .compare--plain th, .compare--plain td { padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--hairline); }
+  .compare--plain tbody th { width: 40%; margin: 0; }
+  .compare--plain td::before, .compare--plain td:not(.compare__us)::before { content: none; display: none; }
+  .compare--plain th, .compare--plain td { font-size: 14px; line-height: 20px; }
+  .compare--plain thead th { font-size: 11px; letter-spacing: .06em; }
+}
+.tag { display: block; font: 400 12px/18px var(--font-mono); font-weight: 400; color: var(--text-muted); }
+
+.leaf__h { margin-top: var(--space-8); }
+.then__asks { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.then__asks li { font: italic 500 22px/30px var(--font-display); color: var(--text-primary); }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The store listings (scripts/pack-listing.mjs): the Claude directory's skills-only tree, OpenAI's zip, Grok Bot's skill
 // zips, and the validator (scripts/check-listing.mjs) that holds each to the rules the stores state.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkClaudeTree, checkOpenAIManifest, checkOpenAIZip, unzip } from '../scripts/check-listing.mjs';
@@ -230,5 +230,79 @@ describe('the privacy and terms pages', () => {
       for (const gone of ['hildegard host', 'Settings', 'keychain', 'Runpod', 'Figma', 'Choir', 'Tailscale'])
         expect(text, `${page}: ${gone}`).not.toContain(gone);
     }
+  });
+});
+
+describe('the install page', () => {
+  const html = read('site/index.html');
+
+  it('says nothing of the retired app', () => {
+    for (const gone of [
+      'hildegard connect',
+      'hildegard host',
+      'install.sh',
+      'install.ps1',
+      'INSTALL-FOR-AGENTS',
+      'direct_shot',
+      'MCP server',
+    ])
+      expect(html, gone).not.toContain(gone);
+  });
+
+  it('points every relative link and asset at a file in the repository', () => {
+    const refs = [...html.matchAll(/\b(?:href|src|srcset)="([^"]+)"/g)].flatMap((m) =>
+      m[1].split(',').map((part) => part.trim().split(/\s+/)[0]),
+    );
+    const relative = refs.filter((r) => r && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(r));
+    expect(relative.length).toBeGreaterThan(5);
+    for (const ref of relative) {
+      let path = join(root, 'site', decodeURIComponent(ref.replace(/[?#].*$/, '')));
+      if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
+      expect(existsSync(path), `${ref} -> ${path}`).toBe(true);
+    }
+  });
+
+  it('sends every in-page link to an element on the page', () => {
+    const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    for (const m of html.matchAll(/\bhref="#([^"]*)"/g)) expect(ids.has(m[1]), `#${m[1]}`).toBe(true);
+  });
+
+  it('repeats the questions on the page word for word in its FAQPage data', () => {
+    const ld = JSON.parse(
+      html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}',
+    );
+    const faq = (ld['@graph'] ?? []).find((n: { '@type': string }) => n['@type'] === 'FAQPage');
+    const strip = (s: string) =>
+      s
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const section = html.match(/<section id="faq"[\s\S]*?<\/section>/)?.[0] ?? '';
+    const asked = [
+      ...section.matchAll(
+        /<span class="fold__t">([\s\S]*?)<\/span>[\s\S]*?<div class="fold__body">([\s\S]*?)<\/div>/g,
+      ),
+    ].map((m) => [strip(m[1]), strip(m[2])]);
+    expect(asked.length).toBeGreaterThan(3);
+    expect(faq, 'FAQPage node').toBeDefined();
+    expect(
+      faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [
+        q.name,
+        q.acceptedAnswer.text,
+      ]),
+    ).toEqual(asked);
+  });
+
+  it('is what the privacy and terms pages say they are about', () => {
+    const ids = [...html.matchAll(/"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"/g)].map((m) => m[1]);
+    for (const f of ['site/privacy/index.html', 'site/terms/index.html']) {
+      const about = read(f).match(/"about":\{"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"\}/)?.[1];
+      expect(ids, `${f} about ${about}`).toContain(about);
+    }
+  });
+  it('has no em or en dash', () => {
+    for (const f of ['site/index.html', 'site/main.js', 'site/README.md'])
+      expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
   });
 });
