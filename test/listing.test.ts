@@ -268,7 +268,9 @@ describe('the install page', () => {
   });
 
   it('repeats the questions on the page word for word in its FAQPage data', () => {
-    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}');
+    const ld = JSON.parse(
+      html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}',
+    );
     const faq = (ld['@graph'] ?? []).find((n: { '@type': string }) => n['@type'] === 'FAQPage');
     const strip = (s: string) =>
       s
@@ -278,13 +280,18 @@ describe('the install page', () => {
         .trim();
     const section = html.match(/<section id="faq"[\s\S]*?<\/section>/)?.[0] ?? '';
     const asked = [
-      ...section.matchAll(/<span class="fold__t">([\s\S]*?)<\/span>[\s\S]*?<div class="fold__body">([\s\S]*?)<\/div>/g),
+      ...section.matchAll(
+        /<span class="fold__t">([\s\S]*?)<\/span>[\s\S]*?<div class="fold__body">([\s\S]*?)<\/div>/g,
+      ),
     ].map((m) => [strip(m[1]), strip(m[2])]);
     expect(asked.length).toBeGreaterThan(3);
     expect(faq, 'FAQPage node').toBeDefined();
-    expect(faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [q.name, q.acceptedAnswer.text])).toEqual(
-      asked,
-    );
+    expect(
+      faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [
+        q.name,
+        q.acceptedAnswer.text,
+      ]),
+    ).toEqual(asked);
   });
 
   it('is what the privacy and terms pages say they are about', () => {
@@ -295,6 +302,7 @@ describe('the install page', () => {
     }
   });
   it('has no em or en dash', () => {
-    for (const f of ['site/index.html', 'site/main.js', 'site/README.md']) expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
+    for (const f of ['site/index.html', 'site/main.js', 'site/README.md'])
+      expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
   });
 });
