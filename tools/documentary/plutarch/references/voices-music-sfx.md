@@ -37,7 +37,7 @@ If a "docs" recipe fails, fall back to the row above it; do not debug it for mor
 Save one of these as `~/tts.py`, outside the project, so a project can't bring its own. Both need a GPU.
 
 ```python
-# Chatterbox (MIT), built-in voice.  pip install chatterbox-tts
+# Chatterbox (MIT), built-in voice.  Requires chatterbox-tts.
 import argparse, torchaudio as ta
 from chatterbox.tts import ChatterboxTTS
 a = argparse.ArgumentParser(); a.add_argument("--text"); a.add_argument("--out"); a = a.parse_args()
@@ -46,7 +46,7 @@ ta.save(a.out, m.generate(a.text), m.sr)
 ```
 
 ```python
-# Qwen3-TTS (Apache-2.0).  pip install -U qwen-tts
+# Qwen3-TTS (Apache-2.0).  Requires qwen-tts.
 import argparse, torch, soundfile as sf
 from qwen_tts import Qwen3TTSModel
 a = argparse.ArgumentParser(); a.add_argument("--text"); a.add_argument("--out"); a = a.parse_args()

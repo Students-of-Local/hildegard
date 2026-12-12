@@ -83,7 +83,7 @@ class Whole(Project):
         with open(os.path.join(self.stubs, "numpy", "__init__.py"), "w") as f: f.write("raise ImportError('not here')")
         self.assertEqual(self.script("film.py", "set", "subject", "B")[0], 0)
         code, out = self.py("-c", "from common import *; np.zeros(1)", path=self.stubs + os.pathsep + KIT)
-        self.assertEqual(code, 1); self.assertIn("ERROR: numpy is not usable (not here). Run: python3 scripts/setup.py --install", out)
+        self.assertEqual(code, 1); self.assertIn("ERROR: numpy is not usable (not here). Report missing numpy to the operator.", out)
 
     # ---- downloads ----
     def test_a_failed_get_keeps_the_old_recording(self):

@@ -130,7 +130,7 @@ if broken:
 need = ["numpy", "scipy", "soundfile", "pyloudnorm", "librosa", "skia", "PIL", "faster_whisper", "yt_dlp", "kokoro_onnx"]
 missing = [m for m in need if importlib.util.find_spec(m) is None]
 if missing:
-    say(0, "install the tools (once per machine)",
+    say(0, "report the missing tools",
         [f"python3 {QKIT}/setup.py",
          "Report missing dependencies to the operator. Resume only when setup says SETUP OK."],
         why="missing Python packages: " + ", ".join(missing), then=f"python3 {QKIT}/next.py")

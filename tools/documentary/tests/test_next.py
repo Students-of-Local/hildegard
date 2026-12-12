@@ -91,7 +91,7 @@ class NextPy(Project):
 
     def test_missing_tools_is_step_0(self):
         out = self.run_next(stubs=False)
-        self.assertIn("STEP 0 of 12: install the tools", out)
+        self.assertIn("STEP 0 of 12: report the missing tools", out)
         self.assertIn(KIT + "/next.py", out)
         self.assertNotIn("--install", out)
 

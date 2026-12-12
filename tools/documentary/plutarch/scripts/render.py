@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import proof
 try: import skia
-except ImportError: die("pip install skia-python")
+except ImportError: die("Report missing skia-python to the operator.")
 
 plan = load_plan(); WD, HT = plan["size"]; FPS = plan["fps"]; DUR = plan["dur"]; SC = plan["scenes"]
 ACC = tuple(plan["accent"]); BG = (11, 11, 10); FG = (237, 231, 220); DIM = (138, 133, 124); LAMP = (255, 246, 228)

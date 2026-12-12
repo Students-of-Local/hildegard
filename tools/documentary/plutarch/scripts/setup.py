@@ -3,13 +3,12 @@
 """Check this machine can run the kit, and start a film project.
 
   python3 <skill>/scripts/setup.py                    # report what is installed and what is missing
-  python3 <skill>/scripts/setup.py --install          # also pip-install what is missing (use inside a virtualenv)
   python3 <skill>/scripts/setup.py --init ~/films/x   # make the project folder: links scripts/, copies film.json + story.md
 
 After --init, cd into the project. Every other command is then exactly:  python3 scripts/<name>.py"""
 import sys, os, shutil, subprocess, importlib, argparse
 
-ap = argparse.ArgumentParser(); ap.add_argument("--install", action="store_true"); ap.add_argument("--init", metavar="FOLDER"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--init", metavar="FOLDER"); a = ap.parse_args()
 KIT = os.path.dirname(os.path.realpath(__file__))
 
 def init(folder):
@@ -46,16 +45,11 @@ if sys.version_info < (3, 10): print("FAIL python 3.10+ needed, you have", sys.v
 else: print("ok   python", sys.version.split()[0])
 for tool in ("ffmpeg", "ffprobe"):
     if shutil.which(tool): print("ok  ", tool)
-    else: print(f"FAIL {tool} not found. Install ffmpeg (apt install ffmpeg / brew install ffmpeg / pacman -S ffmpeg)"); ok = False
+    else: print(f"FAIL {tool} not found. Report missing ffmpeg tools to the operator."); ok = False
 def have(mod):
     try: importlib.import_module(mod); return True
     except Exception: return False
 missing = [pip for mod, pip in NEED if not have(mod)]
-if missing and a.install:
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "-q"] + missing)
-    if r.returncode != 0:
-        print("pip failed. Make a virtualenv first:  python3 -m venv .venv && . .venv/bin/activate   then run setup.py --install again")
-    missing = [pip for mod, pip in NEED if not have(mod)]
 for mod, pip in NEED: print(("ok   " if have(mod) else "FAIL ") + pip)
 if missing: ok = False; print("Report missing dependencies to the operator: " + ", ".join(missing))
 for mod, pip, why in NICE: print(("ok   " if have(mod) else "opt  ") + f"{pip:<12} {'' if have(mod) else '(optional) ' + why}")

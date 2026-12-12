@@ -49,7 +49,7 @@ _k = {}
 def kokoro():
     if "k" not in _k:
         try: from kokoro_onnx import Kokoro
-        except ImportError: die("pip install kokoro-onnx   (or pick another narrator engine)")
+        except ImportError: die("Report missing kokoro-onnx to the operator or pick another narrator engine.")
         m = first_ok(["https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
                       "https://huggingface.co/fastrtc/kokoro-onnx/resolve/main/kokoro-v1.0.onnx"], f"{CACHE}/kokoro-v1.0.onnx")
         v = first_ok(["https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
@@ -59,7 +59,7 @@ def kokoro():
 
 def piper_voice(name):
     try: from piper import PiperVoice
-    except ImportError: die("pip install piper-tts   (or pick another narrator engine)")
+    except ImportError: die("Report missing piper-tts to the operator or pick another narrator engine.")
     lang, who, q = name.split("-")
     base = f"https://huggingface.co/rhasspy/piper-voices/resolve/main/{lang.split('_')[0]}/{lang}/{who}/{q}/{name}.onnx"
     p = fetch(base, f"{CACHE}/{name}.onnx"); fetch(base + ".json", f"{CACHE}/{name}.onnx.json")

@@ -34,7 +34,7 @@ def cmd_web(a):
             rows = [(r.get("title", ""), r.get("url", ""), r.get("description", "")) for r in d.get("web", {}).get("results", [])]
         else:
             try: from ddgs import DDGS
-            except ImportError: die("no search engine set up. Do ONE of: export SEARXNG_URL=http://your-searxng:8080 | export BRAVE_API_KEY=... | pip install ddgs")
+            except ImportError: die("No search engine is available. Use your web search tool or report missing ddgs to the operator.")
             rows = [(r.get("title", ""), r.get("href", ""), r.get("body", "")) for r in DDGS().text(q, max_results=a.n)]
     except Exception as e:
         die(f"web search failed: {e}. If you have a web-search tool in your agent, use that instead.")

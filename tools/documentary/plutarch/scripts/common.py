@@ -5,7 +5,7 @@ try: import numpy as np
 except ImportError as e:                                # film.py runs before the tools are installed and needs no numpy
     class NoNumpy:
         why = str(e)
-        def __getattr__(self, k): die(f"numpy is not usable ({self.why}). Run: python3 scripts/setup.py --install")
+        def __getattr__(self, k): die(f"numpy is not usable ({self.why}). Report missing numpy to the operator.")
     np = NoNumpy()
 
 SR = 48000

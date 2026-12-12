@@ -238,7 +238,7 @@ def make_one(cid, film):
     vocals = isolate(st, SR)                                   # voice without music/noise: used to time the words
     if vocals is None and c.get("isolate"):
         die(f"clip {cid}: isolation needs Demucs. Supply a clean recording or have the operator provide Demucs.")
-    if vocals is None: notes.append("demucs not installed, so word timing uses the raw audio (fine for clean interviews). For music or noise under the voice: pip install demucs")
+    if vocals is None: notes.append("demucs not installed, so word timing uses the raw audio (fine for clean interviews). For music or noise under the voice, ask the operator for Demucs.")
     if live:
         if not want: die(f"clip '{cid}' is live, so it needs \"text\": the exact words that are said.")
         base = vocals if vocals is not None else st

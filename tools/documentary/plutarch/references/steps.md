@@ -1,7 +1,7 @@
 # Steps in detail
 
 `scripts/next.py` prints the step you are on. Use this page when you want to know more about that step.
-`SKILL_DIR` = the folder that holds SKILL.md.
+`SKILL_DIR` = the folder that holds this kit’s README.md.
 
 
 ### 0. Set up (once)
@@ -9,7 +9,7 @@
 ```
 python3 SKILL_DIR/scripts/setup.py
 ```
-Expect the last line `SETUP OK.` If it says `SETUP NOT READY`, run the install command it prints, then again.
+Expect the last line `SETUP OK.` If it says `SETUP NOT READY`, report missing tools and wait for the operator before trying again.
 
 ```
 python3 SKILL_DIR/scripts/setup.py --init ~/films/SHORTNAME

@@ -61,7 +61,7 @@ Never say "done", "verified" or "synced" before next.py prints `DONE`.
 
 | what you see | do this |
 |---|---|
-| `STEP 0 ... install the tools` | Report the missing dependencies. Resume after the operator supplies them. |
+| `STEP 0 ... report the missing tools` | Report the missing dependencies. Resume after the operator supplies them. |
 | `find_audio.py` finds no podcast | Try `find_audio.py archive "NAME"` and `find_audio.py web "NAME interview audio"`. YouTube is often blocked on servers; read `references/finding-audio.md`. |
 | `clip.py find` shows nothing useful | Search other words: one strong word, a place, a year, a name. Try the other transcript. |
 | A clip is `NOT VERIFIED` | Run the same `film.py clip KEY ...` again with the words from the `heard` column. Crowd or phone recording: `film.py clip KEY --live`. |
