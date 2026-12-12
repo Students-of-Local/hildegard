@@ -231,7 +231,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-film': [
-    'First pick the route. For an interview documentary, follow the documentary kit below. Otherwise write the plan with the Quick path. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
+    'First pick the route. For a plan only, stop after planning on either route. For an interview documentary, use the documentary kit below. Only for generated footage, follow the Quick path and render one shot at a time with the video model the person has. Review each clip before starting the next.',
     folder,
   ],
   'hildegard-art': [

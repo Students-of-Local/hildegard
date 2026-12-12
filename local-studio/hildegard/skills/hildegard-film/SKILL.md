@@ -9,7 +9,7 @@ description: Use when planning or making a documentary from interviews, a genera
 
 The person's request is at the top of this message and after `</skill>`.
 
-First pick the route. For an interview documentary, follow the documentary kit below. Otherwise write the plan with the Quick path. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.
+First pick the route. For a plan only, stop after planning on either route. For an interview documentary, use the documentary kit below. Only for generated footage, follow the Quick path and render one shot at a time with the video model the person has. Review each clip before starting the next.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
