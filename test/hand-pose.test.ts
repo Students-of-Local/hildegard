@@ -48,7 +48,7 @@ test('a guide rejects conflicting labels, folded wrists and overlapping strokes'
   const dir = mkdtempSync(join(tmpdir(), 'palm check '));
   try {
     const pose = join(dir, 'pose.json');
-    const { points } = JSON.parse(run('--side', 'right').stdout);
+    const { points } = JSON.parse(run('--side', 'left').stdout);
     const slant = [
       [380, 430],
       [280, 270],
@@ -62,14 +62,76 @@ test('a guide rejects conflicting labels, folded wrists and overlapping strokes'
       ...points.slice(13),
     ];
     for (const invalid of [
-      { side: 'left', points },
+      { side: 'right', points },
       { points: [[504, 696], ...points.slice(1)] },
       { points: overlap },
     ]) {
       writeFileSync(pose, JSON.stringify(invalid));
-      const failure = run('--side', 'right', '--check', pose);
+      const failure = run('--side', 'left', '--check', pose);
       assert.equal(failure.status, 1, JSON.stringify(invalid));
       assert.equal(JSON.parse(failure.stdout).ok, false);
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('upright unmirrored palms use the subject’s anatomical side in JSON and SVG', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'palm orientation '));
+  try {
+    for (const side of ['left', 'right']) {
+      const svg = join(dir, side + '.svg');
+      const output = run('--side', side, '--svg', svg);
+      const { points } = JSON.parse(output.stdout);
+      const sign = side === 'right' ? 1 : -1;
+      assert.ok(points[12][1] < points[0][1]);
+      for (const tip of [8, 12, 16, 20]) assert.ok(sign * (points[4][0] - points[tip][0]) > 0);
+      const source = readFileSync(svg, 'utf8');
+      for (const [i, name] of ['thumb', 'index', 'middle', 'ring', 'little'].entries()) {
+        const line = source.split('\n').find((line) => line.includes(`id="${name}"`));
+        assert.ok(line?.includes(`points="${points.slice(1 + 4 * i, 5 + 4 * i).join(' ')}"`));
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('a folded digit or buried thumb never replaces the last good guide', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'palm edits '));
+  try {
+    const pose = join(dir, 'edit.json');
+    const svg = join(dir, 'guide.svg');
+    for (const side of ['left', 'right']) {
+      const { points } = JSON.parse(run('--side', side, '--svg', svg).stdout);
+      const original = readFileSync(svg, 'utf8');
+      const sign = points[4][0] < points[20][0] ? 1 : -1;
+      for (const [i, edit] of [
+        [
+          17,
+          [
+            [706, 474],
+            [835, 473],
+            [706, 472],
+            [826, 471],
+          ],
+        ],
+        [
+          1,
+          [
+            [500, 695],
+            [390, 640],
+            [280, 585],
+            [165, 530],
+          ],
+        ],
+      ] as const) {
+        const revised = points.slice();
+        revised.splice(i, 4, ...edit.map(([x, y]) => [sign === 1 ? x : 1000 - x, y]));
+        writeFileSync(pose, JSON.stringify({ points: revised }));
+        assert.equal(run('--side', side, '--check', pose, '--svg', svg).status, 1);
+        assert.equal(readFileSync(svg, 'utf8'), original);
+      }
     }
   } finally {
     rmSync(dir, { recursive: true });

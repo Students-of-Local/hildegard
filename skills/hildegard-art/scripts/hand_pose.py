@@ -10,7 +10,7 @@ DIGITS = ("thumb", "index", "middle", "ring", "little")
 WIDTHS = (92, 84, 76, 76, 68)
 WRIST_DEPTH = 55
 # Wrist, then four landmarks from base to tip for each digit. Palm faces the viewer.
-RIGHT = [
+LEFT = [
     [504, 904],
     [313, 695], [213, 614], [141, 525], [81, 441],
     [305, 434], [274, 264], [260, 165], [251, 87],
@@ -35,16 +35,34 @@ def validate(points, side):
             type(v) in (int, float) and 0 <= v <= 1000 for v in p
         ):
             raise ValueError(f"Point {i} needs two finite coordinates in 0..1000.")
-    sign = 1 if side == "right" else -1
+    sign = 1 if side == "left" else -1
     fingers = [points[i:i + 4] for i in range(1, 21, 4)]
     if not all(points[0][1] - WRIST_DEPTH > finger[0][1] for finger in fingers):
         raise ValueError("Put the wrist below all five finger bases.")
     if not fingers[0][0][1] > max(f[0][1] for f in fingers[1:]):
         raise ValueError("Start the thumb lower on the palm than the knuckles.")
-    for name, finger in zip(DIGITS, fingers):
+    wrist, thumb, index = points[0], fingers[0], fingers[1][0]
+    # The base must be on the outer side of the index-to-wrist edge.
+    ratio = (thumb[0][1] - index[1]) / (wrist[1] - WRIST_DEPTH - index[1])
+    edge = index[0] + ratio * (wrist[0] - sign * 110 - index[0])
+    if sign * (thumb[0][0] - edge) > 0 or any(
+        sign * (b[0] - a[0]) >= 0 for a, b in zip(thumb, thumb[1:])
+    ):
+        raise ValueError("Start the thumb at the side of the palm and extend it outward.")
+    for name, finger, width in zip(DIGITS, fingers, WIDTHS):
         for a, b in zip(finger, finger[1:]):
             if b[1] >= a[1] or not 35 <= math.dist(a, b) <= 225:
                 raise ValueError(f"Check {name} joint spacing and extension.")
+        steps = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(finger, finger[1:])]
+        if any(u*x + v*y <= 0 for (u,v), (x,y) in zip(steps, steps[1:])) or (
+            finger[0][1] - finger[-1][1] < width
+        ):
+            raise ValueError(f"Extend the {name} without folding it back.")
+        first, last = finger[:2], finger[2:]
+        if min(clearance(p, *seg) for pair, seg in ((first, last), (last, first))
+               for p in pair) <= width:
+            raise ValueError(f"Leave space between the outer segments of the {name}.")
+
     def x_at(finger, y):
         for (x1, y1), (x2, y2) in zip(finger, finger[1:]):
             if y1 >= y >= y2:
@@ -101,7 +119,7 @@ def main():
     parser.add_argument("--svg", type=Path, help="write a guide only after checks pass")
     args = parser.parse_args()
     try:
-        points = RIGHT if args.side == "right" else [[1000 - x, y] for x, y in RIGHT]
+        points = LEFT if args.side == "left" else [[1000 - x, y] for x, y in LEFT]
         if args.check:
             data = json.loads(args.check.read_text(encoding="utf-8"))
             if isinstance(data, dict) and data.get("side", args.side) != args.side:
