@@ -163,7 +163,4 @@ honest sentence about anything you could not check (for example: "I cannot view 
 | only text on screen (heading, lines, colors) in one scene | `plan.py` → `mix.py` → `render.py --sheet` → `render.py --scene <id>` → `check.py` |
 | only music or sound effects | `mix.py` → `render.py --sheet` → `render.py --mux` (seconds) → `check.py` |
 
-The recording year belongs in the source credit. Replace `YEAR` in each suggested quote with the year
-of the event it describes. Verify it against the story sources. For a guest, add `--speaker "Name"`.
-Use card scenes for spoken clips. Title and end scenes do not display captions or source tags.
-If any reused scene is stale, run a full `render.py` after the new sheet passes.
+Credit the recording year. Verify the event year against the story sources. For guests use `--speaker "Name"`. Use cards for spoken clips so captions and credits appear. After a stale scene, render the full film once the new sheet passes.
