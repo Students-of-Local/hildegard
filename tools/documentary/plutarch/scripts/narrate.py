@@ -22,6 +22,7 @@ The narrator must be a stock voice or the user's own voice. Never a copy of the 
 import sys, os, argparse, hashlib, json, re, shlex, subprocess, urllib.request, wave
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+import proof
 
 CACHE = os.path.expanduser("~/.cache/plutarch")
 
@@ -147,17 +148,14 @@ if a.voices:
         print("\nGood documentary narrators: am_michael, am_onyx, am_fenrir, bm_george, bm_lewis, af_heart, bf_emma")
     else: print("See references/voices-music-sfx.md for voice lists of this engine.")
     sys.exit(0)
-cmd = os.environ.get("PLUTARCH_NARRATOR_CMD") if n.get("engine") == "cmd" else None
-def made_by(cmd): return json.dumps({**{k: n.get(k) for k in ("engine", "voice", "speed", "model", "base_url")}, "cmd": cmd}, sort_keys=True)
-tag = made_by(cmd and "sha256:" + hashlib.sha256(cmd.encode()).hexdigest())      # hashed: a command may hold a key, and projects get shared
-tags = (tag, made_by(cmd))                                                       # lines made before the hash stay good
+tag = proof.voice_tags(n)[0]  # sha256: only the command digest goes into the project
 lines = says(film)
 if not lines: die("no {\"say\": \"...\"} items in film.json scenes yet")
 import librosa
 rows = []; bad = 0
 for text in lines:
     nid = say_id(text); wavp = f"narr/{nid}.wav"; js = f"narr/{nid}.json"
-    if a.redo or not (os.path.exists(wavp) and os.path.exists(js) and load_json(js).get("tag") in tags):
+    if a.redo or not (os.path.exists(js) and proof.current_voice(load_json(js), n, wavp)):
         os.makedirs("narr", exist_ok=True)
         raw = f"narr/{nid}.tmp.wav"; synth(text, raw, n)
         x = audio(raw, ch=1)[:, 0]; os.remove(raw)

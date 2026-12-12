@@ -56,10 +56,6 @@ def holders(x, path=""):
     elif isinstance(x, str) and ("<<" in x or re.search(r"<[A-Za-z][^<>]*>", x)): out.append(f"{path}: {x[:70]}")
     return out
 
-def spec(c):
-    keep = {k: c.get(k) for k in ("src", "in", "out", "text", "lines", "live", "isolate")}
-    return hashlib.md5(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:10]
-
 CUE_SKIP = set("about after again also back been before being born came come could down during each first from have into just last "
                "many more most much only other over same since some such than that their them then there these they this those "
                "through time under very were what when where which while will with would year years university college school "
@@ -140,7 +136,9 @@ if missing:
         why="missing Python packages: " + ", ".join(missing), then=f"python3 {QKIT}/next.py")
 
 # ---- 1. inside a project? ----
-SKILL = os.path.dirname(KIT)
+sys.path.insert(0, KIT)
+import proof
+SKILL = KIT if os.path.isdir(os.path.join(KIT, "templates")) else os.path.dirname(KIT)
 if (os.path.realpath(os.getcwd()) + os.sep).startswith(os.path.realpath(SKILL) + os.sep):
     say(1, "leave the skill folder",
         [f"You are in {os.getcwd()}, inside the skill. Never make or edit a film here.",
@@ -227,7 +225,7 @@ if len(facts) < 5 or not sentence_ok:
     do = (['python3 scripts/find_facts.py      # about a minute; prints facts that are on two pages, each with its ready film.py fact command',
            "  -> run the film.py fact lines that tell the story, 5 in all, exactly as printed.",
            "Not enough, or the wrong person? Search and add your own:"] if len(facts) < 5 else []) + (
-          [] if search_ok else ["  find_audio.py web needs a search engine. Run: python3 -m pip install ddgs   (or use your own web search tool for the next two lines)"]) + [
+          [] if search_ok else ["  Use an available web search tool or report the missing search provider."]) + [
           f'python3 scripts/find_audio.py web "{who} biography"',
           f'python3 scripts/find_audio.py web "{who} career timeline"',
           'python3 scripts/film.py sentence "He rose from ___, it cost him ___, and then ___."      # the whole film in one sentence',
@@ -308,18 +306,14 @@ if len(srcs_used) < 2:
         why="all clips come from one source; the film needs real voice from 2 or more.")
 def cut_is_stale(k, c):
     d = load(f"clips/{k}.json")
-    if not d: return True
-    if "spec" in d: return d["spec"] != spec(c)
-    want = c.get("text") or " ".join(c.get("lines") or [])          # cut by an older kit: compare what it stored
-    return (d.get("wanted") != want or bool(d.get("live")) != bool(c.get("live")) or "isolate" in c
-            or abs(d.get("in_exact", -99) - c["in"]) > 2.0 or abs(d.get("out_exact", -99) - c["out"]) > 2.0)
+    return not proof.current_cut(d, c, sources[c["src"]]["file"], f"clips/{k}.wav")
 stale = [k for k, c in real.items() if cut_is_stale(k, c)]
 if stale:
     say(6, "cut and verify the quotes",
         ["nohup python3 scripts/clip.py make > out/clips.log 2>&1 &",
          "python3 scripts/next.py --wait      # after the nohup line above: waits while clips are cut"], then=None,
         why="clips not cut yet (or changed since): " + ", ".join(stale))
-unver = [k for k in real if (load(f"clips/{k}.json") or {}).get("verified") == "unverified"]
+unver = [k for k in real if (load(f"clips/{k}.json") or {}).get("verified") not in ("asr", "pitch")]
 if unver:
     say(6, "fix the clips that are NOT VERIFIED",
         ["grep -A2 -E '^\\s*\\[(" + "|".join(unver) + ")\\]' out/clips.log | head -30",
@@ -340,8 +334,17 @@ if left or dangling or unders or not scenes or scenes[-1].get("type") != "end":
     do = []
     if holders(film.get("title", "<<")) or not film.get("title"): do.append('python3 scripts/film.py set title "TWO WORDS."        # 2-3 words, capitals, ends with a period')
     if holders(film.get("accent", "<<")) or not film.get("accent"): do.append('python3 scripts/film.py set accent "#C8102E"          # one color that fits the subject')
-    if holders(scenes) or dangling or unders: do.append("python3 scripts/film.py scenes clear                 # removes the template scenes")
-    if not scenes or holders(scenes) or dangling or unders:
+    template = proof.untouched(scenes)
+    if template: do.append("python3 scripts/film.py scenes clear                 # removes the template scenes")
+    elif scenes:
+        for number, sc in enumerate(scenes, 1):
+            bad = [it["clip"] for it in sc.get("items", []) if isinstance(it, dict) and it.get("clip") in dangling]
+            if bad: do.append(f"Scene {number}: restore missing clip(s) {bad} with film.py clip, or correct only those item keys.")
+            under = sc.get("under")
+            if isinstance(under, dict) and under.get("src") in unders:
+                do.append(f"Scene {number}: restore source {under['src']} with film.py source or correct only under.src.")
+            if holders(sc): do.append(f"Scene {number}: fill only these template fields: {holders(sc)}")
+    if not scenes or template:
         do.append("python3 scripts/film.py scene add title")
         for n, k in enumerate(order):
             c = real[k]; say_ = ' --say "One fact from story.md, max 16 words."' if n % 2 == 0 else ""
@@ -362,12 +365,13 @@ if left or dangling or unders or not scenes or scenes[-1].get("type") != "end":
 
 # ---- 8. narrator ----
 says = [it["say"] for s in film.get("scenes", []) for it in s.get("items", []) if isinstance(it, dict) and it.get("say")]
-if any(not os.path.exists(f"narr/{say_id(t)}.json") for t in says):
+voice = film.get("narrator", {"engine": "kokoro", "voice": "am_michael", "speed": 0.95})
+if any(not proof.current_voice(load(f"narr/{say_id(t)}.json"), voice, f"narr/{say_id(t)}.wav") for t in says):
     say(8, "record the narrator", ["python3 scripts/narrate.py"],
         why="every row must say ok. MISREAD: run the film.py reword line it prints, with the hard word respelled the way it sounds, then narrate.py again.")
 
 # ---- 9. timing ----
-deps = ["film.json"] + glob.glob("clips/*.json") + glob.glob("narr/*.json")
+deps = ["film.json"] + glob.glob("clips/*.json") + glob.glob("narr/*.json") + glob.glob("clips/*.wav") + glob.glob("narr/*.wav")
 plan = load("out/plan.json")
 if not plan or mtime("out/plan.json") < max(mtime(p) for p in deps):
     say(9, "compute the timing", ["python3 scripts/plan.py"],
@@ -379,12 +383,13 @@ if plan.get("dur", 0) > limit:
          "python3 scripts/film.py drop scene N          # do not change max_seconds",
          "python3 scripts/plan.py"], why="X plays at most 140 s for normal accounts.")
 
-sp = sorted([q for q in plan.get("audio", []) if q.get("role") in ("narr", "voice", "live")], key=lambda q: q["at"])
-rs = sum(q["dur"] for q in sp if q["role"] != "narr"); ns = sum(q["dur"] for q in sp if q["role"] == "narr")
-nq = len({q.get("id") for q in sp if q["role"] != "narr"}); wantq = max(3, round(plan.get("dur", 0) / 25))
+sp, rs, ns, nq = proof.speech(plan.get("audio", []), plan["subject"])
+wantq = max(3, round(plan.get("dur", 0) / 25))
+if len(proof.recordings(plan["audio"])) < 2:
+    say(9, "use two recordings in the scenes", ["Add a clip from another recording to the scenes, then run python3 scripts/plan.py."])
 if rs < 0.5 * (rs + ns):
     say(9, "let the subject talk more than the narrator",
-        [f"Now: real voice {rs:.0f} s, narrator {ns:.0f} s. Real voice must be at least half.",
+        [f"Now: real voice {rs:.0f} s, other voices {ns:.0f} s. Real voice must be at least half.",
          "Add a scene that only plays a clip:  python3 scripts/film.py scene add card --clip KEY",
          "or drop a scene that is mostly narrator:  python3 scripts/film.py scenes  then  python3 scripts/film.py drop scene N",
          "python3 scripts/next.py"], why="check.py fails a film where the narrator talks more than the subject.", then=None)
@@ -393,7 +398,7 @@ if nq < wantq:
          "python3 scripts/film.py scene add card --heading \"YEAR\" --clip KEY      # for clips you made but did not use: " +
          ", ".join(k for k in real if k not in used), "or make new clips (step 5)."],
         why="check.py counts the quotes the film plays.")
-if sp and sp[-1]["role"] == "narr":
+if sp and not proof.subject_clip(sp[-1], plan["subject"]):
     say(9, "give the subject the last word", ["python3 scripts/film.py scene add card --clip KEY      # goes just before the end card; use your strongest quote"],
         why="the film must end on the subject's own voice.")
 
@@ -409,7 +414,7 @@ if mtime("out/mix.wav") < max(mtime("out/plan.json"), mtime(mus)):
         why="every row must end in ok. COVERED: python3 scripts/film.py clip KEY --isolate (crowd/phone: --live), then python3 scripts/next.py")
 
 # ---- 11. pictures ----
-if mtime("out/sheet.jpg") < mtime("out/mix.wav"):
+if not proof.current_preview(load("out/preview.json")):
     say(11, "preview the frames (fast)", ["python3 scripts/render.py --sheet"],
         why="EMPTY: give that scene a heading, lines or a clip. CUT OFF AT EDGE: shorten that scene's heading or lines. If you can view images, open out/sheet.jpg.")
 if mtime("out/final.mp4") < max(mtime("out/mix.wav"), mtime("out/plan.json")):
@@ -418,11 +423,14 @@ if mtime("out/final.mp4") < max(mtime("out/mix.wav"), mtime("out/plan.json")):
          "python3 scripts/next.py --wait      # after the nohup line above: waits while the film renders: about 4 minutes per minute of film"], then=None)
 
 # ---- 12. check ----
-if mtime("out/check.txt") < max(mtime("out/final.mp4"), mtime("film.json"), mtime("story.md")):
-    r = subprocess.run([sys.executable, os.path.join(KIT, "check.py")], capture_output=True, text=True)
-    with open("out/check.txt", "w", encoding="utf8") as f: f.write(r.stdout + r.stderr)
-res = open("out/check.txt", encoding="utf8").read()
-if "ALL CHECKS PASSED" in res:
+files = proof.check_inputs()
+r = subprocess.run([sys.executable, os.path.join(KIT, "check.py")], capture_output=True, text=True)
+res = r.stdout + r.stderr
+passed = proof.check_passed(r) and files == proof.check_inputs()
+with open("out/check.txt", "w", encoding="utf8") as f: f.write(res)
+with open("out/check.json", "w", encoding="utf8") as f:
+    json.dump({"passed": passed, "files": files, "exit": r.returncode}, f)
+if passed:
     print(f"DONE: check.py passed for out/final.mp4 ({plan['dur']:.1f} s).")
     print("Hand over now. Your last message gives the user:")
     print(f"  1. the file: {os.path.join(proj, 'out/final.mp4')}   and its length")
@@ -433,7 +441,7 @@ if "ALL CHECKS PASSED" in res:
 fails = [l for l in res.splitlines() if l.lstrip().startswith(("FAIL", "FIX", "ERROR")) or "  FIX" in l]
 if not fails:
     say(12, "check.py crashed", ["out/check.txt ends with:"] + ["  " + l[:160] for l in res.strip().splitlines()[-4:]] +
-        ["Fix what the last line names (a missing file: rerun the step that makes it), then: rm out/check.txt"],
+        ["Fix what the last line names (a missing file: rerun the step that makes it), then run next.py again"],
         why="check.py stopped before it could measure the film.")
 say(12, "fix what check.py failed",
     ["These lines are from out/check.txt:"] + ["  " + l.strip()[:320] for l in fails[:14]] +

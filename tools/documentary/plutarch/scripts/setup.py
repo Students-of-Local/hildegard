@@ -20,10 +20,14 @@ def init(folder):
     os.makedirs(folder, exist_ok=True)
     for d in ("src", "tx", "clips", "narr", "music", "sfx", "out"): os.makedirs(os.path.join(folder, d), exist_ok=True)
     link = os.path.join(folder, "scripts")
-    if os.path.islink(link): os.unlink(link)
+    if os.path.lexists(link) and os.path.realpath(link) != KIT:
+        sys.exit("This folder already has different scripts. Use a new project folder.")
     if not os.path.exists(link):
         try: os.symlink(KIT, link)
-        except OSError: shutil.copytree(KIT, link, ignore=shutil.ignore_patterns("__pycache__")); shutil.copytree(os.path.join(KIT, "..", "fonts"), os.path.join(folder, "fonts"), dirs_exist_ok=True)
+        except OSError:
+            shutil.copytree(KIT, link, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(os.path.join(skill, "templates"), os.path.join(link, "templates"))
+            shutil.copytree(os.path.join(skill, "fonts"), os.path.join(folder, "fonts"))
     for f in ("film.json", "story.md"):
         dst = os.path.join(folder, f)
         if os.path.exists(dst): print(f"kept  {f} (already there)")
@@ -53,7 +57,7 @@ if missing and a.install:
         print("pip failed. Make a virtualenv first:  python3 -m venv .venv && . .venv/bin/activate   then run setup.py --install again")
     missing = [pip for mod, pip in NEED if not have(mod)]
 for mod, pip in NEED: print(("ok   " if have(mod) else "FAIL ") + pip)
-if missing: ok = False; print("\nInstall the missing ones:  python3 -m pip install " + " ".join(missing) + "   (or: python3 scripts/setup.py --install)")
+if missing: ok = False; print("Report missing dependencies to the operator: " + ", ".join(missing))
 for mod, pip, why in NICE: print(("ok   " if have(mod) else "opt  ") + f"{pip:<12} {'' if have(mod) else '(optional) ' + why}")
 fonts = os.path.join(KIT, "..", "fonts"); want = ["Antonio-VF.ttf", "CormorantGaramond-VF.ttf", "CormorantGaramond-Italic-VF.ttf", "JetBrainsMono-VF.ttf"]
 miss_f = [f for f in want if not os.path.exists(os.path.join(fonts, f))]

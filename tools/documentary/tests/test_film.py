@@ -126,9 +126,7 @@ class FilmPy(Project):
         for i in range(6):
             src = "interview" if i % 2 else "speech"
             self.film_py("clip", f"c{i}", src, str(10 * i), str(10 * i + 3), f"words {i}", str(1860 + i), "about")
-        for k, c in self.data()["clips"].items():          # stand in for clip.py make (old-kit format, no spec)
-            with open(os.path.join(self.proj, "clips", k + ".json"), "w") as f:
-                json.dump({"id": k, "wanted": c["text"], "in_exact": c["in"], "out_exact": c["out"], "live": False, "verified": "asr"}, f)
+        for k, c in self.data()["clips"].items(): self.cut(k, c)
         out = self.run_next()
         self.assertIn("STEP 7 of 12", out)
         fill = {"TWO WORDS.": "THE LONG ROAD.", "2-3 WORDS.": "HE KEPT GOING.", "up to 7 words": "A real line",
@@ -147,9 +145,7 @@ class FilmPy(Project):
         self.ready_for_clips()
         for k, (yr, about) in clips.items():
             self.film_py("clip", k, "interview" if k != "s" else "speech", "1", "3", f"words {k}", str(yr), about)
-        for k, c in self.data()["clips"].items():
-            with open(os.path.join(self.proj, "clips", k + ".json"), "w") as f:
-                json.dump({"id": k, "wanted": c["text"], "in_exact": c["in"], "out_exact": c["out"], "live": False, "verified": "asr"}, f)
+        for k, c in self.data()["clips"].items(): self.cut(k, c)
 
     def test_scene_list_does_not_date_quotes_by_when_they_were_said(self):
         """A 2020 podcast about a 2007 game: the card is not headed 2020 and keeps the order the agent chose."""

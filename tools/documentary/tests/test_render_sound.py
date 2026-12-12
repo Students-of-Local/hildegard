@@ -24,7 +24,9 @@ class Sound(unittest.TestCase):
     def test_a_good_first_encode_is_kept(self): self.assertEqual(self.join([-1.4]), [("256k", False)])
     def test_an_overshoot_tries_the_next_setting(self): self.assertEqual(self.join([1.1, -1.4]), [("256k", False), ("320k", False)])
     def test_a_stubborn_one_is_limited(self): self.assertEqual(self.join([1.1, 0.3, -0.4, -2.6])[-1], ("192k", True))
-    def test_it_stops_when_nothing_fits(self): self.assertEqual(len(self.join([1.1] * 5)), 5)
+    def test_it_stops_when_nothing_fits(self):
+        with self.assertRaisesRegex(AssertionError, "1.1 dBTP"):
+            self.join([1.1] * 5)
 
     def test_check_names_a_command_that_can_help(self):
         line = next(l for l in open(os.path.join(SCRIPTS, "check.py"), encoding="utf8") if 'chk("peak"' in l)

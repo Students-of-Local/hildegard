@@ -13,6 +13,10 @@ DEPS = ["numpy", "scipy", "soundfile", "pyloudnorm", "librosa", "skia", "PIL", "
 os.environ["PLUTARCH_FACTS"] = "off"      # the fixtures' fact URLs are made up; test_facts.py checks the check
 
 
+sys.path.insert(0, KIT)
+import proof
+
+
 class Project(unittest.TestCase):
     """A film project made from the templates, with stub packages for the kit's dependencies."""
     def setUp(self):
@@ -25,6 +29,15 @@ class Project(unittest.TestCase):
         os.symlink(KIT, os.path.join(self.proj, "scripts"))
         tpl = os.path.join(ROOT, "plutarch", "templates")
         shutil.copy(os.path.join(tpl, "film.json"), self.proj); shutil.copy(os.path.join(tpl, "story.md"), self.proj)
+
+    def cut(self, key, clip):
+        from pathlib import Path
+        wav = Path(self.proj, "clips", key + ".wav")
+        wav.write_bytes(b"cut")
+        src = Path(self.proj, "src", clip["src"] + ".mp3")
+        meta = {"verified": "asr", "wav_sha256": proof.fingerprint(wav),
+                "spec": proof.clip_spec(clip, "src/" + src.name, self.proj)}
+        wav.with_suffix(".json").write_text(json.dumps(meta))
 
     def tearDown(self): shutil.rmtree(self.tmp)
 
@@ -221,6 +234,8 @@ class NextPy(Project):
         for k, c in clips.items():   # what clip.py of the previous release stored: no "spec"
             with open(os.path.join(self.proj, "clips", k + ".json"), "w") as f:
                 json.dump({"id": k, "wanted": c["text"], "in_exact": c["in"] + 0.2, "out_exact": c["out"] - 0.1, "live": False, "verified": "asr"}, f)
+        self.assertIn("STEP 6", self.run_next())  # old metadata cannot prove the source identity
+        for k, c in clips.items(): self.cut(k, c)
         self.assertNotIn("STEP 6", self.run_next())
         clips["c3"]["text"] = "different words"; self.film(clips=clips)
         out = self.run_next()

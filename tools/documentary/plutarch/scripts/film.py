@@ -26,6 +26,7 @@ Scene items play in the order you give --say, --clip and --gap. Run python3 scri
 import json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import facts
+import proof
 from common import write_file
 
 FILM, STORY = "film.json", "story.md"
@@ -65,7 +66,8 @@ def cmd_set(a):
         v = int(num(v, "max_seconds"))
         if v > 140: print("NOTE: over 140 s only plays for X Premium accounts. Only do this if the user said so.")
     old = f.get(k)
-    for sc in f.get("scenes", []):                     # the title and end cards show these: keep them in step
+    scenes = f.get("scenes", [])
+    for sc in ([] if proof.untouched(scenes) else scenes):  # only update authored cards
         if k == "title" and sc.get("type") in ("title", "end") and sc.get("text") == old: sc["text"] = v
         if k == "subject" and sc.get("type") == "title" and isinstance(old, str) and sc.get("sub", [None])[0] == old.upper(): sc["sub"][0] = v.upper()
     f[k] = v; save(f); print(f"OK {k} = {v}")
@@ -176,7 +178,9 @@ def cmd_clip(a):
     if old and "--replace" not in flags and (old.get("src") != src or not (i < old.get("out", 0) and o > old.get("in", 0))):
         die(f"clip {k!r} is already a different quote: {old.get('src')} {old.get('in')}-{old.get('out')} \"{str(old.get('text', ''))[:50]}\".",
             f"give each quote its own key: film.py clip {free_key(clips)} {src} {i:g} {o:g} ...   (add --replace only to swap out {k!r}).")
-    for kk in ("live", "isolate", "lines"):            # keep what was set on this clip before unless told otherwise
+    for kk in ("live", "isolate", "lines", "speaker"):
+        if kk in ("speaker", "lines") and old and (old.get("text") != c["text"] or old.get("src") != src):
+            continue            # keep what was set on this clip before unless told otherwise
         if kk in clips.get(k, {}) and kk not in c and f"--no-{kk}" not in flags: c[kk] = clips[k][kk]
     if any(same_words(c, x) for x in uncut() + ([old] if old and not_cut(k, old) else [])):      # a wider cut of the same words fails again
         tx = os.path.splitext(os.path.basename(f["sources"][src].get("file", "")))[0]
@@ -249,7 +253,9 @@ def cmd_scene(a):
         n = sum("clip" in i for i in items)
         if n != 1 or not wordlist: die("a stack needs exactly one --clip and --words \"3 to 6 words he says in that clip\".")
     if typ == "arena": sc.setdefault("reveal", "hits")
-    scenes = [s for s in f.get("scenes", []) if not is_tpl(s)]
+    scenes = f.get("scenes", [])
+    if proof.untouched(scenes): scenes = []
+    elif any(is_tpl(s) for s in scenes): die("repair the marked scene before adding another", "film.py scenes")
     used = next((n for n, s in enumerate(scenes, 1) if items and s.get("items") == items), 0)
     if used: die(f"scene {used} already plays exactly these --say and --clip items.", f"use other items, or: python3 scripts/film.py drop scene {used}   and add it again.")
     at = sc.pop("_at", None)
@@ -262,6 +268,8 @@ def cmd_scene(a):
 def cmd_scenes(a):
     f = load()
     if a == ["clear"]:
+        if f.get("scenes") and not proof.untouched(f["scenes"]):
+            die("these are not untouched template scenes", "film.py scenes")
         f["scenes"] = []; save(f); print("OK all scenes removed. Add them in order with film.py scene add ..."); return
     for n, s in enumerate(f.get("scenes", []), 1):
         its = " ".join(("say" if "say" in i else f"clip:{i['clip']}" if "clip" in i else f"gap:{i.get('gap')}") for i in s.get("items", []) if isinstance(i, dict))
@@ -321,7 +329,7 @@ def cmd_show(a):
     print(f"sources: {', '.join(real(f.get('sources', {}))) or '-'}")
     for k, c in f.get("clips", {}).items():
         if not is_tpl(c): print(f"  clip {k:<12} {c['src']:<10} {c['in']:>7.1f}-{c['out']:<7.1f} {c.get('year', '')}  \"{c['text'][:50]}\"")
-    print(f"scenes: {len(f.get('scenes', []))}" + (" (template scenes still there: film.py scenes clear)" if any(is_tpl(s) for s in f.get("scenes", [])) else ""))
+    print(f"scenes: {len(f.get('scenes', []))}" + (" (template scenes still there: film.py scenes clear)" if proof.untouched(f.get("scenes", [])) else ""))
     if os.path.exists(STORY): print(f"facts in story.md: {len(fact_rows(story()))}")
 
 EXAMPLES = {"FULL NAME", "TWO WORDS.", "2-3 WORDS.", "up to 7 words", "One fact from story.md, max 16 words.", "SHOW (YEAR)", "URL",

@@ -8,6 +8,7 @@ Run it again after ANY change to film.json, clips or narration."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+import proof
 
 TYPES = ("title", "card", "arena", "stack", "chart", "end")
 ENERGY = {"title": (1.0, 0.35), "card": (0.3, 0.35), "arena": (0.45, 0.95), "stack": (0.2, 0.2), "chart": (0.4, 1.0), "end": (1.0, 0.6)}
@@ -32,8 +33,11 @@ for i, sc in enumerate(film["scenes"]):
             p = f"narr/{say_id(it['say'])}.json"
             if not os.path.exists(p): die(f"scene {i + 1}: narrator line not made yet (\"{it['say'][:40]}...\"). Run: python3 scripts/narrate.py")
             d = load_json(p)
+            voice = film.get("narrator", {"engine": "kokoro", "voice": "am_michael", "speed": 0.95})
+            if not proof.current_voice(d, voice, f"narr/{say_id(it['say'])}.wav"):
+                die("Narration changed or failed. Run narrate.py again.")
             items.append({"kind": "say", "at": round(cur, 3), "dur": d["dur"], "text": it["say"], "words": d["words"]})
-            aud.append({"role": "narr", "file": f"narr/{d['id']}.wav", "at": round(cur, 3), "dur": d["dur"], "scene": i, "label": it["say"][:40]})
+            aud.append({"role": "narr", "file": f"narr/{d['id']}.wav", "at": round(cur, 3), "dur": d["dur"], "scene": i, "text": it["say"], "label": it["say"][:40]})
             cur += d["dur"]
         elif "clip" in it:
             cid = it["clip"]
@@ -41,9 +45,13 @@ for i, sc in enumerate(film["scenes"]):
             p = f"clips/{cid}.json"
             if not os.path.exists(p): die(f"clip '{cid}' not cut yet. Run: python3 scripts/clip.py make {cid}")
             d = load_json(p); c = clips[cid]; srcd = sources.get(c["src"], {})
+            if not proof.current_cut(d, c, srcd["file"], f"clips/{cid}.wav") or d.get("verified") not in ("asr", "pitch"):
+                die(f"clip {cid} needs a verified cut. Run clip.py make again.")
             items.append({"kind": "clip", "id": cid, "at": round(cur, 3), "dur": d["dur"], "words": d["words"]})
             aud.append({"role": "live" if d.get("live") else "voice", "file": f"clips/{cid}.wav", "at": round(cur, 3), "dur": d["dur"], "scene": i,
-                        "id": cid, "label": d["heard"][:40], "vocals": f"clips/{cid}.vocals.wav" if os.path.exists(f"clips/{cid}.vocals.wav") else None})
+                        "speaker": c.get("speaker") or film["subject"], "source": c["src"],
+                        "recording": proof.recording(srcd["file"]), "credit": srcd.get("credit"),
+                        "text": d["heard"], "id": cid, "label": d["heard"][:40], "vocals": f"clips/{cid}.vocals.wav" if os.path.exists(f"clips/{cid}.vocals.wav") else None})
             big = bool(it.get("big", d["dur"] < 1.7 and ty == "card" and not sc.get("lines")))
             ph = d["phrases"]
             for k, p_ in enumerate(ph):
@@ -62,9 +70,9 @@ for i, sc in enumerate(film["scenes"]):
     if u:
         uf = sources[u["src"]]["file"] if u.get("src") in sources else u.get("file")
         if not uf or not os.path.exists(uf): die(f"scene {i + 1}: \"under\" needs \"src\" (a source id) or \"file\" that exists")
-        ud = float(u.get("out", duration(uf))) - float(u.get("in", 0))
+        ud = float(u["out"] if "out" in u else duration(uf)) - float(u.get("in", 0))
         if not items: end = max(end, t + ud)
-        aud.append({"role": "crowd", "file": uf, "in": float(u.get("in", 0)), "at": round(t, 3), "dur": round(min(ud, end - t), 3), "scene": i,
+        aud.append({"role": "crowd", "source": u.get("src"), "credit": u.get("credit") or sources.get(u.get("src"), {}).get("credit"), "file": uf, "in": float(u.get("in", 0)), "at": round(t, 3), "dur": round(min(ud, end - t), 3), "scene": i,
                     "gain": float(u.get("gain", -18)), "drums": bool(u.get("drums")), "label": "under: " + os.path.basename(uf)})
         if u.get("credit") or u.get("src") in sources:
             tags.append({"t0": round(t + 0.2, 3), "t1": round(min(end, t + 6) - 0.4, 3), "text": (u.get("credit") or sources[u["src"]].get("credit", "")).upper()})
@@ -120,17 +128,18 @@ for c1, c2 in zip(caps, caps[1:]):                                   # never two
 plan = {"title": film["title"], "subject": film["subject"], "accent": list(hexrgb(film.get("accent", "#76B900"))), "fps": 30, "size": [1080, 1920],
         "dur": round(t, 3), "max_seconds": film.get("max_seconds", 140), "scenes": scenes, "audio": aud, "captions": caps, "tags": tags,
         "impacts": sorted(set(impacts)), "music": film.get("music", {"synth": True}),
-        "credits": [s.get("credit", k) for k, s in sources.items()]}
+        "credits": proof.credits(aud)}
+if not all(plan["credits"]): die("Credit every used recording, including crowd tracks.")
+if len(proof.recordings(aud)) < 2: die("Use quotes from at least two distinct recordings in the scenes.")
 save_json("out/plan.json", plan)
 table(rows, ["#", "id", "type", "start", "end", "length", "contents"])
 over = t - plan["max_seconds"]
 print(f"\nTOTAL {t:.1f} s (limit {plan['max_seconds']} s). " + (f"OVER by {over:.1f} s: cut a clip, shorten narrator lines or remove a scene, then run plan.py again." if over > 0 else "OK."))
-sp = sorted([x for x in aud if x["role"] in ("narr", "voice", "live")], key=lambda x: x["at"])
-rs = sum(x["dur"] for x in sp if x["role"] != "narr"); ns = sum(x["dur"] for x in sp if x["role"] == "narr")
-nq = len({x.get("id") for x in sp if x["role"] != "narr"}); wantq = max(3, round(t / 25))
-print(f"REAL VOICE {rs:.0f} s, NARRATOR {ns:.0f} s, QUOTES {nq}.")
+sp, rs, ns, nq = proof.speech(aud, film["subject"])
+wantq = max(3, round(t / 25))
+print(f"REAL VOICE {rs:.0f} s, OTHER VOICES {ns:.0f} s, QUOTES {nq}.")
 if rs < 0.5 * (rs + ns): print(f"FIX: the narrator talks more than the subject. Add quotes or cut narrator lines until real voice is at least half ({(rs + ns) / 2:.0f} s). check.py fails otherwise.")
 if nq < wantq: print(f"FIX: a film this long needs at least {wantq} quotes (you have {nq}). check.py fails otherwise.")
-if sp and sp[-1]["role"] == "narr": print("FIX: the last thing said must be the subject's own voice, not the narrator. check.py fails otherwise.")
+if sp and not proof.subject_clip(sp[-1], film["subject"]): print("FIX: the last words must be the subject's own. check.py fails otherwise.")
 if not over > 0: print("Next: python3 scripts/next.py")
 sys.exit(1 if over > 0 else 0)

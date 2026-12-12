@@ -89,11 +89,6 @@ def save_wav(path, x, sr=SR):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     sf.write(path, np.asarray(x, np.float32), sr)
 
-def clip_spec(c):
-    """Fingerprint of the clip fields that change the cut. next.py compares it to find stale clips."""
-    keep = {k: c.get(k) for k in ("src", "in", "out", "text", "lines", "live", "isolate")}
-    return hashlib.md5(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:10]
-
 def say_id(text):
     return "n" + hashlib.md5(text.strip().encode("utf8")).hexdigest()[:9]
 

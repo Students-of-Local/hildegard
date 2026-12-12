@@ -12,6 +12,7 @@ Your own scene: put custom.py in the project with  def draw(c, T, scene, K): ...
 import sys, os, math, argparse, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+import proof
 try: import skia
 except ImportError: die("pip install skia-python")
 
@@ -34,7 +35,9 @@ def join():
         r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", "out/scenes/list.txt", "-i", "out/mix.wav", "-map", "0:v", "-map", "1:a",
                             "-c:v", "copy", *limit, "-c:a", "aac", "-b:a", rate, "-ar", "48000", "-movflags", "+faststart", "-shortest", "out/final.mp4"], capture_output=True, text=True)
         if r.returncode != 0: die("ffmpeg join failed: " + r.stderr[-300:])
-        if true_peak("out/final.mp4") <= -1.0: return
+        peak = true_peak("out/final.mp4")
+        if peak <= -1.0: return
+    die(f"All encodes exceeded -1 dBTP. Final measured peak: {peak:.1f} dBTP.")
 
 # ---------- fonts ----------
 FD = os.path.join(KIT, "..", "fonts"); WGHT = int.from_bytes(b"wght", "big")
@@ -471,6 +474,7 @@ if __name__ == "__main__":
         for T in a.stills: to_img(frame(T)).save(f"out/still_{T:07.2f}.png"); print(f"out/still_{T:07.2f}.png")
         sys.exit(0)
     if a.sheet:
+        save_json("out/preview.json", {"passed": False})
         from PIL import Image, ImageDraw
         shots = []
         for s in SC:
@@ -492,12 +496,15 @@ if __name__ == "__main__":
                 if r[4] == "thin": r[4] = "EMPTY" if allthin else "ok (quiet moment)"
         bad = sum(r[4] in ("EMPTY", "CUT OFF AT EDGE") for r in rows)
         sh.save("out/sheet.jpg", quality=88)
+        if not bad: save_json("out/preview.json", {"passed": True, "files": proof.preview_inputs()})
         table(rows, ["scene", "type", "at (s)", "bright area", "result"])
         print(f"\n{'OK' if not bad else 'FIX NEEDED'}: out/sheet.jpg ({len(shots)} frames). If you can view images, look at it: every scene shows its text, nothing cut off.\n"
               + ("EMPTY = nothing is drawn at that moment (missing heading/lines/clip?). CUT OFF = text is too long for the screen: shorten it.\n" if bad else "")
-              + "Then: python3 scripts/render.py   (takes minutes: run it in the background and poll the log)")
+              + "Then: python3 scripts/next.py")
         sys.exit(1 if bad else 0)
     need("out/mix.wav", "Run: python3 scripts/mix.py")
+    if not os.path.isfile("out/preview.json") or not proof.current_preview(load_json("out/preview.json")):
+        die("A current preview must pass. Run python3 scripts/render.py --sheet")
     todo = [] if a.mux else [s for s in SC if (not a.scene or s["id"] == a.scene)]
     if a.scene and not todo and not a.mux: die(f"no scene with id '{a.scene}'. Ids: {', '.join(s['id'] for s in SC)}")
     for s in todo: encode_scene(s)

@@ -13,6 +13,7 @@ from the noise and the timing is checked against the pitch of the voice."""
 import sys, os, re, argparse, difflib, shlex
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+import proof
 
 BEATS = ["start", "risk", "cost", "turn", "payoff", "comeback"]   # same list as film.py and next.py
 EXAMPLE_QUERIES = {"a few words or an idea", "words he said", "a phrase you want"}
@@ -235,6 +236,8 @@ def make_one(cid, film):
         return words_of(librosa.resample(x.mean(1).astype(np.float32), orig_sr=SR, target_sr=16000), "small.en")
     sel = None; verified = "unverified"; prev_e = next_s = None; conflict = 0.0
     vocals = isolate(st, SR)                                   # voice without music/noise: used to time the words
+    if vocals is None and c.get("isolate"):
+        die(f"clip {cid}: isolation needs Demucs. Supply a clean recording or have the operator provide Demucs.")
     if vocals is None: notes.append("demucs not installed, so word timing uses the raw audio (fine for clean interviews). For music or noise under the voice: pip install demucs")
     if live:
         if not want: die(f"clip '{cid}' is live, so it needs \"text\": the exact words that are said.")
@@ -267,7 +270,9 @@ def make_one(cid, film):
                                 sel[k]["e"] = round(min(sel[k]["s"] + d, sel[k + 1]["s"] - 0.02 if k + 1 < len(sel) else 1e9), 3)
             if sel:                                         # cross-check against plain speech recognition: two methods must not disagree
                 ws_c = heard(base); sp_c, cov_c = best_span(ws_c, want) if ws_c else (None, 0)
-                if sp_c and cov_c >= 0.4:
+                if not sp_c or cov_c < 0.85 or not proof.corroborates(want, ws_c[sp_c[0]:sp_c[1] + 1]):
+                    die(f"clip {cid}: independent recognition could not confirm the live words. Find a clearer recording.")
+                if sp_c:
                     cs = [dict(w) for w in ws_c[sp_c[0]:sp_c[1] + 1]]; snap_to_sound(cs, base.mean(1), SR)
                     ops = difflib.SequenceMatcher(None, [norm_word(w["w"]) for w in sel], [norm_word(w["w"]) for w in cs]).get_opcodes()
                     df = [abs(sel[a1 + k]["s"] - cs[b1 + k]["s"]) for tag, a1, a2, b1, b2 in ops if tag == "equal" for k in range(a2 - a1)]
@@ -335,7 +340,7 @@ def make_one(cid, film):
     if gone: notes.append(f"this clip has no {' or '.join(gone)} (when / what he was talking about), and check.py fails without it:  " + retype(cid, c))
     save_json(f"clips/{cid}.json", {"id": cid, "src": c["src"], "in_exact": round(w0 + a, 3), "out_exact": round(w0 + b, 3),
               "dur": round(b - a, 3), "heard": heard_text, "wanted": want, "similarity": round(sim, 2), "live": live,
-              "verified": verified, "low_confidence": low, "words": sel, "phrases": phr, "spec": clip_spec(c)})
+              "verified": verified, "low_confidence": low, "words": sel, "phrases": phr, "spec": proof.clip_spec(c, src), "wav_sha256": proof.fingerprint(f"clips/{cid}.wav")})
     return [cid, f"{w0 + a:.2f}-{w0 + b:.2f}", f"{b - a:.2f}s", verified, heard_text[:70]], notes
 
 def cmd_make(a):
