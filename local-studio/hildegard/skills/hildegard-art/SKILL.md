@@ -35,7 +35,7 @@ If you read nothing else, do these steps.
 For a drawn open palm facing the viewer, run `python3 -B <folder>/scripts/hand_pose.py --side left --svg palm.svg`
 or choose `right`. Save the printed JSON to edit the 21 joints. Add `--check pose.json` to redraw the guide.
 With fingers up in an unmirrored view, the subject’s right palm has its thumb on the viewer’s right.
-See [Cardiff University’s palmar view, page 4](https://orca.cardiff.ac.uk/id/eprint/48747/34/Movements%20at%20the%20wrist.pdf#page=4).
+See Alan Watson, *Movements at the wrist*, Cardiff University, p. 4 (palmar view).
 The check covers this pose only. Inspect the actual picture at full size for a continuous wrist, thumb on the
 correct side, four separate fingers, believable bends, and contact with any object. Account for hidden digits.
 
