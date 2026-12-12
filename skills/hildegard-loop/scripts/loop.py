@@ -261,7 +261,7 @@ def submit(a) -> None:
     path = Path(a.path)
     if not path.exists():
         die(f"{path} was not found")
-    if path.is_dir() and Path.cwd().is_relative_to(path.resolve()):
+    if path.is_dir() and Path.cwd().resolve().is_relative_to(path.resolve()):
         die("put the site in its own round folder")
     if state.get("research") and state["kind"] == "web" and not (path / "index.html").is_file():
         die("submit a rendered site folder containing index.html")
@@ -316,12 +316,12 @@ def recheck(a):
         state.update(rounds=[r], max_rounds=1)
     path = Path(r["path"])
     if a.site:
-        if state["kind"] != "web" or r.get("sha256") or not Path.cwd().is_relative_to(path.resolve()):
+        if state["kind"] != "web" or r.get("sha256") or not Path.cwd().resolve().is_relative_to(path.resolve()):
             die("--site is for a legacy site containing the project state")
         path = Path(a.site)
         r["previous_path"], r["path"] = r["path"], str(path)
     if state["kind"] == "web":
-        if Path.cwd().is_relative_to(path.resolve()):
+        if Path.cwd().resolve().is_relative_to(path.resolve()):
             die("use recheck --site with a separate site folder")
         if not (path / "index.html").is_file():
             die("expected a legacy site directory with index.html")
@@ -404,7 +404,7 @@ def status(_a) -> None:
     best = max((r for row, r in zip(rows, rounds) if row["verified"] and "critique" in r), key=score, default=None)
     cmd = command()
     if migrate:
-        action = "recheck" + (' --site "SITE FOLDER"' if Path.cwd().is_relative_to(Path(target["path"]).resolve()) else "")
+        action = "recheck" + (' --site "SITE FOLDER"' if Path.cwd().resolve().is_relative_to(Path(target["path"]).resolve()) else "")
     elif state.get("final"):
         action = str(Path("final.md").resolve())
     elif rounds and "critique" not in rounds[-1]:

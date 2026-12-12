@@ -3,7 +3,7 @@
 // evidence for every answer) and the checker it runs for each kind.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -161,6 +161,8 @@ describe('research rounds', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+  const siteUrl = (site: string) => pathToFileURL(fs.realpathSync.native(join(dir, site, 'index.html'))).href;
+
   const start = () =>
     loop(
       'start',
@@ -311,7 +313,7 @@ describe('research rounds', () => {
     const submitted = loop('submit', 'two').json;
     const res = spawnSync(python, ['-B', script, '--project', dir, 'status'], { encoding: 'utf8' });
     const status = JSON.parse(res.stdout);
-    expect(submitted.screens).toContain(pathToFileURL(join(dir, 'two', 'index.html')).href);
+    expect(submitted.screens).toContain(siteUrl('two'));
     expect(status.screens).toBe(submitted.screens);
     expect(status.audit).toEqual(submitted.audit);
   });
@@ -345,7 +347,7 @@ describe('research rounds', () => {
         expect(saved().previous_delivery.rounds).toEqual(state.rounds);
         expect(checked.goal_met).toBe(false);
       }
-      expect(loop('status').json.screens).toContain(pathToFileURL(join(dir, 'one', 'index.html')).href);
+      expect(loop('status').json.screens).toContain(siteUrl('one'));
       const fresh = saved().rounds[0];
       expect(fresh.sha256).toMatch(/^[a-f0-9]{64}$/);
       expect(checked.submission).not.toBe(first.submission);
