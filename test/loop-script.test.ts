@@ -17,8 +17,13 @@ function loop(...args: string[]) {
   return { code: r.status, out: r.stdout, err: r.stderr, json: r.status === 0 ? JSON.parse(r.stdout) : null };
 }
 
+function saved() {
+  return JSON.parse(readFileSync(join(dir, 'loop.json'), 'utf8'));
+}
+
 function critique(name: string, answers: { answer: string; evidence: string }[], change = '') {
-  writeFileSync(join(dir, name), JSON.stringify({ answers, change }));
+  const submission = saved().rounds.at(-1).submission;
+  writeFileSync(join(dir, name), JSON.stringify({ submission, answers, change }));
   return loop('critique', name);
 }
 
@@ -230,6 +235,88 @@ describe('research rounds', () => {
     expect(loop('finish', '--note', 'unresolved').json.delivered).toBe(1);
   });
 
+  it('rejects stale or unbound answers after starting over with the same questions', () => {
+    const args = ['start', '--kind', 'web', '--for', 'shop', '--what', 'menu', '--specific', 'prices'];
+    loop(...args);
+    const first = loop('submit', 'one').json;
+    expect(critique('critique-1.json', yes(5)).json.verdict).toBe('ready');
+    loop(...args, '--force');
+    const second = loop('submit', 'two').json;
+    expect(loop('critique', 'critique-1.json').code).toBe(1);
+    expect(second.submission).not.toBe(first.submission);
+    expect(loop('status').json.rounds[0].submission).toBe(second.submission);
+    writeFileSync(join(dir, 'unbound.json'), JSON.stringify({ answers: yes(5) }));
+    expect(loop('critique', 'unbound.json').code).toBe(1);
+    expect(critique('new.json', yes(5)).json.verdict).toBe('ready');
+  });
+
+  for (const name of ['final.md', 'loop.json', 'spec-1.json', 'sheet-1.jpg', 'sheet-2.png']) {
+    it(`keeps a local reference alias of ${name} out of the loop`, () => {
+      start();
+      const path = join(dir, name);
+      if (name !== 'loop.json') writeFileSync(path, 'Previous project material');
+      const original = readFileSync(path);
+      expect(loop('reference', `one/../${name}`, 'Previous project material').code).toBe(1);
+      expect(readFileSync(path)).toEqual(original);
+      expect(loop('status').json.references).toEqual([]);
+      expect(cite().code).toBe(0);
+    });
+  }
+
+  it('resumes the delivered fallback when a later ready render changed', () => {
+    start();
+    cite();
+    loop('submit', 'one');
+    miss();
+    loop('reference', 'https://example.org/menu', 'Another comparison');
+    loop('submit', 'two');
+    expect(critique('ready.json', yes(7)).json.verdict).toBe('ready');
+    writeFileSync(join(dir, 'two', 'index.html'), 'Changed after critique');
+    const before = loop('status');
+    if (before.code === 0) expect(before.json.best).toBe(1);
+    else expect(before.err).toMatch(/restore round 2/);
+    const done = loop('finish', '--note', 'Round two changed').json;
+    expect(done.delivered).toBe(1);
+    expect(done.goal_met).toBe(false);
+    const after = loop('status').json;
+    expect(after.final).toBe(1);
+    expect(after.goal_met).toBe(false);
+    expect(after.rounds[1].verified).toBe(false);
+    writeFileSync(join(dir, 'one', 'index.html'), 'Changed delivery');
+    expect(loop('status').code).toBe(1);
+  });
+
+  for (const legacy of ['pending', 'ready']) {
+    it(`requires a fresh review for a ${legacy} legacy web directory`, () => {
+      loop('start', '--kind', 'web', '--for', 'shop', '--what', 'menu', '--specific', 'prices');
+      const first = loop('submit', 'one').json;
+      if (legacy === 'ready') expect(critique('old.json', yes(5)).json.verdict).toBe('ready');
+      const state = saved();
+      const round = state.rounds[0];
+      round.sha256 = null;
+      delete round.submission;
+      delete round.sources;
+      delete state.references;
+      delete state.research;
+      writeFileSync(join(dir, 'loop.json'), JSON.stringify(state));
+      expect(loop('status').json.next).toContain('recheck');
+      expect(loop('finish', '--note', 'skip review').code).toBe(1);
+      const checked = loop('recheck').json;
+      const fresh = saved().rounds[0];
+      expect(fresh.sha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(checked.submission).not.toBe(first.submission);
+      expect(checked.submission).toBe(fresh.submission);
+      expect(fresh.critique).toBe(undefined);
+      if (legacy === 'ready') {
+        expect(fresh.previous_critique).toEqual(round.critique);
+        expect(loop('critique', 'old.json').code).toBe(1);
+      }
+      expect(loop('finish', '--note', 'unreviewed').code).toBe(1);
+      expect(critique('fresh.json', yes(5)).json.verdict).toBe('ready');
+      expect(loop('finish', '--note', 'checked again').json.goal_met).toBe(true);
+    });
+  }
+
   it('resumes an exhausted research budget with a fresh comparison', () => {
     start();
     expect(loop('extend', '--rounds', '1').code).toBe(1);
@@ -239,8 +326,11 @@ describe('research rounds', () => {
     loop('reference', 'https://example.org/menu', 'Another comparison');
     loop('submit', 'two');
     critique('bad.json', [...yes(6), { answer: 'no', evidence: '390px: still clipped' }], 'rebuild');
-    expect(loop('status').json.next).toContain('extend');
-    const resume = loop('extend', '--rounds', '1').json;
+    expect(loop('status').json.next).toContain('finish');
+    expect(loop('extend', '--rounds', '1').code).not.toBe(0);
+    expect(loop('extend', '--rounds', '11', '--approved').code).not.toBe(0);
+    expect(loop('status').json.max_rounds).toBe(2);
+    const resume = loop('extend', '--rounds', '1', '--approved').json;
     expect(resume.max_rounds).toBe(3);
     expect(resume.next).toContain('reference');
     expect(resume.goal_met).toBe(false);

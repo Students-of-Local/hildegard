@@ -13,7 +13,7 @@ render can't overwrite an earlier round's file, and every answer needs evidence.
 kind (review_mesh.py for a model, review_media.py for an image, video or audio, both beside this script) and writes
 spec-N.json and the sheet. A web round has no checker here: it prints the screenshot command and the checks to audit.
 
-critique FILE is JSON: {"answers": [{"answer": "yes"|"no", "evidence": "the view, frame or check that shows it"}, ...],
+critique FILE is JSON: {"submission": "id from submit", "answers": [{"answer": "yes"|"no", "evidence": "the view, frame or check that shows it"}, ...],
 "change": "the one change for the next round"}, one answer per question in the order `start` printed them.
 Exit status: 0 done, 1 refused (the message says why), 2 the checker failed to run.
 """
@@ -26,6 +26,7 @@ import json
 import os
 import shlex
 import tempfile
+import uuid
 import re
 import subprocess
 import sys
@@ -77,11 +78,22 @@ def die(msg: str, code: int = 1) -> None:
     sys.exit(code)
 
 
+def check_source(path):
+    outputs = [STATE, Path("final.md")]
+    for n in range(1, 13):
+        outputs.extend(Path(name) for name in (f"spec-{n}.json", f"sheet-{n}.png", f"sheet-{n}.jpg", f"critique-{n}.json"))
+    for output in outputs:
+        if path.resolve() == output.resolve() or output.exists() and output.samefile(path):
+            die(f"reserved project output: {output}")
+
+
 def load() -> dict:
     if not STATE.exists():
         die("no loop.json here; run `loop.py start` first")
     state = json.loads(STATE.read_text())
     for ref in state.get("references", []):
+        if "sha256" in ref:
+            check_source(Path(ref["source"]))
         if "sha256" in ref and digest(Path(ref["source"])) != ref["sha256"]:
             die(f"restore the original reference: {ref['source']}")
     return state
@@ -115,7 +127,8 @@ def digest(path: Path) -> str:
 
 def unchanged(r):
     try:
-        return bool(r.get("sha256")) and digest(Path(r["path"])) == r["sha256"]
+        return (bool(r.get("sha256")) and digest(Path(r["path"])) == r["sha256"]
+                and ("sheet_hash" not in r or digest(Path(r["sheet"])) == r["sheet_hash"]))
     except (OSError, ValueError):
         return False
 
@@ -137,6 +150,7 @@ def reference(a):
     refs = state.setdefault("references", [])
     entry = {"source": source, "detail": detail}
     if not remote:
+        check_source(Path(source))
         entry["sha256"] = digest(Path(source))
     if len(detail) < 8 or entry in refs:
         die("record a new observable detail from this source")
@@ -150,6 +164,8 @@ def extend(a):
     rounds = state["rounds"]
     if state.get("final") or not rounds or rounds[-1].get("critique", {}).get("verdict") != "stop":
         die("only extend an exhausted, unfinished loop")
+    if not a.approved or state["max_rounds"] + a.rounds > 12:
+        die("additional rounds require approval and may not exceed 12 total")
     state["max_rounds"] += a.rounds
     rounds[-1]["critique"]["verdict"] = "revise"
     save(state)
@@ -249,6 +265,7 @@ def submit(a) -> None:
         die("put the site in its own round folder")
     if state.get("research") and state["kind"] == "web" and not (path / "index.html").is_file():
         die("submit a rendered site folder containing index.html")
+    check_source(path)
     fingerprint = digest(path)
     for r in rounds:
         if Path(r["path"]).resolve() == path.resolve():
@@ -256,9 +273,12 @@ def submit(a) -> None:
     n = len(rounds) + 1
     checks, sheet = run_checker(state, n, path)
     checks.sort(key=lambda c: {"fail": 0, "warn": 1}.get(c.get("status"), 2))
-    rounds.append({"round": n, "path": str(path), "sha256": fingerprint, "sources": len(state.get("references", [])), "note": a.note, "sheet": sheet, "checks": checks})
+    rounds.append({"submission": uuid.uuid4().hex, "round": n, "path": str(path), "sha256": fingerprint, "sources": len(state.get("references", [])), "note": a.note, "sheet": sheet, "checks": checks})
+    if sheet:
+        rounds[-1]["sheet_hash"] = digest(Path(sheet))
     save(state)
     report = {
+        "submission": rounds[-1]["submission"],
         "round": n, "of": state["max_rounds"], "sheet": sheet,
         "fail": [c["id"] for c in checks if c.get("status") == "fail"],
         "warn": [c["id"] for c in checks if c.get("status") == "warn"],
@@ -272,6 +292,29 @@ def submit(a) -> None:
     print(json.dumps(report, indent=2))
 
 
+def legacy(r):
+    return not r.get("sha256") or ("critique" not in r and not r.get("submission"))
+
+
+def recheck(a):
+    state = load()
+    if not state["rounds"] or state.get("final"):
+        die("no unfinished round to recheck")
+    r = state["rounds"][-1]
+    if not legacy(r):
+        die("only legacy submissions need rechecking")
+    path = Path(r["path"])
+    if r.get("sha256"):
+        verify(r)
+    elif state["kind"] != "web" or not path.is_dir():
+        die("expected a legacy site directory")
+    if "critique" in r:
+        r["previous_critique"] = r.pop("critique")
+    r.update(sha256=digest(path), submission=uuid.uuid4().hex)
+    save(state)
+    status(a)
+
+
 def critique(a) -> None:
     state = load()
     rounds = state["rounds"]
@@ -282,6 +325,8 @@ def critique(a) -> None:
         die(f"round {last['round']} is already critiqued; submit the next round")
     verify(last)
     data = json.loads(Path(a.file).read_text())
+    if not last.get("submission") or not isinstance(data, dict) or data.get("submission") != last["submission"]:
+        die("use the submission ID from this round")
     qs = questions(state)
     answers = data.get("answers", []) if isinstance(data, dict) else []
     if not isinstance(answers, list) or any(not isinstance(a, dict) for a in answers):
@@ -321,18 +366,22 @@ def status(_a) -> None:
     rounds = state["rounds"]
     for row, r in zip(rows, rounds):
         row["evidence"] = [a["evidence"] for a in r.get("critique", {}).get("answers", []) if a["answer"] == "no"]
+        row["submission"] = r.get("submission")
+        row["answers"] = r.get("critique", {}).get("answers", [])
+        row["checks"] = r["checks"]
         row["sheet"] = r["sheet"]
         row["verified"] = unchanged(r)
-        if not row["verified"] and (row["verdict"] in ("ready", "not critiqued") or state.get("final") == r["round"]):
+        required = state["final"] == r["round"] if state.get("final") else row["verdict"] in ("ready", "not critiqued")
+        if required and not row["verified"] and not (r is rounds[-1] and legacy(r) and not state.get("final")):
             die(f"restore round {r['round']} before resuming")
     best = max((r for row, r in zip(rows, rounds) if row["verified"] and "critique" in r), key=score, default=None)
     cmd = command()
     if state.get("final"):
-        action = "read final.md"
+        action = str(Path("final.md").resolve())
+    elif rounds and legacy(rounds[-1]):
+        action = "recheck"
     elif rounds and "critique" not in rounds[-1]:
         action = f"critique critique-{len(rounds)}.json"
-    elif state.get("research") and rounds and rows[-1]["verdict"] == "stop":
-        action = "extend --rounds 1"
     elif rounds and rows[-1]["verdict"] in ("ready", "stop"):
         action = 'finish --note "RESULT AND LIMITS"'
     elif needs_research(state):
@@ -341,13 +390,15 @@ def status(_a) -> None:
         action = 'submit "NEW RENDER" --note "ONE CHANGE"'
     chosen = rounds[state["final"] - 1] if state.get("final") else best
     met = bool(chosen and chosen["critique"]["verdict"] == "ready")
-    print(json.dumps({**state, "rounds": rows, "questions": questions(state), "goal_met": met,
+    print(json.dumps({**state, "submission": rounds[-1].get("submission") if rounds else None, "rounds": rows, "questions": questions(state), "goal_met": met,
                       "best": best and best["round"], "resume": cmd + " status",
                       "next": action if state.get("final") else cmd + " " + action}, indent=2))
 
 
 def finish(a) -> None:
     state = load()
+    if state["rounds"] and legacy(state["rounds"][-1]):
+        die("run recheck and critique the legacy submission")
     done = [r for r in state["rounds"] if "critique" in r]
     if not done:
         die("no critiqued round to deliver")
@@ -413,8 +464,10 @@ def main() -> None:
     s.add_argument("file")
     s.set_defaults(fn=critique)
     sub.add_parser("status").set_defaults(fn=status)
+    sub.add_parser("recheck").set_defaults(fn=recheck)
     s = sub.add_parser("extend")
     s.add_argument("--rounds", type=int, required=True, choices=range(1, 13), metavar="1-12")
+    s.add_argument("--approved", action="store_true")
     s.set_defaults(fn=extend)
     s = sub.add_parser("finish")
     s.add_argument("--note", required=True)

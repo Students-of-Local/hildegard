@@ -40,18 +40,18 @@ If you read nothing else, do these steps.
    writes `spec-1.json` and the sheet, and prints every check, `fail` first. A web round prints the screenshot command
    and the checks to audit by hand.
 4. **Look** at the sheet (it is an image: open it) view by view, frame by frame.
-5. **Critique** in `critique-1.json`, one answer per printed question including each source, then
+5. **Critique** in `critique-1.json`. Copy the current `submission` ID and answer every printed question, then
    `python3 -B <folder>/scripts/loop.py critique critique-1.json`. It answers `ready`, `revise` or `stop`.
 6. **Change one thing.** On a miss, research the worst failure and record a new observation before the next render.
-   Compare it against the best round. If the budget runs out with the goal unmet and another attempt is within
-   the brief, use `python3 -B <skill>/scripts/loop.py extend --rounds 1` and repeat from step 2.
+   Compare against the best round. Finish at the budget. Only with explicit approval for more rounds, run
+   `python3 -B <skill>/scripts/loop.py extend --rounds 1 --approved` before finishing. The total limit is 12.
 7. **Finish**: `python3 -B <folder>/scripts/loop.py finish --note "what it is and what still fails"`. It delivers the best round
    (fewest fails, then fewest noes), not always the last, and writes `final.md`.
 
 Base critique example. Append one answer for each reference question, in order.
 
 ```json
-{"answers": [
+{"submission": "COPY CURRENT ID", "answers": [
   {"answer": "yes", "evidence": "front and left views: the S-curve and the flat base both show"},
   {"answer": "no", "evidence": "check overhang: fail at 58 degrees under the beak"},
   {"answer": "yes", "evidence": "all eight silhouettes read as a heron"},
@@ -62,7 +62,8 @@ Base critique example. Append one answer for each reference question, in order.
 
 After context loss, run `python3 -B <skill>/scripts/loop.py --project "/absolute/project" status`.
 Status shows the goal, sources, checks, evidence, best unchanged round and next command. Replace capitalized inputs.
-Keep local references unchanged. Restore any changed pending render before critique.
+Keep local references outside loop outputs. Restore changed renders and sheets before critique.
+For a legacy round without a fingerprint or ID, run `recheck`, inspect it again and submit a fresh critique.
 A `stop` verdict means the budget ran out. Report `goal_met: false` with the best attempt and outstanding failures.
 
 ## The checkers alone
@@ -112,7 +113,7 @@ again with the same seed unless the seed is the change.
 ## Handing the loop to an agent
 
 The loop runs unattended in any coding agent that has a shell: give it this skill, the brief and the start command,
-and follow the saved next step until `ready` or a real constraint prevents progress. It works in its own folder, sends each round by path
+and follow the saved next step until `ready`, `stop` or a real constraint prevents progress. It works in its own folder, sends each round by path
 and never starts a loop your user didn't ask for. Read `loop.json` and `final.md` to see where it got to.
 
 ## What each kind measures
