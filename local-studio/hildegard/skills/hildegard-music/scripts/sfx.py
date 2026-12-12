@@ -349,6 +349,9 @@ def verify_wav(path, expected, bits):
                 diff = np.flatnonzero(decoded != np.rint(block.ravel() * (sign - 1)))
                 if len(diff):
                     return f"PCM differs from the recipe at frame {start + diff[0] // 2}"
+            # getnframes() counts only whole frames. Check the remaining data chunk too.
+            if wav.readframes(1):
+                return "incomplete stereo frame at end of PCM"
     except (OSError, EOFError, wave.Error) as error:
         return f"cannot read WAV: {error or 'incomplete header'}"
     return None

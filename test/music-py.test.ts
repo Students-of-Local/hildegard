@@ -63,6 +63,14 @@ suite('hildegard-music: sound effect presets', () => {
       expect((await go(sfx, ['ui_click', path, '--bits', bits])).code).toBe(0);
       expect((await go(sfx, verify)).code).toBe(0);
       const pcm = readFileSync(path);
+      // A partial stereo frame rounds down to the expected frame count.
+      const partial = Buffer.concat([pcm, Buffer.from([1, 2])]);
+      const sizeAt = partial.indexOf('data') + 4;
+      partial.writeUInt32LE(partial.length - 8, 4);
+      partial.writeUInt32LE(partial.length - sizeAt - 4, sizeAt);
+      writeFileSync(path, partial);
+      expect((await go(sfx, verify)).code).toBe(1);
+      expect(readFileSync(path)).toEqual(partial);
       for (const index of [24, pcm.length - 3]) {
         const corrupted = Buffer.from(pcm);
         corrupted[index] ^= 1;
