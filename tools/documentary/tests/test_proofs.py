@@ -180,3 +180,151 @@ class Proofs(Project):
         self.assertTrue(proof.corroborates("Some words.", [{"w": "some"}, {"w": "words"}]))
         self.assertFalse(proof.corroborates("Some words.", [{"w": "other"}, {"w": "words"}]))
         self.assertFalse(proof.caption_matches("I did lose the race", "I did win the race"))
+
+    def test_drop_failed_quote_keeps_template_clearable(self):
+        self.film(scenes=json.loads(proof.TEMPLATE.read_text())["scenes"])
+        self.script("film", "drop", "clip", "0")
+        self.script("film", "clip", "0", "interview", "12", "16", "another quote", "1997", "decision")
+        self.script("film", "scenes", "clear")
+        self.script("film", "scene", "add", "card", "--clip", "0")
+
+    def test_unchecked_fact_never_becomes_a_receipt(self):
+        self.script("film", "fact", "A claim from 1997", "https://a.invalid/a", "https://b.invalid/b")
+        self.env.pop("PLUTARCH_FACTS", None)
+        self.assertIn("6 fact(s) in story.md have not been checked", self.script("next"))
+
+    def test_spoken_clips_need_visible_captions_and_attribution(self):
+        for kind in ("title", "end"):
+            self.script("film", "scene", "add", kind, "--clip", "0", "--accent-text", "IT WORKED.", ok=False)
+            self.film(scenes=[dict(self.scenes[0], type=kind), self.scenes[1]])
+            self.assertIn("caption", self.script("plan", ok=False))
+
+    def test_guest_correction_preserves_speaker_and_event_year(self):
+        self.clips["3"]["speaker"] = "Guest"
+        sources = json.loads((self.root / "film.json").read_text())["sources"]
+        sources["speech"]["credit"] = "Interview (2023)"
+        self.film(clips=self.clips, sources=sources)
+        self.script("film", "clip", "3", "speech", "3", "5", "corrected words", "1997", "decision")
+        c = json.loads((self.root / "film.json").read_text())["clips"]["3"]
+        self.assertEqual(c["speaker"], "Guest")
+        self.cut("3", c)
+        p = self.root / "clips/3.json"
+        p.write_text(json.dumps(dict(json.loads(p.read_text()), words=[], phrases=[], dur=2, heard=c["text"])))
+        self.script("plan")
+        plan = json.loads((self.root / "out/plan.json").read_text())
+        self.assertEqual(plan["audio"][-1]["year"], 1997)
+        self.assertEqual(plan["audio"][-1]["credit"], "Interview (2023)")
+        self.assertIn("give the subject the last word", self.run_next())
+        self.script("film", "clip", "3", "speech", "10", "12", "new words", "1997", "decision",
+                    "--replace", "--speaker", "Second guest")
+        self.assertEqual(json.loads((self.root / "film.json").read_text())["clips"]["3"]["speaker"], "Second guest")
+
+    def test_distinct_source_names_and_minimum_length(self):
+        (self.root / "src/interview.wav").write_bytes(b"new")
+        self.script("film", "source", "third", "src/interview.wav", "Recording (2023)", "https://a.invalid", ok=False)
+        self.film(scenes=[dict(self.scenes[0], min=30), self.scenes[1]])
+        self.assertIn("60", self.script("plan", ok=False))
+        self.film(scenes=[dict(self.scenes[0], min=53.5), self.scenes[1]])
+        self.script("plan")
+
+    def test_scene_reuse_depends_on_visual_inputs_and_encoded_bytes(self):
+        with contextlib.chdir(self.root):
+            self.script("plan")
+            plan = json.loads(Path("out/plan.json").read_text())
+            scene = plan["scenes"][0]
+            scene["heading"] = "Before"
+            plan["captions"] = [{"text": "win", "scene": 0, "t0": 1, "off": 2}]
+            movie = Path("out/test.mp4")
+            movie.write_bytes(b"before")
+            saved = proof.scene_receipt(plan, scene, movie)
+            for target, key in ((scene, "heading"), (plan, "title"), (plan["captions"][0], "text"), (scene, "t1")):
+                old = target[key]
+                target[key] = old + 1 if isinstance(old, float) else "after"
+                self.assertNotEqual(saved, proof.scene_receipt(plan, scene, movie))
+                target[key] = old
+            movie.write_bytes(b"swapped")
+            self.assertNotEqual(saved, proof.scene_receipt(plan, scene, movie))
+
+    def test_quoted_caption_and_named_video_fields(self):
+        self.assertFalse(proof.caption_matches("I did lose the race", "I did win the race"))
+        self.assertTrue(proof.caption_matches("I DID win the race!", "I did win the race"))
+        stream = dict(codec_name="h264", pix_fmt="yuv420p", r_frame_rate="30/1", width=1080, height=1920)
+        self.assertTrue(proof.vertical(stream))
+        self.assertFalse(proof.vertical(dict(stream, width=1920, height=1080)))
+
+    def test_video_only_download_preserves_recording(self):
+        if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+            self.skipTest("real FFmpeg unavailable")
+        path = self.root / "fixture.mp3"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=32x32:d=1",
+                        "-an", "-c:v", "mpeg4", "-f", "mp4", str(path)], check=True)
+        original = self.root / "src/interview.mp3"
+        before = original.read_bytes()
+        self.script("find_audio", "get", path.as_uri(), "--name", "interview", ok=False)
+        self.assertEqual(before, original.read_bytes())
+
+    def test_partial_and_mux_refuse_changed_scenes_before_writing(self):
+        self.script("plan")
+        with contextlib.chdir(self.root):
+            path = Path("out/plan.json")
+            plan = json.loads(path.read_text())
+            Path("out/scenes").mkdir()
+            scene = plan["scenes"][0]
+            for s in plan["scenes"]:
+                movie = Path(f"out/scenes/{s['i']:02d}.mp4")
+                movie.write_bytes(b"old frames")
+                movie.with_suffix(".mp4.json").write_text(json.dumps(proof.scene_receipt(plan, s, movie)))
+            Path("out/final.mp4").write_bytes(b"previous")
+            Path("out/sheet.jpg").write_bytes(b"new preview")
+            Path("out/mix.wav").write_bytes(b"new mix")
+            for target, key, change in [(scene, "heading", "After"), (plan, "title", "New"),
+                                        (plan, "captions", [dict(t0=1, off=2, text="New")])]:
+                old = target.get(key)
+                target[key] = change
+                path.write_text(json.dumps(plan))
+                Path("out/preview.json").write_text(json.dumps(dict(passed=True, files=proof.preview_inputs())))
+                for args in (("--mux",), ("--scene", plan["scenes"][1]["id"])):
+                    self.assertIn("stale scene", self.script("render", *args, ok=False))
+                    self.assertEqual(Path("out/final.mp4").read_bytes(), b"previous")
+                if old is None: target.pop(key)
+                else: target[key] = old
+            scene["type"] = "title"
+            path.write_text(json.dumps(plan))
+            self.assertIn("visible captions", self.script("render", "--sheet", ok=False))
+
+    def test_cmd_voice_survives_new_process_without_command(self):
+        self.scenes[0]["items"].insert(0, {"say": LINE})
+        voice = {"engine": "cmd"}
+        self.film(scenes=self.scenes, narrator=voice)
+        nid = "n" + hashlib.md5(LINE.encode()).hexdigest()[:9]
+        wav = self.root / f"narr/{nid}.wav"
+        wav.write_bytes(b"saved")
+        command = "python3 ~/tts.py --text {text} --out {out}"
+        with patch.dict(os.environ, PLUTARCH_NARRATOR_CMD=command):
+            meta = dict(id=nid, text=LINE, words=[], tag=proof.voice_tags(voice)[0], dur=2,
+                        similarity=1, heard=LINE, wav_sha256=proof.fingerprint(wav))
+        wav.with_suffix(".json").write_text(json.dumps(meta))
+        self.env["PLUTARCH_NARRATOR_CMD"] = command
+        self.script("narrate")
+        self.env.pop("PLUTARCH_NARRATOR_CMD")
+        self.assertIn("STEP 9", self.script("next"))
+        self.script("plan")
+        wav.with_suffix(".json").write_text(json.dumps(dict(meta, text="Replacement")))
+        self.assertIn("STEP 8", self.script("next"))
+
+    def test_effects_and_crowd_inputs_invalidate_mix(self):
+        self.script("plan")
+        with contextlib.chdir(self.root):
+            Path("music").mkdir()
+            Path("sfx").mkdir()
+            plan = json.loads(Path("out/plan.json").read_text())
+            plan["audio"].append(dict(role="crowd", file="src/crowd.wav"))
+            Path("out/plan.json").write_text(json.dumps(plan))
+            Path("music/synth.wav").write_bytes(b"score")
+            Path("out/mix.wav").write_bytes(b"mix")
+            for path in map(Path, ("sfx/impact.wav", "sfx/riser.wav", "src/crowd.wav")):
+                for content in (b"one", b"two", None):
+                    Path("out/mix-inputs.json").write_text(json.dumps(proof.mix_inputs(plan)))
+                    if content: path.write_bytes(content)
+                    else: path.unlink()
+                    self.assertIn("mix the sound", self.run_next())

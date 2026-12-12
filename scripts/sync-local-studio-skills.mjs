@@ -230,10 +230,7 @@ export const FIRST = {
     'First pick the skill for the request from the table below and follow it. For writing, check every draft with `python3 -B <folder>/scripts/prose_lint.py draft.md` before anyone reads it.',
     folder,
   ],
-  'hildegard-film': [
-    'First pick the route. For a plan only, stop after planning on either route. For an interview documentary, use the documentary kit below. Only for generated footage, follow the Quick path and render one shot at a time with the video model the person has. Review each clip before starting the next.',
-    folder,
-  ],
+  'hildegard-film': ['First pick the route below for a plan or a finished film.', folder],
   'hildegard-art': [
     'First write the art direction (section 2). Then draw each prompt with the image model the person has, one at a time, and review each image before you draw the next.',
     folder,

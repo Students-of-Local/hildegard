@@ -233,7 +233,11 @@ describe('the Local Studio plugin’s craft skills', { timeout: 60_000 }, () => 
     }
     // The four the review found, by name.
     const film = readFileSync(join(plugin, 'skills', 'hildegard-film', 'SKILL.md'), 'utf8');
-    expect(film).toContain('For a plan only, stop after planning on either route.');
+    for (const base of [root, plugin]) {
+      const route = readFileSync(join(base, 'skills', 'hildegard-film', 'SKILL.md'), 'utf8');
+      expect(route).toContain('For a plan only, stop after planning on either route.');
+      expect(route).toContain('Stop before downloading, recording, generating footage or rendering.');
+    }
     expect(film).toContain(
       'For an interview documentary, use the documentary kit below. Only for generated footage,',
     );
