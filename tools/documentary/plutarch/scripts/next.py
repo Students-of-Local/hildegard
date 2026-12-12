@@ -90,7 +90,15 @@ def running(proj):
         except OSError: continue
     if not found and sys.platform == "darwin":
         r = subprocess.run(["pgrep", "-fl", "scripts/(transcribe|clip|render|mix|narrate|find_audio)"], capture_output=True, text=True)
-        found = [l for l in r.stdout.splitlines() if l.strip()]
+        for line in r.stdout.splitlines():
+            pid, _, command = line.partition(" ")
+            if not pid.isdecimal() or "python" not in command.lower():
+                continue
+            cwd = subprocess.run(["/usr/sbin/lsof", "-a", "-p", pid, "-d", "cwd", "-Fn"],
+                                 capture_output=True, text=True)
+            if any(row.startswith("n") and os.path.realpath(row[1:]) == os.path.realpath(proj)
+                   for row in cwd.stdout.splitlines()):
+                found.append(command)
     return found
 
 def log_tail(name):

@@ -151,6 +151,19 @@ class NextPy(Project):
                            "speech": {"file": "src/speech.xyz", "credit": "Event (2012)", "url": "https://x.test"}})
         self.assertIn("STEP 4 of 12: transcribe src/interview.mpg and src/speech.xyz", self.run_next())
 
+    def test_another_project_cannot_hold_this_one(self):
+        with tempfile.TemporaryDirectory() as other:
+            os.mkdir(os.path.join(other, 'scripts'))
+            with open(os.path.join(other, 'scripts/render.py'), 'w') as f:
+                f.write("import time; print('running', flush=True); time.sleep(90)")
+            with subprocess.Popen([sys.executable, 'scripts/render.py'], cwd=other,
+                                  stdout=subprocess.PIPE, text=True) as job:
+                try:
+                    self.assertEqual(job.stdout.readline().strip(), 'running')
+                    self.assertIn("write the subject's name", self.run_next())
+                finally:
+                    job.terminate()
+
     def test_wait_before_starting_says_start_it(self):
         """qwen3:4b (2026-11-24) ran next.py --wait three times without running the nohup line, then gave up."""
         self.ready_for_clips()
