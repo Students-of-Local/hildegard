@@ -26,7 +26,7 @@ import json
 import os
 import shlex
 import tempfile
-from urllib.parse import urlsplit
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -120,8 +120,8 @@ def reference(a):
     if state.get("final") or rounds and rounds[-1].get("critique", {}).get("verdict") != "revise":
         die("record a reference before submitting the next round")
     source, detail = a.source.strip(), a.detail.strip()
-    url = urlsplit(source)
-    if not (url.scheme in ("https", "http") and url.hostname or Path(source).is_file()):
+    remote = re.fullmatch(r"https?://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]+)?(?:[/?#][^\s]*)?", source, re.I)
+    if not (remote or Path(source).is_file()):
         die("name an opened source URL or a local reference file")
     refs = state.setdefault("references", [])
     entry = {"source": source, "detail": detail}
