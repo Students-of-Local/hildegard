@@ -29,7 +29,7 @@ Why the kit works the way it does, and the mistakes it was built to prevent.
 - Don't let the narrator praise or summarize feelings. No "legendary", "visionary", "iconic".
 - Don't add a closing line the facts don't support. (An end-card line about "investigations" had to be removed.)
 - Don't start on a black frame. Scene 1 is an `arena` with `reveal: hits`, or a card that starts with a clip.
-- Don't run a full render to change only sound: `mix.py` then `render.py --mux`.
+- Don't run a full render to change only sound: `mix.py`, `render.py --sheet`, then `render.py --mux`.
 - Don't raise `max_seconds` above 140 unless the user says the account has Premium.
 - Don't say "done", "verified" or "synced" unless `check.py` printed `ALL CHECKS PASSED` after your last change.
 

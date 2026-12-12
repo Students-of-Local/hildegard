@@ -9,11 +9,19 @@ description: Use when planning or making a documentary from interviews, a genera
 
 The person's request is at the top of this message and after `</skill>`.
 
-First pick the route. For a plan only, stop after planning on either route. For an interview documentary, use the documentary kit below. Only for generated footage, follow the Quick path and render one shot at a time with the video model the person has. Review each clip before starting the next.
+First pick the route below for a plan or a finished film.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
-For a profile built from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
+For a plan only, stop after planning on either route. Plan from the supplied material without a checkout.
+For an interview documentary plan, return the story,
+the event timeline, proposed quotes with source credits, and gaps to verify. Mark unverified quotes
+as candidates. Stop before downloading, recording, generating footage or rendering.
+
+For generated footage, follow the Quick path. Review each clip before generating the next.
+For documentary production only, use the documentary kit below.
+
+To produce a film from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
 It needs a Hildegard checkout with its fonts. From the project folder run
 `python3 -B /absolute/path/to/hildegard/tools/documentary/plutarch/scripts/next.py`.
 Follow one step at a time. Stop on missing dependencies. Use original recordings, a stock narrator and sourced facts.

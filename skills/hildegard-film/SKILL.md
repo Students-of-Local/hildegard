@@ -5,7 +5,15 @@ description: Use when planning or making a documentary from interviews, a genera
 
 # Film
 
-For a profile built from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
+For a plan only, stop after planning on either route. Plan from the supplied material without a checkout.
+For an interview documentary plan, return the story,
+the event timeline, proposed quotes with source credits, and gaps to verify. Mark unverified quotes
+as candidates. Stop before downloading, recording, generating footage or rendering.
+
+For generated footage, follow the Quick path. Review each clip before generating the next.
+For documentary production only, use the documentary kit below.
+
+To produce a film from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
 It needs a Hildegard checkout with its fonts. From the project folder run
 `python3 -B /absolute/path/to/hildegard/tools/documentary/plutarch/scripts/next.py`.
 Follow one step at a time. Stop on missing dependencies. Use original recordings, a stock narrator and sourced facts.
