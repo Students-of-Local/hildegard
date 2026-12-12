@@ -84,6 +84,82 @@ suite('hildegard-music: sound effect presets', () => {
       expect((await go(sfx, verify)).code).toBe(1);
     }
   });
+  for (const bits of [16, 24]) {
+    for (const [field, offset, value] of [
+      ['depth', 34, bits - 4],
+      ['alignment', 32, bits / 8],
+      ['byte rate', 28, 1],
+    ] as const) {
+      it(`rejects a false ${bits}-bit PCM ${field}`, async () => {
+        const path = join(work, `header-${field}-${bits}.wav`);
+        await go(sfx, ['ui_click', path, '--bits', String(bits)]);
+        const pcm = readFileSync(path);
+        if (offset === 28) pcm.writeUInt32LE(value, offset);
+        else pcm.writeUInt16LE(value, offset);
+        writeFileSync(path, pcm);
+        const bad = await go(sfx, ['ui_click', '--verify', path, '--bits', String(bits)]);
+        expect(bad.code).toBe(1);
+        expect(bad.report.errors[0]).toMatch(/expected stereo PCM/);
+      });
+    }
+    it(`rejects a missing partial frame declared by a ${bits}-bit WAV`, async () => {
+      const path = join(work, `partial-${bits}.wav`);
+      await go(sfx, ['ui_click', path, '--bits', String(bits)]);
+      const pcm = readFileSync(path);
+      for (const offset of [4, 40]) pcm.writeUInt32LE(pcm.readUInt32LE(offset) + 2, offset);
+      writeFileSync(path, pcm);
+      expect((await go(sfx, ['ui_click', '--verify', path, '--bits', String(bits)])).code).toBe(1);
+    });
+    it(`reports the first damaged ${bits}-bit frame`, async () => {
+      const path = join(work, `frame-${bits}.wav`);
+      await go(sfx, ['ui_click', path, '--bits', String(bits)]);
+      const args = ['ui_click', '--verify', path, '--bits', String(bits)];
+      const pcm = readFileSync(path);
+      const frame = 44 + (100 * bits) / 4;
+      writeFileSync(path, pcm.subarray(0, frame + 1));
+      expect((await go(sfx, args)).report.errors).toEqual(['truncated PCM at frame 100']);
+      pcm[frame + bits / 8] ^= 1;
+      writeFileSync(path, pcm);
+      expect((await go(sfx, args)).report.errors).toEqual(['PCM differs from the recipe at frame 100']);
+    });
+  }
+  it('reads padded metadata and checks the valid depth of extensible stereo PCM', async () => {
+    const path = join(work, 'extensible.wav');
+    await go(sfx, ['ui_click', path, '--bits', '24']);
+    const pcm = readFileSync(path);
+    const extension = Buffer.from('16001800030000000100000000001000800000aa00389b71', 'hex');
+    const junk = Buffer.from('4a554e4b010000004100', 'hex');
+    const wav = Buffer.concat([pcm.subarray(0, 36), extension, junk, pcm.subarray(36), junk]);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.writeUInt32LE(40, 16);
+    wav.writeUInt16LE(0xfffe, 20);
+    const args = ['ui_click', '--verify', path, '--bits', '24'];
+    writeFileSync(path, wav);
+    expect((await go(sfx, args)).code).toBe(0);
+    wav.writeUInt16LE(20, 38);
+    writeFileSync(path, wav);
+    expect((await go(sfx, args)).code).toBe(1);
+  });
+  it('reports a chunk extending beyond the RIFF boundary as a JSON failure', async () => {
+    const path = join(work, 'malformed.wav');
+    writeFileSync(path, Buffer.from('524946460c000000574156454a554e4b10000000', 'hex'));
+    const bad = await go(sfx, ['ui_click', '--verify', path]);
+    expect(bad.code).toBe(1);
+    expect(bad.report.ok).toBe(false);
+    expect(bad.report.errors[0]).toMatch(/cannot read WAV/);
+  });
+  it('rejects an empty verification path before writing an output or sheet', () => {
+    const path = join(work, 'existing.wav');
+    const sheet = join(work, 'existing.png');
+    for (const args of [[path], ['--sheet', sheet, '--check']]) {
+      writeFileSync(path, 'original');
+      writeFileSync(sheet, 'original');
+      const result = spawnSync(python, [sfx, 'ui_click', ...args, '--verify', '']);
+      expect(result.status).toBe(2);
+      expect(readFileSync(path, 'utf8')).toBe('original');
+      expect(readFileSync(sheet, 'utf8')).toBe('original');
+    }
+  });
   it('has at least twenty, each with a note on how to vary it', () => {
     expect(presets.length).toBeGreaterThanOrEqual(20);
     for (const f of presets) {
