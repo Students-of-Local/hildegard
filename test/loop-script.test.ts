@@ -185,6 +185,51 @@ describe('research rounds', () => {
     expect(readFileSync(join(dir, 'final.md'), 'utf8')).toContain('https://example.org/menu');
   });
 
+  it('does not recommend a changed render as the best starting point', () => {
+    start();
+    cite();
+    loop('submit', 'one');
+    miss();
+    writeFileSync(join(dir, 'one', 'index.html'), 'Changed after critique');
+    const state = loop('status').json;
+    expect(state.best).toBe(null);
+    expect(state.rounds[0].verified).toBe(false);
+    expect(state.next).toContain('reference');
+  });
+
+  it('refuses to claim success after a local reference changes', () => {
+    start();
+    const source = join(dir, 'drawing.txt');
+    writeFileSync(source, 'Two equal columns');
+    expect(loop('reference', source, 'Columns have equal width').code).toBe(0);
+    loop('submit', 'one');
+    expect(critique('good.json', yes(6)).json.verdict).toBe('ready');
+    writeFileSync(source, 'A single column');
+    expect(loop('status').code).toBe(1);
+    expect(loop('finish', '--note', 'matched').code).toBe(1);
+  });
+
+  it('asks to restore a changed pending round before recommending critique', () => {
+    start();
+    cite();
+    loop('submit', 'one');
+    writeFileSync(join(dir, 'one', 'index.html'), 'Changed before critique');
+    expect(loop('status').err).toMatch(/restore round 1/);
+  });
+
+  it('delivers the same verified round that status recommends when the best file changed', () => {
+    start();
+    cite();
+    loop('submit', 'one');
+    miss();
+    loop('reference', 'https://example.org/menu', 'Another comparison');
+    loop('submit', 'two');
+    critique('bad.json', [...yes(6), { answer: 'no', evidence: '390px: still clipped' }], 'rebuild');
+    writeFileSync(join(dir, 'two', 'index.html'), 'Changed after critique');
+    expect(loop('status').json.best).toBe(1);
+    expect(loop('finish', '--note', 'unresolved').json.delivered).toBe(1);
+  });
+
   it('resumes an exhausted research budget with a fresh comparison', () => {
     start();
     expect(loop('extend', '--rounds', '1').code).toBe(1);

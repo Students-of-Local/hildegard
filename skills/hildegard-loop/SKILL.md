@@ -53,7 +53,8 @@ Base critique example. Append one answer for each reference question, in order.
 ```
 
 After context loss, run `python3 -B <skill>/scripts/loop.py --project "/absolute/project" status`.
-The output restores the goal, sources, checks, evidence, best round and next command. Replace capitalized inputs.
+Status shows the goal, sources, checks, evidence, best unchanged round and next command. Replace capitalized inputs.
+Keep local references unchanged. Restore any changed pending render before critique.
 A `stop` verdict means the budget ran out. Report `goal_met: false` with the best attempt and outstanding failures.
 
 ## The checkers alone

@@ -80,7 +80,11 @@ def die(msg: str, code: int = 1) -> None:
 def load() -> dict:
     if not STATE.exists():
         die("no loop.json here; run `loop.py start` first")
-    return json.loads(STATE.read_text())
+    state = json.loads(STATE.read_text())
+    for ref in state.get("references", []):
+        if "sha256" in ref and digest(Path(ref["source"])) != ref["sha256"]:
+            die(f"restore the original reference: {ref['source']}")
+    return state
 
 
 def save(state: dict) -> None:
@@ -91,7 +95,7 @@ def save(state: dict) -> None:
 
 def digest(path: Path) -> str:
     if path.is_symlink() or not (path.is_file() or path.is_dir()):
-        die(f"{path} is missing or is a link or special file")
+        raise ValueError(f"{path} is missing or is a link or special file")
     def file_hash(item):
         h = hashlib.sha256()
         with item.open("rb") as f:
@@ -103,14 +107,21 @@ def digest(path: Path) -> str:
     tree = hashlib.sha256()
     for item in sorted(path.rglob("*")):
         if item.is_symlink() or not (item.is_file() or item.is_dir()):
-            die(f"render contains a link or special file: {item}")
+            raise ValueError(f"render contains a link or special file: {item}")
         if item.is_file():
             tree.update(os.fsencode(item.relative_to(path)) + bytes(1) + file_hash(item))
     return tree.hexdigest()
 
 
+def unchanged(r):
+    try:
+        return bool(r.get("sha256")) and digest(Path(r["path"])) == r["sha256"]
+    except (OSError, ValueError):
+        return False
+
+
 def verify(r):
-    if not r.get("sha256") or digest(Path(r["path"])) != r["sha256"]:
+    if not unchanged(r):
         die(f"round {r['round']} changed or lacks a fingerprint. Restore the reviewed file before delivery.")
 
 
@@ -125,6 +136,8 @@ def reference(a):
         die("name an opened source URL or a local reference file")
     refs = state.setdefault("references", [])
     entry = {"source": source, "detail": detail}
+    if not remote:
+        entry["sha256"] = digest(Path(source))
     if len(detail) < 8 or entry in refs:
         die("record a new observable detail from this source")
     refs.append(entry)
@@ -309,7 +322,10 @@ def status(_a) -> None:
     for row, r in zip(rows, rounds):
         row["evidence"] = [a["evidence"] for a in r.get("critique", {}).get("answers", []) if a["answer"] == "no"]
         row["sheet"] = r["sheet"]
-    best = max((r for r in rounds if "critique" in r), key=score, default=None)
+        row["verified"] = unchanged(r)
+        if not row["verified"] and (row["verdict"] in ("ready", "not critiqued") or state.get("final") == r["round"]):
+            die(f"restore round {r['round']} before resuming")
+    best = max((r for row, r in zip(rows, rounds) if row["verified"] and "critique" in r), key=score, default=None)
     cmd = command()
     if state.get("final"):
         action = "read final.md"
@@ -325,8 +341,6 @@ def status(_a) -> None:
         action = 'submit "NEW RENDER" --note "ONE CHANGE"'
     chosen = rounds[state["final"] - 1] if state.get("final") else best
     met = bool(chosen and chosen["critique"]["verdict"] == "ready")
-    if met:
-        verify(chosen)
     print(json.dumps({**state, "rounds": rows, "questions": questions(state), "goal_met": met,
                       "best": best and best["round"], "resume": cmd + " status",
                       "next": action if state.get("final") else cmd + " " + action}, indent=2))
@@ -346,7 +360,9 @@ def finish(a) -> None:
         if not pick:
             die(f"round {a.round} doesn't exist or has no critique")
     else:
-        pick = max(done, key=score)
+        pick = next((r for r in sorted(done, key=score, reverse=True) if unchanged(r)), None)
+        if not pick:
+            die("restore a reviewed render before delivery")
     verify(pick)
     c = pick["critique"]
     lines = [
