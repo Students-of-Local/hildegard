@@ -5,6 +5,7 @@
   python3 sfx.py recipe.json out.wav [--check]     render a recipe (a bare preset name like "coin" works too)
   python3 sfx.py recipe.json --check               validate and measure only; writes nothing
   python3 sfx.py --preset coin out.wav             render a preset from ../presets/
+  python3 sfx.py coin --verify out.wav            compare a saved WAV with the same recipe, seed and bit depth
   python3 sfx.py --list                            the presets, with their one-line notes
   options: --seed N (replace the recipe's seed), --json (the report as JSON), --bits 16|24
 
@@ -17,6 +18,7 @@ import glob
 import json
 import math
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -325,6 +327,74 @@ def check_audio(x, recipe, info):
     return errs, warns, a
 
 
+def _pcm_offset(wav, frames, bits):
+    """Check the declared RIFF fields before decoding. wave rounds depths up and frame counts down."""
+    riff, size, kind = struct.unpack("<4sI4s", wav.read(12))
+    if riff != b"RIFF" or kind != b"WAVE":
+        raise ValueError("expected RIFF/WAVE")
+    end = size + 8
+    stride = 2 * (bits // 8)
+    have_fmt = False
+    offset = None
+    while wav.tell() < end:
+        tag, length = struct.unpack("<4sI", wav.read(8))
+        next_chunk = wav.tell() + length + (length & 1)
+        if next_chunk > end:
+            raise ValueError("chunk extends past the RIFF boundary")
+        if tag == b"fmt ":
+            if have_fmt or length < 16:
+                raise ValueError("duplicate or short format chunk")
+            fmt, channels, rate, byte_rate, align, depth = struct.unpack("<HHIIHH", wav.read(16))
+            if fmt == 0xfffe and length >= 40:
+                # WAVE_FORMAT_EXTENSIBLE declares the valid depth and PCM subtype separately.
+                extra, valid, mask, subtype = struct.unpack("<HHI16s", wav.read(24))
+                if (22 <= extra <= length - 18 and valid == bits and mask in (0, 3)
+                        and subtype == bytes.fromhex("0100000000001000800000aa00389b71")):
+                    fmt = 1
+            if (fmt, channels, rate, byte_rate, align, depth) != (1, 2, SR, SR * stride, stride, bits):
+                raise ValueError(f"expected stereo PCM at {SR} Hz and {bits} bits")
+            have_fmt = True
+        elif tag == b"data":
+            if not have_fmt or offset is not None:
+                raise ValueError("missing format or duplicate data chunk")
+            if length != frames * stride:
+                raise ValueError(f"expected {frames * stride} PCM bytes, got {length}")
+            offset = wav.tell()
+        wav.seek(next_chunk)
+    if offset is None:
+        raise ValueError("missing PCM data")
+    return offset, end
+
+
+def verify_wav(path, expected, bits):
+    """Read the saved PCM, never writing to it. Compare in small blocks, including both channels."""
+    stride = 2 * (bits // 8)
+    try:
+        with open(path, "rb") as wav:
+            offset, end = _pcm_offset(wav, len(expected), bits)
+            wav.seek(offset)
+            for start in range(0, len(expected), 4096):
+                block = np.clip(expected[start:start + 4096], -1, 1)
+                raw = wav.read(len(block) * stride)
+                complete = len(raw) // stride
+                samples = np.frombuffer(raw[:complete * stride], dtype=np.uint8).reshape(-1, bits // 8)
+                values = np.zeros(len(samples), dtype=np.int32)
+                for column in range(bits // 8):
+                    values |= samples[:, column].astype(np.int32) << (8 * column)
+                sign = 1 << (bits - 1)
+                decoded = (values ^ sign) - sign
+                diff = np.flatnonzero(decoded != np.rint(block[:complete].ravel() * (sign - 1)))
+                if len(diff):
+                    return f"PCM differs from the recipe at frame {start + diff[0] // 2}"
+                if complete != len(block):
+                    return f"truncated PCM at frame {start + complete}"
+            if wav.seek(0, os.SEEK_END) != end:
+                return "cannot read WAV: file length differs from RIFF size"
+    except (OSError, ValueError, struct.error) as error:
+        return f"cannot read WAV: {error}"
+    return None
+
+
 def preset_dir():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "presets")
 
@@ -335,11 +405,14 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--preset")
+    ap.add_argument("--verify", metavar="WAV", help="check a saved PCM WAV without overwriting it")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--bits", type=int, choices=[16, 24], default=16)
     ap.add_argument("--sheet", help="also draw a PNG contact sheet (waveform, spectrogram, loudness, band balance) to look at")
     args = ap.parse_args(argv)
+    if args.verify == "":
+        ap.error("--verify requires a nonempty WAV path")
     if args.list:
         for f in sorted(glob.glob(os.path.join(preset_dir(), "*.json"))):
             r = json.load(open(f, encoding="utf8"))
@@ -356,7 +429,9 @@ def main(argv=None):
         ap.print_usage(sys.stderr)
         return 2
     out = paths[0] if paths else None
-    if out is None and not args.check:
+    if args.verify is not None and (out is not None or args.sheet is not None):
+        ap.error("--verify takes no output or sheet path")
+    if out is None and not args.check and args.verify is None:
         print("sfx.py: give an output file (out.wav), or use --check", file=sys.stderr)
         return 2
     try:
@@ -377,6 +452,10 @@ def main(argv=None):
         warns += w2
         if out and not errs:
             dsp.write_audio(out, x, args.bits)
+        if args.verify is not None and not errs:
+            mismatch = verify_wav(args.verify, x, args.bits)
+            if mismatch:
+                errs.append(mismatch)
         if args.sheet:
             import sheet
 
