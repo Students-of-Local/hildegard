@@ -96,8 +96,5 @@ non-commercial use only. Write where each file came from in `story.md`.
 
 ## After any change here
 
-`narrate.py` (if the voice changed) → `plan.py` → `mix.py` → `render.py --sheet` → `render.py --mux` (sound only, takes seconds) →
-`check.py`. If the narrator changed, line lengths changed too: run `render.py --sheet`, then a full `render.py`.
-
-Set `PLUTARCH_NARRATOR_CMD` for each synthesis run. Later, `next.py` and `plan.py` verify the
-saved WAV, text and settings without the command. A changed command requires fresh narration.
+Set `PLUTARCH_NARRATOR_CMD` when synthesizing. A voice or command change requires fresh narration. Later checks verify the saved WAV, text and settings without the command.
+Run `plan.py`, `mix.py` and `render.py --sheet`. Use `render.py --mux` only for sound changes that preserve timing. After narration changes, run a full `render.py`. Finish with `check.py`.

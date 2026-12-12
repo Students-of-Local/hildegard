@@ -316,7 +316,7 @@ def cmd_drop(a):
         if what == "clip" and isinstance(d[k], dict) and not_cut(k, d[k]):
             os.makedirs("out", exist_ok=True); write_file(UNCUT, json.dumps(uncut() + [d[k]]))
         del d[k]
-        if what == "clip":
+        if what == "clip" and not proof.untouched(f.get("scenes", [])):
             for s in f.get("scenes", []):
                 if "items" in s: s["items"] = [i for i in s["items"] if not (isinstance(i, dict) and i.get("clip") == k)]
     save(f); print(f"OK {what} {k} removed")
