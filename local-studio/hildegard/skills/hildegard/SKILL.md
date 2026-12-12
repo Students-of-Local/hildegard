@@ -44,6 +44,7 @@ image and video model.
 | A browser game, interactive 3D scene, real-time effects | **hildegard-game** |
 | Iterate an image, video, sound or model round by round until it passes | **hildegard-loop** |
 | Review a prompt or a generated take for slop before or after rendering | **hildegard-craft** |
+| Agent writing, release notes, documentation, product copy, demo narration or a factual explainer | [Agent writing](references/agent-writing.md) here |
 | A blog post, newsletter, page copy, bio, announcement in the writer's own voice | **hildegard-blog** |
 | Fiction, poetry, a script, sermon, speech or personal essay | `references/writing-craft.md` here |
 | Nonfiction, research writing, an academic paper (APA, Chicago, MLA) | `references/nonfiction-academic.md` here |
