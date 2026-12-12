@@ -55,6 +55,27 @@ const read = (d: string, f: string) => JSON.parse(readFileSync(join(skill, d, f)
 
 suite('hildegard-music: sound effect presets', () => {
   const presets = list('presets');
+  it('checks the rendered PCM against the chosen recipe, including length and rate', async () => {
+    for (const bits of ['16', '24']) {
+      const path = join(work, `readback-${bits}.wav`);
+      const args = ['ui_click', '--bits', bits];
+      const verify = [...args, '--verify', path];
+      expect((await go(sfx, ['ui_click', path, '--bits', bits])).code).toBe(0);
+      expect((await go(sfx, verify)).code).toBe(0);
+      const pcm = readFileSync(path);
+      for (const index of [24, pcm.length - 3]) {
+        const corrupted = Buffer.from(pcm);
+        corrupted[index] ^= 1;
+        writeFileSync(path, corrupted);
+        const bad = await go(sfx, verify);
+        expect(bad.code).toBe(1);
+        expect(bad.report.ok).toBe(false);
+        expect(readFileSync(path)).toEqual(corrupted);
+      }
+      writeFileSync(path, pcm.subarray(0, pcm.length - 5));
+      expect((await go(sfx, verify)).code).toBe(1);
+    }
+  });
   it('has at least twenty, each with a note on how to vary it', () => {
     expect(presets.length).toBeGreaterThanOrEqual(20);
     for (const f of presets) {

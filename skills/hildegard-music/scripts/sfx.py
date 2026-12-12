@@ -5,6 +5,7 @@
   python3 sfx.py recipe.json out.wav [--check]     render a recipe (a bare preset name like "coin" works too)
   python3 sfx.py recipe.json --check               validate and measure only; writes nothing
   python3 sfx.py --preset coin out.wav             render a preset from ../presets/
+  python3 sfx.py coin --verify out.wav            compare a saved WAV with the same recipe, seed and bit depth
   python3 sfx.py --list                            the presets, with their one-line notes
   options: --seed N (replace the recipe's seed), --json (the report as JSON), --bits 16|24
 
@@ -18,6 +19,7 @@ import json
 import math
 import os
 import sys
+import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
@@ -325,6 +327,33 @@ def check_audio(x, recipe, info):
     return errs, warns, a
 
 
+def verify_wav(path, expected, bits):
+    """Read the saved PCM, never writing to it. Compare in small blocks, including both channels."""
+    try:
+        with wave.open(path, "rb") as wav:
+            if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth()) != (2, SR, bits // 8):
+                return f"expected stereo PCM at {SR} Hz and {bits} bits"
+            if wav.getnframes() != len(expected):
+                return f"expected {len(expected)} frames, got {wav.getnframes()}"
+            for start in range(0, len(expected), 4096):
+                block = np.clip(expected[start:start + 4096], -1, 1)
+                raw = wav.readframes(len(block))
+                if len(raw) != len(block) * 2 * (bits // 8):
+                    return f"truncated PCM at frame {start}"
+                samples = np.frombuffer(raw, dtype=np.uint8).reshape(-1, bits // 8)
+                values = np.zeros(len(samples), dtype=np.int32)
+                for column in range(bits // 8):
+                    values |= samples[:, column].astype(np.int32) << (8 * column)
+                sign = 1 << (bits - 1)
+                decoded = (values ^ sign) - sign
+                diff = np.flatnonzero(decoded != np.rint(block.ravel() * (sign - 1)))
+                if len(diff):
+                    return f"PCM differs from the recipe at frame {start + diff[0] // 2}"
+    except (OSError, EOFError, wave.Error) as error:
+        return f"cannot read WAV: {error or 'incomplete header'}"
+    return None
+
+
 def preset_dir():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "presets")
 
@@ -335,6 +364,7 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--preset")
+    ap.add_argument("--verify", metavar="WAV", help="check a saved PCM WAV without overwriting it")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--bits", type=int, choices=[16, 24], default=16)
@@ -356,7 +386,9 @@ def main(argv=None):
         ap.print_usage(sys.stderr)
         return 2
     out = paths[0] if paths else None
-    if out is None and not args.check:
+    if args.verify and (out or args.sheet):
+        ap.error("--verify takes no output or sheet path")
+    if out is None and not args.check and not args.verify:
         print("sfx.py: give an output file (out.wav), or use --check", file=sys.stderr)
         return 2
     try:
@@ -377,6 +409,10 @@ def main(argv=None):
         warns += w2
         if out and not errs:
             dsp.write_audio(out, x, args.bits)
+        if args.verify and not errs:
+            mismatch = verify_wav(args.verify, x, args.bits)
+            if mismatch:
+                errs.append(mismatch)
         if args.sheet:
             import sheet
 

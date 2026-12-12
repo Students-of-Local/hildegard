@@ -25,6 +25,10 @@ spectrogram on a log frequency axis, the short-term loudness against its target,
 with the sections of a piece marked. Open the PNG before you deliver and read it with "What the sheet shows" below.
 `python3 scripts/sheet.py any.wav out.png` does the same for any file.
 
+For a saved effect, run `python3 scripts/sfx.py notification_chime --verify chime.wav --json`.
+Use the original preset or recipe, seed and bit depth. A mismatch names the first altered frame or format error.
+This checks PCM samples on the same setup. Listen separately for whether the effect fits the scene.
+
 ## Quick path
 
 If you read nothing else, do these steps.
