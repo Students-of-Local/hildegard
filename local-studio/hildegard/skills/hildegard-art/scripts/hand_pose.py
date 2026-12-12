@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Draw or check a flat, open palm in a 1000 x 1000 frame. No image inference."""
+import argparse
+import json
+import math
+from pathlib import Path
+
+DIGITS = ("thumb", "index", "middle", "ring", "little")
+# Wrist, then four landmarks from base to tip for each digit. Palm faces the viewer.
+RIGHT = [
+    [504, 904],
+    [313, 695], [213, 614], [141, 525], [81, 441],
+    [305, 434], [274, 264], [260, 165], [251, 87],
+    [447, 397], [438, 217], [434, 115], [430, 50],
+    [586, 419], [607, 262], [622, 163], [636, 92],
+    [706, 474], [765, 357], [799, 283], [826, 224],
+]
+
+
+def validate(points, side):
+    if not isinstance(points, list) or len(points) != 21:
+        raise ValueError("Supply 21 points, wrist first and thumb through little finger.")
+    for i, p in enumerate(points):
+        if not isinstance(p, list) or len(p) != 2 or not all(
+            type(v) in (int, float) and 0 <= v <= 1000 for v in p
+        ):
+            raise ValueError(f"Point {i} needs two finite coordinates in 0..1000.")
+    sign = 1 if side == "right" else -1
+    fingers = [points[i:i + 4] for i in range(1, 21, 4)]
+    if not all(points[0][1] > finger[0][1] for finger in fingers):
+        raise ValueError("Put the wrist below all five finger bases.")
+    if not fingers[0][0][1] > max(f[0][1] for f in fingers[1:]):
+        raise ValueError("Start the thumb lower on the palm than the knuckles.")
+    for name, finger in zip(DIGITS, fingers):
+        for a, b in zip(finger, finger[1:]):
+            if b[1] >= a[1] or not 35 <= math.dist(a, b) <= 225:
+                raise ValueError(f"Check {name} joint spacing and extension.")
+    def x_at(finger, y):
+        for (x1, y1), (x2, y2) in zip(finger, finger[1:]):
+            if y1 >= y >= y2:
+                return x1 + (x2 - x1) * (y - y1) / (y2 - y1)
+        return None
+
+    for i, (a, b) in enumerate(zip(fingers, fingers[1:])):
+        if sign * (b[-1][0] - a[-1][0]) < 80:
+            raise ValueError(f"Check the side and order of {DIGITS[i]} and {DIGITS[i + 1]}.")
+        # Separation is linear between neighboring joints, so check each boundary.
+        for _, y in a + b:
+            left, right = x_at(a, y), x_at(b, y)
+            if left is not None and right is not None and sign * (right - left) < 80:
+                raise ValueError(f"Separate {DIGITS[i]} and {DIGITS[i + 1]}.")
+    if any(not 48 <= x <= 952 or not 48 <= y <= 952 for x, y in points):
+        raise ValueError("Leave 48 units of space around the joints for the silhouette.")
+    if not 175 <= points[0][0] <= 825:
+        raise ValueError("Move the wrist away from the frame edge.")
+    return fingers
+
+
+def draw(points, fingers):
+    def coords(seq):
+        return " ".join(f"{x},{y}" for x, y in seq)
+
+    wrist, thumb = points[0], fingers[0][0]
+    sign = 1 if fingers[-1][0][0] > thumb[0] else -1
+    x, y = wrist
+    palm = [thumb, *(f[0] for f in fingers[1:]), [fingers[4][0][0], thumb[1]],
+            [x + sign * 110, y - 55], [x + sign * 110, y], [x - sign * 110, y],
+            [x - sign * 110, y - 55]]
+    lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
+             '<title>Open palm construction guide</title>',
+             f'<polygon points="{coords(palm)}" fill="#e6a777" stroke="#e6a777" stroke-width="74" stroke-linejoin="round"/>']
+    for name, finger, width in zip(DIGITS, fingers, (92, 84, 76, 76, 68)):
+        lines.append(f'<polyline id="{name}" points="{coords(finger)}" stroke="#e6a777" stroke-width="{width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+    for finger in fingers:
+        lines.append(f'<polyline points="{coords([wrist] + finger)}" stroke="#794133" stroke-width="4" fill="none"/>')
+    lines.extend(f'<circle cx="{x}" cy="{y}" r="9" fill="#50251e"/>' for x, y in points)
+    return "\n".join([*lines, "</svg>", ""])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--side", choices=("left", "right"), required=True)
+    parser.add_argument("--check", type=Path, help='JSON object with a "points" array')
+    parser.add_argument("--svg", type=Path, help="write a guide only after checks pass")
+    args = parser.parse_args()
+    try:
+        points = RIGHT if args.side == "right" else [[1000 - x, y] for x, y in RIGHT]
+        if args.check:
+            data = json.loads(args.check.read_text(encoding="utf-8"))
+            points = data.get("points") if isinstance(data, dict) else None
+        fingers = validate(points, args.side)
+        if args.svg:
+            if args.svg.suffix.lower() != ".svg":
+                raise ValueError("Use an .svg path for the guide.")
+            args.svg.write_text(draw(points, fingers), encoding="utf-8")
+    except (ValueError, OSError) as error:
+        print(json.dumps({"ok": False, "fix": str(error)}))
+        return 1
+    print(json.dumps({"ok": True, "side": args.side, "points": points, "scope": "open palm guide only"}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
