@@ -9,7 +9,7 @@ description: Use when a 3D model, image, video, sound or web page needs several 
 
 The person's request is at the top of this message and after `</skill>`.
 
-First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start` from your working folder and follow the Quick path below, one change per round.
+First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start --research` with the brief in the Quick path. Record a source before each change.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
@@ -29,21 +29,26 @@ judge the pictures by looking at them.
 If you read nothing else, do these steps.
 
 1. **Start** with the brief and the targets:
-   `python3 -B <folder>/scripts/loop.py start --kind model --for "a hallway shelf" --what "a standing heron finial" --specific "the S-curve neck" --specific "a flat base" --print --size-mm 40x40x120`.
+   `python3 -B <folder>/scripts/loop.py start --research --kind model --for "a hallway shelf" --what "a standing heron finial" --specific "the S-curve neck" --specific "a flat base" --print --size-mm 40x40x120`.
    Kinds: `model`, `web`, `image`, `video`, `audio`. Rounds: 6 for a model, 5 for the web, 3 otherwise
    (`--rounds` up to 12). It prints the questions you answer every round.
-2. **Render** the round into its own file (`round-1.stl`, `round-2.png`, `site-1/`), never over the last one.
+2. **Research, then render.** Open the original reference or primary source. Run
+   `python3 -B <skill>/scripts/loop.py reference "SOURCE" "OBSERVED DETAIL"` with its URL or local file and a
+   visible, audible or measurable detail. Each observation adds a critique question. The log records your source.
+   It cannot tell whether you read it. Render the round into its own file (`round-1.stl`, `round-2.png`, `site-1/`), never over the last one.
 3. **Submit** it: `python3 -B <folder>/scripts/loop.py submit round-1.stl --note "what changed"`. It runs the checker for the kind,
    writes `spec-1.json` and the sheet, and prints every check, `fail` first. A web round prints the screenshot command
    and the checks to audit by hand.
 4. **Look** at the sheet (it is an image: open it) view by view, frame by frame.
-5. **Critique** in `critique-1.json`, one answer per question, then
+5. **Critique** in `critique-1.json`, one answer per printed question including each source, then
    `python3 -B <folder>/scripts/loop.py critique critique-1.json`. It answers `ready`, `revise` or `stop`.
-6. **Change one thing**, the one that fixes the first failing check or the worst "no", and go to step 2.
+6. **Change one thing.** On a miss, research the worst failure and record a new observation before the next render.
+   Compare it against the best round. If the budget runs out with the goal unmet and another attempt is within
+   the brief, use `python3 -B <skill>/scripts/loop.py extend --rounds 1` and repeat from step 2.
 7. **Finish**: `python3 -B <folder>/scripts/loop.py finish --note "what it is and what still fails"`. It delivers the best round
    (fewest fails, then fewest noes), not always the last, and writes `final.md`.
 
-The critique file:
+Base critique example. Append one answer for each reference question, in order.
 
 ```json
 {"answers": [
@@ -55,7 +60,9 @@ The critique file:
  "change": "tilt the beak up 15 degrees so its underside is under 45 degrees"}
 ```
 
-`python3 -B <folder>/scripts/loop.py status` shows every round, its failing checks, verdict and change.
+After context loss, run `python3 -B <skill>/scripts/loop.py --project "/absolute/project" status`.
+The output restores the goal, sources, checks, evidence, best round and next command. Replace capitalized inputs.
+A `stop` verdict means the budget ran out. Report `goal_met: false` with the best attempt and outstanding failures.
 
 ## The checkers alone
 
@@ -104,7 +111,7 @@ again with the same seed unless the seed is the change.
 ## Handing the loop to an agent
 
 The loop runs unattended in any coding agent that has a shell: give it this skill, the brief and the start command,
-and tell it to finish when `critique` answers `ready` or `stop`. It works in its own folder, sends each round by path
+and follow the saved next step until `ready` or a real constraint prevents progress. It works in its own folder, sends each round by path
 and never starts a loop your user didn't ask for. Read `loop.json` and `final.md` to see where it got to.
 
 ## What each kind measures

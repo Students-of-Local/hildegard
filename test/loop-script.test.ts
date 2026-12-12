@@ -126,3 +126,95 @@ describe('loop.py', () => {
     expect(existsSync(join(dir, 'sheet-1.jpg'))).toBe(true);
   });
 });
+
+describe('research rounds', () => {
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'hg resume '));
+    mkdirSync(join(dir, 'one'));
+    mkdirSync(join(dir, 'two'));
+    writeFileSync(join(dir, 'one', 'index.html'), 'First render');
+    writeFileSync(join(dir, 'two', 'index.html'), 'Second render');
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const start = () =>
+    loop(
+      'start',
+      '--kind',
+      'web',
+      '--for',
+      'shop',
+      '--what',
+      'menu',
+      '--specific',
+      'prices',
+      '--research',
+      '--rounds',
+      '2',
+    );
+  const cite = () => loop('reference', 'https://example.org/menu', 'Price in column two');
+  const miss = () =>
+    critique(
+      'miss.json',
+      [...yes(5), { answer: 'no', evidence: '390px: price column clipped' }],
+      'narrow title',
+    );
+  it('resumes with the original goal, cited detail and failed comparison from a different cwd', () => {
+    expect(start().code).toBe(0);
+    expect(loop('submit', 'one').code).toBe(1);
+    expect(loop('reference', 'guess', 'abc').code).toBe(1);
+    expect(cite().code).toBe(0);
+    expect(loop('submit', 'one').json.questions).toHaveLength(6);
+    expect(critique('bad.json', yes(5)).code).toBe(1);
+    expect(miss().json.verdict).toBe('revise');
+    expect(loop('finish', '--note', 'done').code).toBe(1);
+    const res = spawnSync(python, ['-B', script, '--project', dir, 'status'], { encoding: 'utf8' });
+    const state = JSON.parse(res.stdout);
+    expect(state.what).toBe('menu');
+    expect(state.references[0].detail).toBe('Price in column two');
+    expect(state.rounds[0].evidence).toContain('390px: price column clipped');
+    expect(state.next).toContain('reference');
+    expect(state.best).toBe(1);
+    expect(state.goal_met).toBe(false);
+    expect(loop('submit', 'two').code).toBe(1);
+    expect(cite().code).toBe(1);
+    expect(loop('reference', 'https://example.org/menu', 'Short name leaves room').code).toBe(0);
+    expect(loop('submit', 'two').json.questions).toHaveLength(7);
+    expect(critique('good.json', yes(7)).json.verdict).toBe('ready');
+    expect(loop('finish', '--note', 'measured').json.goal_met).toBe(true);
+    expect(readFileSync(join(dir, 'final.md'), 'utf8')).toContain('https://example.org/menu');
+  });
+
+  it('resumes an exhausted research budget with a fresh comparison', () => {
+    start();
+    expect(loop('extend', '--rounds', '1').code).toBe(1);
+    cite();
+    loop('submit', 'one');
+    miss();
+    loop('reference', 'https://example.org/menu', 'Another comparison');
+    loop('submit', 'two');
+    critique('bad.json', [...yes(6), { answer: 'no', evidence: '390px: still clipped' }], 'rebuild');
+    expect(loop('status').json.next).toContain('extend');
+    const resume = loop('extend', '--rounds', '1').json;
+    expect(resume.max_rounds).toBe(3);
+    expect(resume.next).toContain('reference');
+    expect(resume.goal_met).toBe(false);
+  });
+
+  it('refuses altered renders and does not count an exhausted budget as success', () => {
+    start();
+    cite();
+    loop('submit', 'one');
+    miss();
+    loop('reference', 'https://example.org/menu', 'Another comparison');
+    loop('submit', 'two');
+    expect(
+      critique('bad.json', [...yes(6), { answer: 'no', evidence: '390px: still clipped' }], 'rebuild').json
+        .verdict,
+    ).toBe('stop');
+    expect(loop('status').json.goal_met).toBe(false);
+    writeFileSync(join(dir, 'two', 'index.html'), 'unreviewed');
+    expect(loop('finish', '--round', '2', '--note', 'looks fine').code).toBe(1);
+    expect(loop('finish', '--round', '1', '--note', 'unresolved').json.goal_met).toBe(false);
+  });
+});

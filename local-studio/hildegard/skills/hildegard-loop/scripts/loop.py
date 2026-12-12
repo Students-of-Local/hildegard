@@ -23,6 +23,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import shlex
+import tempfile
+from urllib.parse import urlsplit
 import subprocess
 import sys
 from pathlib import Path
@@ -80,7 +84,73 @@ def load() -> dict:
 
 
 def save(state: dict) -> None:
-    STATE.write_text(json.dumps(state, indent=2) + "\n")
+    with tempfile.NamedTemporaryFile("w", dir=".", delete=False) as tmp:
+        json.dump(state, tmp, indent=2)
+    os.replace(tmp.name, STATE)
+
+
+def digest(path: Path) -> str:
+    if path.is_symlink() or not (path.is_file() or path.is_dir()):
+        die(f"{path} is missing or is a link or special file")
+    def file_hash(item):
+        h = hashlib.sha256()
+        with item.open("rb") as f:
+            for block in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(block)
+        return h.digest()
+    if path.is_file():
+        return file_hash(path).hex()
+    tree = hashlib.sha256()
+    for item in sorted(path.rglob("*")):
+        if item.is_symlink() or not (item.is_file() or item.is_dir()):
+            die(f"render contains a link or special file: {item}")
+        if item.is_file():
+            tree.update(os.fsencode(item.relative_to(path)) + bytes(1) + file_hash(item))
+    return tree.hexdigest()
+
+
+def verify(r):
+    if not r.get("sha256") or digest(Path(r["path"])) != r["sha256"]:
+        die(f"round {r['round']} changed or lacks a fingerprint. Restore the reviewed file before delivery.")
+
+
+def reference(a):
+    state = load()
+    rounds = state["rounds"]
+    if state.get("final") or rounds and rounds[-1].get("critique", {}).get("verdict") != "revise":
+        die("record a reference before submitting the next round")
+    source, detail = a.source.strip(), a.detail.strip()
+    url = urlsplit(source)
+    if not (url.scheme in ("https", "http") and url.hostname or Path(source).is_file()):
+        die("name an opened source URL or a local reference file")
+    refs = state.setdefault("references", [])
+    entry = {"source": source, "detail": detail}
+    if len(detail) < 8 or entry in refs:
+        die("record a new observable detail from this source")
+    refs.append(entry)
+    save(state)
+    status(a)
+
+
+def extend(a):
+    state = load()
+    rounds = state["rounds"]
+    if state.get("final") or not rounds or rounds[-1].get("critique", {}).get("verdict") != "stop":
+        die("only extend an exhausted, unfinished loop")
+    state["max_rounds"] += a.rounds
+    rounds[-1]["critique"]["verdict"] = "revise"
+    save(state)
+    status(a)
+
+
+def command():
+    args = [sys.executable, "-B", str(Path(__file__).resolve()), "--project", str(Path.cwd())]
+    return subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
+
+
+def needs_research(state):
+    rounds = state["rounds"]
+    return state.get("research") and len(state["references"]) == (rounds[-1]["sources"] if rounds else 0)
 
 
 def dims(text: str | None) -> list[float] | None:
@@ -93,7 +163,10 @@ def dims(text: str | None) -> list[float] | None:
 
 
 def questions(state: dict) -> list[str]:
-    return COMMON + QUESTIONS[state["kind"]]
+    return COMMON + QUESTIONS[state["kind"]] + [
+        f"Does the render match {r['detail']} ({r['source']})? Cite a view, frame or measurement."
+        for r in state.get("references", [])
+    ]
 
 
 def start(a) -> None:
@@ -108,10 +181,10 @@ def start(a) -> None:
             "print": a.print or None, "size_mm": dims(a.size_mm), "bed_mm": dims(a.bed_mm),
             "max_triangles": a.max_triangles, "seconds": a.seconds, "audio": a.audio or None, "final": a.final or None,
         }.items() if v is not None},
-        "rounds": [],
+        "rounds": [], "references": [], "research": a.research,
     }
     save(state)
-    print(json.dumps({"loop": "started", "kind": a.kind, "max_rounds": state["max_rounds"],
+    print(json.dumps({"resume": command() + " status", "loop": "started", "kind": a.kind, "max_rounds": state["max_rounds"],
                       "questions": questions(state)}, indent=2))
 
 
@@ -137,7 +210,8 @@ def run_checker(state: dict, n: int, path: Path) -> tuple[list[dict], str | None
         out = json.loads(r.stdout.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError):
         die(f"the checker printed no result: {r.stderr.strip()[-400:]}", 2)
-    if not out.get("ok", True) and "checks" not in out:
+    expected = "mesh" if kind == "model" else kind
+    if r.returncode or not out.get("ok") or not out.get("checks") or out.get("kind") != expected:
         die(f"the checker could not read {path}: {out.get('error')}", 2)
     return out.get("checks", []), sheet
 
@@ -151,24 +225,32 @@ def submit(a) -> None:
         die(f"the loop is {rounds[-1]['critique']['verdict']}; run `loop.py finish`")
     if len(rounds) >= state["max_rounds"]:
         die(f"all {state['max_rounds']} rounds are used; run `loop.py finish`")
+    if state.get("final"):
+        die("this loop is finished")
+    if needs_research(state):
+        die("inspect a source first, then run loop.py reference SOURCE DETAIL")
     path = Path(a.path)
     if not path.exists():
         die(f"{path} was not found")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+    if path.is_dir() and Path.cwd().is_relative_to(path.resolve()):
+        die("put the site in its own round folder")
+    if state.get("research") and state["kind"] == "web" and not (path / "index.html").is_file():
+        die("submit a rendered site folder containing index.html")
+    fingerprint = digest(path)
     for r in rounds:
-        if r["path"] == str(path):
+        if Path(r["path"]).resolve() == path.resolve():
             die(f"{path} is round {r['round']}'s file; render each round into a new file")
     n = len(rounds) + 1
     checks, sheet = run_checker(state, n, path)
     checks.sort(key=lambda c: {"fail": 0, "warn": 1}.get(c.get("status"), 2))
-    rounds.append({"round": n, "path": str(path), "sha256": digest, "note": a.note, "sheet": sheet, "checks": checks})
+    rounds.append({"round": n, "path": str(path), "sha256": fingerprint, "sources": len(state.get("references", [])), "note": a.note, "sheet": sheet, "checks": checks})
     save(state)
     report = {
         "round": n, "of": state["max_rounds"], "sheet": sheet,
         "fail": [c["id"] for c in checks if c.get("status") == "fail"],
         "warn": [c["id"] for c in checks if c.get("status") == "warn"],
         "checks": checks, "questions": questions(state),
-        "next": f"open the sheet, then write critique-{n}.json and run `loop.py critique critique-{n}.json`",
+        "next": f"{command()} critique critique-{n}.json",
     }
     if state["kind"] == "web":
         report["screens"] = ("npx playwright screenshot --viewport-size=W,H --color-scheme=light|dark --full-page "
@@ -185,15 +267,18 @@ def critique(a) -> None:
     last = rounds[-1]
     if "critique" in last:
         die(f"round {last['round']} is already critiqued; submit the next round")
+    verify(last)
     data = json.loads(Path(a.file).read_text())
     qs = questions(state)
-    answers = data.get("answers", [])
+    answers = data.get("answers", []) if isinstance(data, dict) else []
+    if not isinstance(answers, list) or any(not isinstance(a, dict) for a in answers):
+        die("answers must be a list of answer and evidence pairs")
     if len(answers) != len(qs):
         die(f"{len(qs)} questions need {len(qs)} answers; got {len(answers)}")
     for i, (q, ans) in enumerate(zip(qs, answers), 1):
         if ans.get("answer") not in ("yes", "no"):
             die(f"answer {i} ({q}) must be yes or no")
-        if len(str(ans.get("evidence", "")).strip()) < 8:
+        if not isinstance(ans.get("evidence"), str) or len(ans["evidence"].strip()) < 8:
             die(f"answer {i} ({q}) needs evidence: the view, frame or check that shows it")
     fails = [c["id"] for c in last["checks"] if c.get("status") == "fail"]
     noes = [q for q, ans in zip(qs, answers) if ans["answer"] == "no"]
@@ -220,8 +305,31 @@ def status(_a) -> None:
     rows = [{"round": r["round"], "path": r["path"], "fail": [c["id"] for c in r["checks"] if c.get("status") == "fail"],
              "verdict": r.get("critique", {}).get("verdict", "not critiqued"), "change": r.get("critique", {}).get("change")}
             for r in state["rounds"]]
-    print(json.dumps({"kind": state["kind"], "max_rounds": state["max_rounds"], "rounds": rows,
-                      "final": state.get("final")}, indent=2))
+    rounds = state["rounds"]
+    for row, r in zip(rows, rounds):
+        row["evidence"] = [a["evidence"] for a in r.get("critique", {}).get("answers", []) if a["answer"] == "no"]
+        row["sheet"] = r["sheet"]
+    best = max((r for r in rounds if "critique" in r), key=score, default=None)
+    cmd = command()
+    if state.get("final"):
+        action = "read final.md"
+    elif rounds and "critique" not in rounds[-1]:
+        action = f"critique critique-{len(rounds)}.json"
+    elif state.get("research") and rounds and rows[-1]["verdict"] == "stop":
+        action = "extend --rounds 1"
+    elif rounds and rows[-1]["verdict"] in ("ready", "stop"):
+        action = 'finish --note "RESULT AND LIMITS"'
+    elif needs_research(state):
+        action = 'reference "SOURCE" "OBSERVED DETAIL"'
+    else:
+        action = 'submit "NEW RENDER" --note "ONE CHANGE"'
+    chosen = rounds[state["final"] - 1] if state.get("final") else best
+    met = bool(chosen and chosen["critique"]["verdict"] == "ready")
+    if met:
+        verify(chosen)
+    print(json.dumps({**state, "rounds": rows, "questions": questions(state), "goal_met": met,
+                      "best": best and best["round"], "resume": cmd + " status",
+                      "next": action if state.get("final") else cmd + " " + action}, indent=2))
 
 
 def finish(a) -> None:
@@ -229,12 +337,17 @@ def finish(a) -> None:
     done = [r for r in state["rounds"] if "critique" in r]
     if not done:
         die("no critiqued round to deliver")
-    if a.round:
+    if "critique" not in state["rounds"][-1]:
+        die("critique the pending round before finishing")
+    if state.get("research") and done[-1]["critique"]["verdict"] == "revise":
+        die("the goal is unmet. Research the failed comparison and revise.")
+    if a.round is not None:
         pick = next((r for r in done if r["round"] == a.round), None)
         if not pick:
             die(f"round {a.round} doesn't exist or has no critique")
     else:
         pick = max(done, key=score)
+    verify(pick)
     c = pick["critique"]
     lines = [
         f"# Delivered: round {pick['round']} of {len(state['rounds'])}", "",
@@ -243,14 +356,18 @@ def finish(a) -> None:
         f"- Failing checks: {', '.join(c['fail']) or 'none'}",
         f"- Questions answered no: {'; '.join(c['no']) or 'none'}", "", a.note.strip(), "",
     ]
+    lines += ["Goal met" if c["verdict"] == "ready" else "Goal unmet", ""]
+    lines += [f"- {r['source']} | {r['detail']}" for r in state.get("references", [])[:pick.get("sources", 0)]]
+    lines += [f"- {a['answer']} | {a['evidence']}" for a in c["answers"]]
     Path("final.md").write_text("\n".join(lines))
     state["final"] = pick["round"]
     save(state)
-    print(json.dumps({"delivered": pick["round"], "path": pick["path"], "note": "final.md"}, indent=2))
+    print(json.dumps({"goal_met": c["verdict"] == "ready", "delivered": pick["round"], "path": pick["path"], "note": "final.md"}, indent=2))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--project", type=Path)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("start")
     s.add_argument("--kind", choices=KINDS, required=True)
@@ -266,7 +383,12 @@ def main() -> None:
     s.add_argument("--audio", action="store_true")
     s.add_argument("--final", action="store_true")
     s.add_argument("--force", action="store_true")
+    s.add_argument("--research", action="store_true")
     s.set_defaults(fn=start)
+    s = sub.add_parser("reference")
+    s.add_argument("source")
+    s.add_argument("detail")
+    s.set_defaults(fn=reference)
     s = sub.add_parser("submit")
     s.add_argument("path")
     s.add_argument("--note", default="")
@@ -275,12 +397,20 @@ def main() -> None:
     s.add_argument("file")
     s.set_defaults(fn=critique)
     sub.add_parser("status").set_defaults(fn=status)
+    s = sub.add_parser("extend")
+    s.add_argument("--rounds", type=int, required=True, choices=range(1, 13), metavar="1-12")
+    s.set_defaults(fn=extend)
     s = sub.add_parser("finish")
     s.add_argument("--note", required=True)
     s.add_argument("--round", type=int)
     s.set_defaults(fn=finish)
     a = ap.parse_args()
-    a.fn(a)
+    try:
+        if a.project:
+            os.chdir(a.project)
+        a.fn(a)
+    except (OSError, ValueError) as error:
+        die(str(error))
 
 
 if __name__ == "__main__":
