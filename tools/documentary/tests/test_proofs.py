@@ -330,6 +330,7 @@ class Proofs(Project):
             for path in map(Path, ("sfx/impact.wav", "sfx/riser.wav", "src/crowd.wav")):
                 for content in (b"one", b"two", None):
                     Path("out/mix-inputs.json").write_text(json.dumps(proof.mix_inputs(plan)))
+                    self.assertNotIn("mix the sound", self.run_next())
                     if content: path.write_bytes(content)
                     else: path.unlink()
                     self.assertIn("mix the sound", self.run_next())
