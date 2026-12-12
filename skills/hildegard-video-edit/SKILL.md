@@ -1,6 +1,6 @@
 ---
 name: hildegard-video-edit
-description: Use when editing video you already have with FFmpeg, such as trimming, cutting clips into a reel, a short film from long recordings, titles, grading, captions, vertical crops, music and loudness.
+description: Use for software demos, app walkthroughs, CLI screencasts and editing video with FFmpeg. Cut reels or long recordings, grade, caption, crop, mix and check the export.
 ---
 
 # Editing video
@@ -22,7 +22,8 @@ If you read nothing else, do these steps.
 2. **Set the numbers.** Copy every number in the request: total length, size and aspect, frame rate, number of cuts,
    loudness. Defaults: 1920x1080 at the source frame rate, -14 LUFS for online video with music, -16 LUFS for speech,
    true peak under -1 dBTP.
-3. **Pick the path.** Long recordings (a screen, a talk, several cameras, an interview) to a short film:
+3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take.
+   Long recordings (a screen, a talk, several cameras, an interview) to a short film:
    `references/long-recordings.md`. Clips into a reel with titles and music: `scripts/cut_reel.py` (below), or Recipe D in `references/recipes.md`
    when you can deliver only one bash script.
 4. **Cut on action or a look,** never mid-word. Straight cuts by default; a dissolve only where time passes. No spins,
