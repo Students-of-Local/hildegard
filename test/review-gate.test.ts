@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -13,10 +13,16 @@ test('strict reviews distinguish measured failures from a successful checker run
   try {
     const spec = join(dir, 'spec.json');
     const mesh = join(dir, 'cube.obj');
+    const wav = join(dir, 'chime.wav');
     writeFileSync(
       mesh,
       'v 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nv 0 0 10\nv 10 0 10\nv 10 10 10\nv 0 10 10\nf 4 3 2 1\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8\n',
     );
+    execFileSync(py, [
+      resolve(import.meta.dirname, '../skills/hildegard-music/scripts/sfx.py'),
+      'notification_chime',
+      wav,
+    ]);
     function review(kind: string, data: object, failure?: string, flagFirst = false) {
       writeFileSync(spec, JSON.stringify(data));
       const script = resolve(import.meta.dirname, `../tools/review_${kind}.py`);
@@ -40,6 +46,9 @@ test('strict reviews distinguish measured failures from a successful checker run
     });
     assert.equal(lax.status, 0);
     assert.equal(JSON.parse(lax.stdout).passed, false);
+    review('media', { path: wav, seconds: 2.35 });
+    review('media', { path: wav, seconds: 30 }, 'length');
+    review('media', { path: wav, seconds: 30 }, 'length', true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
