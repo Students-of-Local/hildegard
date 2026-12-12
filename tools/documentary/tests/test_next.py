@@ -243,7 +243,7 @@ class NextPy(Project):
         self.assertIn("FIRST STEP", r.stdout, r.stdout + r.stderr)
         tail = r.stdout[r.stdout.index("FIRST STEP"):]
         self.assertIn("STEP 2 of 12", tail)
-        self.assertIn(f"cd {folder} && python3 scripts/film.py set subject", tail)
+        self.assertIn(f"cd {os.path.realpath(folder)} && python3 scripts/film.py set subject", tail)
         self.assertNotIn("Replace every value", open(os.path.join(folder, "film.json")).read())
 
 
