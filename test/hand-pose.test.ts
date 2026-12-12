@@ -43,3 +43,35 @@ test('palm guides mirror 21 landmarks and reject malformed open hands before dra
     rmSync(dir, { recursive: true });
   }
 });
+
+test('a guide rejects conflicting labels, folded wrists and overlapping strokes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'palm check '));
+  try {
+    const pose = join(dir, 'pose.json');
+    const { points } = JSON.parse(run('--side', 'right').stdout);
+    const slant = [
+      [380, 430],
+      [280, 270],
+      [220, 170],
+      [180, 90],
+    ];
+    const overlap = [
+      ...points.slice(0, 5),
+      ...slant,
+      ...slant.map(([x, y]) => [x + 82, y]),
+      ...points.slice(13),
+    ];
+    for (const invalid of [
+      { side: 'left', points },
+      { points: [[504, 696], ...points.slice(1)] },
+      { points: overlap },
+    ]) {
+      writeFileSync(pose, JSON.stringify(invalid));
+      const failure = run('--side', 'right', '--check', pose);
+      assert.equal(failure.status, 1, JSON.stringify(invalid));
+      assert.equal(JSON.parse(failure.stdout).ok, false);
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});

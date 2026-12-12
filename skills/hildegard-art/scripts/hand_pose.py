@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 
 DIGITS = ("thumb", "index", "middle", "ring", "little")
+WIDTHS = (92, 84, 76, 76, 68)
+WRIST_DEPTH = 55
 # Wrist, then four landmarks from base to tip for each digit. Palm faces the viewer.
 RIGHT = [
     [504, 904],
@@ -16,6 +18,13 @@ RIGHT = [
     [586, 419], [607, 262], [622, 163], [636, 92],
     [706, 474], [765, 357], [799, 283], [826, 224],
 ]
+
+
+def clearance(point, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    dot = (point[0] - a[0]) * dx + (point[1] - a[1]) * dy
+    t = max(0, min(1, dot / (dx * dx + dy * dy)))
+    return math.dist(point, [a[0] + t * dx, a[1] + t * dy])
 
 
 def validate(points, side):
@@ -28,7 +37,7 @@ def validate(points, side):
             raise ValueError(f"Point {i} needs two finite coordinates in 0..1000.")
     sign = 1 if side == "right" else -1
     fingers = [points[i:i + 4] for i in range(1, 21, 4)]
-    if not all(points[0][1] > finger[0][1] for finger in fingers):
+    if not all(points[0][1] - WRIST_DEPTH > finger[0][1] for finger in fingers):
         raise ValueError("Put the wrist below all five finger bases.")
     if not fingers[0][0][1] > max(f[0][1] for f in fingers[1:]):
         raise ValueError("Start the thumb lower on the palm than the knuckles.")
@@ -42,14 +51,21 @@ def validate(points, side):
                 return x1 + (x2 - x1) * (y - y1) / (y2 - y1)
         return None
 
-    for i, (a, b) in enumerate(zip(fingers, fingers[1:])):
-        if sign * (b[-1][0] - a[-1][0]) < 80:
-            raise ValueError(f"Check the side and order of {DIGITS[i]} and {DIGITS[i + 1]}.")
-        # Separation is linear between neighboring joints, so check each boundary.
-        for _, y in a + b:
-            left, right = x_at(a, y), x_at(b, y)
-            if left is not None and right is not None and sign * (right - left) < 80:
-                raise ValueError(f"Separate {DIGITS[i]} and {DIGITS[i + 1]}.")
+    for i, a in enumerate(fingers):
+        for j in range(i + 1, len(fingers)):
+            b = fingers[j]
+            if sign * (b[-1][0] - a[-1][0]) < 80:
+                raise ValueError(f"Check the side and order of {DIGITS[i]} and {DIGITS[j]}.")
+            # Between successive joint heights the horizontal gap is linear.
+            for _, y in a + b:
+                left, right = x_at(a, y), x_at(b, y)
+                if left is not None and right is not None and sign * (right - left) < 80:
+                    raise ValueError(f"Separate {DIGITS[i]} and {DIGITS[j]}.")
+            # For noncrossing segments the minimum distance occurs at an endpoint.
+            gap = min(clearance(p, u, v) for first, second in ((a, b), (b, a))
+                      for p in first for u, v in zip(second, second[1:]))
+            if 2 * gap <= WIDTHS[i] + WIDTHS[j]:
+                raise ValueError(f"The outlines of {DIGITS[i]} and {DIGITS[j]} touch.")
     if any(not 48 <= x <= 952 or not 48 <= y <= 952 for x, y in points):
         raise ValueError("Leave 48 units of space around the joints for the silhouette.")
     if not 175 <= points[0][0] <= 825:
@@ -65,12 +81,12 @@ def draw(points, fingers):
     sign = 1 if fingers[-1][0][0] > thumb[0] else -1
     x, y = wrist
     palm = [thumb, *(f[0] for f in fingers[1:]), [fingers[4][0][0], thumb[1]],
-            [x + sign * 110, y - 55], [x + sign * 110, y], [x - sign * 110, y],
-            [x - sign * 110, y - 55]]
+            [x + sign * 110, y - WRIST_DEPTH], [x + sign * 110, y], [x - sign * 110, y],
+            [x - sign * 110, y - WRIST_DEPTH]]
     lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
              '<title>Open palm construction guide</title>',
              f'<polygon points="{coords(palm)}" fill="#e6a777" stroke="#e6a777" stroke-width="74" stroke-linejoin="round"/>']
-    for name, finger, width in zip(DIGITS, fingers, (92, 84, 76, 76, 68)):
+    for name, finger, width in zip(DIGITS, fingers, WIDTHS):
         lines.append(f'<polyline id="{name}" points="{coords(finger)}" stroke="#e6a777" stroke-width="{width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
     for finger in fingers:
         lines.append(f'<polyline points="{coords([wrist] + finger)}" stroke="#794133" stroke-width="4" fill="none"/>')
@@ -88,6 +104,8 @@ def main():
         points = RIGHT if args.side == "right" else [[1000 - x, y] for x, y in RIGHT]
         if args.check:
             data = json.loads(args.check.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("side", args.side) != args.side:
+                raise ValueError("The saved side disagrees with --side.")
             points = data.get("points") if isinstance(data, dict) else None
         fingers = validate(points, args.side)
         if args.svg:
