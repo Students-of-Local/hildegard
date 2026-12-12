@@ -76,13 +76,11 @@ def cmd_find(a):
     stem = os.path.splitext(os.path.basename(a.transcript))[0]
     src = next((k for k, v in film.get("sources", {}).items() if isinstance(v, dict) and os.path.splitext(os.path.basename(str(v.get("file", ""))))[0] == stem), "SOURCE")
     used = [k for k, v in film.get("clips", {}).items() if isinstance(v, dict) and "<<" not in json.dumps(v)]
-    credit = str(film.get("sources", {}).get(src, {}).get("credit", "")) if isinstance(film.get("sources", {}).get(src), dict) else ""
-    year = (re.findall(r"\b(?:1[6-9]|20)\d\d\b", credit) or ["YEAR"])[-1]
     s, e, words = top
-    print(f"\nNext: to keep #1, run this. Change only the last quoted part to what he was talking about"
-          f"{'' if year != 'YEAR' else ' and YEAR to the year he said it'}.\n"
+    print("Next: replace YEAR with the event year and the last quoted part with the event. "
+          "Keep the recording year in the source credit.\n"
           f"For another result, use its \"in\" and \"out\" numbers and its >>> words instead (clip.py make snaps rough numbers).\n"
-          f"  python3 scripts/film.py clip {free_key(used)} {shlex.quote(src)} {s:.1f} {e:.1f} {dq(words)} {year} \"what he was talking about\"")
+          f"  python3 scripts/film.py clip {free_key(used)} {shlex.quote(src)} {s:.1f} {e:.1f} {dq(words)} YEAR \"what he was talking about\"")
 
 def voicing(x, sr):
     """Per-10ms flags: is a steady voice pitch present? Returns (times, flags)."""

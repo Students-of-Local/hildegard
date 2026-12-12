@@ -85,6 +85,7 @@ class ClipPy(Project):
         r = self.clip_py("find", "tx/interview.json", "cut me")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("Copy the in/out", r.stdout)
+        self.assertIn(" YEAR ", r.stdout)
         self.assertIn("python3 scripts/film.py clip risk interview 12.5 15.0 'Then they cut me.'", r.stdout)
         self.assertNotIn(" IN OUT ", r.stdout)                      # a small model copied IN OUT literally
         cmd = next(l.strip() for l in r.stdout.splitlines() if "film.py clip risk" in l)

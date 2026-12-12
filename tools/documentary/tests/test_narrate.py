@@ -82,7 +82,7 @@ class Narrate(Project):
         os.makedirs(os.path.join(self.proj, "narr"), exist_ok=True)
         base = os.path.join(self.proj, "narr", SAY_ID(say)); pathlib.Path(base + ".wav").write_bytes(b"old")
         for tag in (old, new):
-            pathlib.Path(base + ".json").write_text(json.dumps({"dur": 1, "similarity": 1.0, "heard": say, "tag": json.dumps(tag, sort_keys=True)}))
+            pathlib.Path(base + ".json").write_text(json.dumps({"dur": 1, "similarity": 1.0, "heard": say, "text": say, "wav_sha256": hashlib.sha256(b"old").hexdigest(), "tag": json.dumps(tag, sort_keys=True)}))
             self.assertIn("OK: 1 narrator lines", self.narrate({"engine": "cmd"}, say, code=0, PLUTARCH_NARRATOR_CMD=cmd))
             self.assertIn("PLUTARCH_NARRATOR_CMD failed", self.narrate({"engine": "cmd"}, say, PLUTARCH_NARRATOR_CMD="false {text} {out}"))
         self.assertIn("sha256:", pathlib.Path(SRC).read_text("utf8").split("tag = ")[1].splitlines()[0])      # what is saved never holds the command

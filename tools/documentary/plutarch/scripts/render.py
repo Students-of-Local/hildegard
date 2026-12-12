@@ -13,10 +13,24 @@ import sys, os, math, argparse, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import proof
+plan = load_plan(); WD, HT = plan["size"]; FPS = plan["fps"]; DUR = plan["dur"]; SC = plan["scenes"]
+if any(s["type"] in ("title", "end") and any(it.get("kind") == "clip" for it in s["items"]) for s in SC):
+    die("A spoken clip needs visible captions and a source tag. Move it to a card.")
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--sheet", action="store_true"); ap.add_argument("--stills", nargs="*", type=float); ap.add_argument("--scene"); ap.add_argument("--mux", action="store_true")
+    a = ap.parse_args(); os.makedirs("out/scenes", exist_ok=True)
+    if not (a.sheet or a.stills):
+        todo = [] if a.mux else [s for s in SC if (not a.scene or s["id"] == a.scene)]
+        if a.scene and not todo and not a.mux: die(f"no scene with id '{a.scene}'. Ids: {', '.join(s['id'] for s in SC)}")
+        for s in SC:
+            if s in todo: continue
+            movie = f"out/scenes/{s['i']:02d}.mp4"
+            if (not os.path.isfile(movie) or not os.path.isfile(movie + ".json")
+                    or load_json(movie + ".json") != proof.scene_receipt(plan, s, movie)):
+                die(f"Missing or stale scene {s['id']}. Run python3 scripts/render.py without arguments.")
 try: import skia
 except ImportError: die("Report missing skia-python to the operator.")
 
-plan = load_plan(); WD, HT = plan["size"]; FPS = plan["fps"]; DUR = plan["dur"]; SC = plan["scenes"]
 ACC = tuple(plan["accent"]); BG = (11, 11, 10); FG = (237, 231, 220); DIM = (138, 133, 124); LAMP = (255, 246, 228)
 SYNC = load_json("out/sync.json") if os.path.exists("out/sync.json") else {"hits": {}, "heart": [], "impacts": [], "beats": []}
 ENV = np.load("out/env.npz") if os.path.exists("out/env.npz") else None
@@ -461,15 +475,15 @@ def encode_scene(s):
     for fi in range(f0, f1): p.stdin.write(frame(fi / FPS, s).tobytes())
     p.stdin.close()
     if p.wait() != 0: die(f"ffmpeg failed on scene {s['id']}")
-    os.replace(tmp, out); print(f"  scene {s['i'] + 1}/{len(SC)} {s['id']}: {f1 - f0} frames", flush=True)
+    os.replace(tmp, out)
+    save_json(out + ".json", proof.scene_receipt(plan, s, out))
+    print(f"  scene {s['i'] + 1}/{len(SC)} {s['id']}: {f1 - f0} frames", flush=True)
 
 def to_img(a):
     from PIL import Image
     return Image.fromarray(a[..., [2, 1, 0]])
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--sheet", action="store_true"); ap.add_argument("--stills", nargs="*", type=float); ap.add_argument("--scene"); ap.add_argument("--mux", action="store_true")
-    a = ap.parse_args(); os.makedirs("out/scenes", exist_ok=True)
     if a.stills:
         for T in a.stills: to_img(frame(T)).save(f"out/still_{T:07.2f}.png"); print(f"out/still_{T:07.2f}.png")
         sys.exit(0)
@@ -505,8 +519,6 @@ if __name__ == "__main__":
     need("out/mix.wav", "Run: python3 scripts/mix.py")
     if not os.path.isfile("out/preview.json") or not proof.current_preview(load_json("out/preview.json")):
         die("A current preview must pass. Run python3 scripts/render.py --sheet")
-    todo = [] if a.mux else [s for s in SC if (not a.scene or s["id"] == a.scene)]
-    if a.scene and not todo and not a.mux: die(f"no scene with id '{a.scene}'. Ids: {', '.join(s['id'] for s in SC)}")
     for s in todo: encode_scene(s)
     miss = [s["id"] for s in SC if not os.path.exists(f"out/scenes/{s['i']:02d}.mp4")]
     if miss: die(f"scenes not rendered yet: {miss}. Run render.py with no arguments.")

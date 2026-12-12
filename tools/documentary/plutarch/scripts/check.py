@@ -17,14 +17,17 @@ need(a.final, "Run: python3 scripts/render.py"); need(a.plan, "Run: python3 scri
 plan = load_json(a.plan); res = []
 def chk(name, ok, detail, fix=""): res.append((name, bool(ok), detail, fix))
 def probe(sel, ent):
-    return subprocess.run(["ffprobe", "-v", "error", "-select_streams", sel, "-show_entries", ent, "-of", "csv=p=0", a.final], capture_output=True, text=True).stdout.strip()
+    result = subprocess.run(["ffprobe", "-v", "error", "-select_streams", sel, "-show_entries", ent,
+                             "-of", "json", a.final], capture_output=True, text=True)
+    return (json.loads(result.stdout).get("streams") or [{}])[0] if not result.returncode else {}
 
 # 1 container
-v = probe("v:0", "stream=codec_name,width,height,r_frame_rate,pix_fmt").split(","); au = probe("a:0", "stream=codec_name,sample_rate").split(",")
-chk("video format", all(k in v for k in ("h264", "1080", "1920", "30/1", "yuv420p")), " ".join(v) + " (want h264 1080 1920 yuv420p 30/1)", "render.py makes this; do not re-encode by hand")
-chk("audio format", au[:1] == ["aac"], " ".join(au), "render.py makes this")
+v = probe("v:0", "stream=codec_name,width,height,r_frame_rate,pix_fmt")
+au = probe("a:0", "stream=codec_name,sample_rate")
+chk("video format", proof.vertical(v), str(v), "Run render.py for vertical 1080x1920 h264 video.")
+chk("audio format", au.get("codec_name") == "aac", str(au), "render.py makes this")
 d = duration(a.final); lim = plan.get("max_seconds", 140)
-chk("length", d <= lim + 0.5 and abs(d - plan["dur"]) < 0.6, f"{d:.1f} s (limit {lim} s, plan {plan['dur']:.1f} s)", "shorten film.json, then plan.py, mix.py, render.py")
+chk("length", 60 <= d <= lim + 0.5 and abs(d - plan["dur"]) < 0.6, f"{d:.1f} s (limit {lim} s, plan {plan['dur']:.1f} s)", "shorten film.json, then plan.py, mix.py, render.py")
 # 2 loudness
 e = subprocess.run(["ffmpeg", "-hide_banner", "-i", a.final, "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
 I = float([l for l in e.splitlines() if l.strip().startswith("I:")][-1].split()[1]); P = float([l for l in e.splitlines() if "Peak:" in l][-1].split()[1])
@@ -78,7 +81,7 @@ for q in pick:
     heard = " ".join(w["w"] for w in words_of(seg, "base.en"))
     capw = [c for c in plan["captions"] if q["at"] - 0.05 <= c["wt"][0] <= q["at"] + q["dur"]] if q["role"] in ("voice", "live") else []
     want = proof.expected_words(q, capw)
-    if similarity(want, heard) < 0.5: miss.append(f"{q['at']:.1f}s wanted \"{want[:30]}\" heard \"{heard[:30]}\"")
+    if (not proof.caption_matches(want, heard) if q["role"] != "narr" else similarity(want, heard) < 0.5): miss.append(f"{q['at']:.1f}s wanted \"{want[:30]}\" heard \"{heard[:30]}\"")
 chk("the words you hear are the words shown", not miss, "; ".join(miss) if miss else f"{len(pick)} lines re-heard in the final file", "fix the clip \"lines\"/narrator text, then clip.py make / narrate.py, plan.py, mix.py, render.py")
 # 5 every voice is audible over the music
 sv, sm = f"{a.stems}/stem_voice.wav", f"{a.stems}/stem_music.wav"
@@ -102,7 +105,7 @@ if film:
         if q["role"] == "narr": continue
         clip = film["clips"][q["id"]]
         src = film["sources"][clip["src"]]
-        matches &= (q.get("speaker") == (clip.get("speaker") or film["subject"])
+        matches &= (q.get("year") == clip.get("year") and q.get("speaker") == (clip.get("speaker") or film["subject"])
                     and q.get("recording") == proof.recording(src["file"])
                     and q.get("credit") == src.get("credit"))
     chk("two distinct recordings in use", matches and len(proof.recordings(spoken)) >= 2, "recordings and speakers behind the spoken clips", "check the speaker and credits, use two recordings and rerun plan.py")

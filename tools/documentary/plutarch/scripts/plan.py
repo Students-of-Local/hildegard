@@ -34,12 +34,13 @@ for i, sc in enumerate(film["scenes"]):
             if not os.path.exists(p): die(f"scene {i + 1}: narrator line not made yet (\"{it['say'][:40]}...\"). Run: python3 scripts/narrate.py")
             d = load_json(p)
             voice = film.get("narrator", {"engine": "kokoro", "voice": "am_michael", "speed": 0.95})
-            if not proof.current_voice(d, voice, f"narr/{say_id(it['say'])}.wav"):
+            if not proof.current_voice(d, voice, f"narr/{say_id(it['say'])}.wav", it["say"]):
                 die("Narration changed or failed. Run narrate.py again.")
             items.append({"kind": "say", "at": round(cur, 3), "dur": d["dur"], "text": it["say"], "words": d["words"]})
             aud.append({"role": "narr", "file": f"narr/{d['id']}.wav", "at": round(cur, 3), "dur": d["dur"], "scene": i, "text": it["say"], "label": it["say"][:40]})
             cur += d["dur"]
         elif "clip" in it:
+            if ty in ("title", "end"): die("Use a card for clips so captions and attribution are visible.")
             cid = it["clip"]
             if cid not in clips: die(f"scene {i + 1}: clip '{cid}' is not defined in film.json \"clips\"")
             p = f"clips/{cid}.json"
@@ -49,7 +50,7 @@ for i, sc in enumerate(film["scenes"]):
                 die(f"clip {cid} needs a verified cut. Run clip.py make again.")
             items.append({"kind": "clip", "id": cid, "at": round(cur, 3), "dur": d["dur"], "words": d["words"]})
             aud.append({"role": "live" if d.get("live") else "voice", "file": f"clips/{cid}.wav", "at": round(cur, 3), "dur": d["dur"], "scene": i,
-                        "speaker": c.get("speaker") or film["subject"], "source": c["src"],
+                        "speaker": c.get("speaker") or film["subject"], "source": c["src"], "year": c.get("year"),
                         "recording": proof.recording(srcd["file"]), "credit": srcd.get("credit"),
                         "text": d["heard"], "id": cid, "label": d["heard"][:40], "vocals": f"clips/{cid}.vocals.wav" if os.path.exists(f"clips/{cid}.vocals.wav") else None})
             big = bool(it.get("big", d["dur"] < 1.7 and ty == "card" and not sc.get("lines")))
@@ -131,6 +132,7 @@ plan = {"title": film["title"], "subject": film["subject"], "accent": list(hexrg
         "credits": proof.credits(aud)}
 if not all(plan["credits"]): die("Credit every used recording, including crowd tracks.")
 if len(proof.recordings(aud)) < 2: die("Use quotes from at least two distinct recordings in the scenes.")
+if plan["dur"] < 60: die("The film needs at least 60 seconds. Add sourced material before planning again.")
 save_json("out/plan.json", plan)
 table(rows, ["#", "id", "type", "start", "end", "length", "contents"])
 over = t - plan["max_seconds"]

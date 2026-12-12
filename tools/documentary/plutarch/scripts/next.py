@@ -293,7 +293,7 @@ if holders(clips) or len(real) < 6:
          f'python3 scripts/film.py clip {next(b for b in ["start", "risk", "cost", "turn", "payoff", "comeback"] + [f"q{n}" for n in range(7, 99)] if b not in real)} '
          f'{(next((k for k, v in sources.items() if not holders(v)), "interview"))} IN OUT "the exact words said" YEAR "what he was talking about"',
          "  -> one film.py clip per quote: a key no other clip uses (the one above is free), a source key, IN and OUT from the",
-         "     result, the exact words shown after >>>, the year it was said, and what it was about.",
+         "     result, the exact words shown after >>>, the year of the event discussed, and what happened.",
          "     Add --live for a crowd or phone recording. The first film.py clip removes the template clips.",
          "Use quotes from at least 2 different sources." + (f"  Clips so far: {', '.join(real)}." if real else "")],
         why=f"film.json has {len(real)} finished clips (need 6 or more)" + (" and template entries still in \"clips\"" if holders(clips) else ""))
@@ -330,7 +330,7 @@ dangling = sorted(x for x in used if x and x not in clips)
 unders = sorted({s["under"].get("src") for s in film.get("scenes", []) if isinstance(s.get("under"), dict)} - set(sources) - {None})
 scenes = film.get("scenes", [])
 if left or dangling or unders or not scenes or scenes[-1].get("type") != "end":
-    order = list(real)   # "year" is when it was said, not what it is about: the agent orders and dates the cards
+    order = list(real)   # The editor chooses narrative order.
     do = []
     if holders(film.get("title", "<<")) or not film.get("title"): do.append('python3 scripts/film.py set title "TWO WORDS."        # 2-3 words, capitals, ends with a period')
     if holders(film.get("accent", "<<")) or not film.get("accent"): do.append('python3 scripts/film.py set accent "#C8102E"          # one color that fits the subject')
@@ -366,7 +366,7 @@ if left or dangling or unders or not scenes or scenes[-1].get("type") != "end":
 # ---- 8. narrator ----
 says = [it["say"] for s in film.get("scenes", []) for it in s.get("items", []) if isinstance(it, dict) and it.get("say")]
 voice = film.get("narrator", {"engine": "kokoro", "voice": "am_michael", "speed": 0.95})
-if any(not proof.current_voice(load(f"narr/{say_id(t)}.json"), voice, f"narr/{say_id(t)}.wav") for t in says):
+if any(not proof.current_voice(load(f"narr/{say_id(t)}.json"), voice, f"narr/{say_id(t)}.wav", t) for t in says):
     say(8, "record the narrator", ["python3 scripts/narrate.py"],
         why="every row must say ok. MISREAD: run the film.py reword line it prints, with the hard word respelled the way it sounds, then narrate.py again.")
 
@@ -409,7 +409,7 @@ if mus != "music/synth.wav" and not os.path.exists(mus):
         why="film.json \"music\" names a file that does not exist.")
 if not os.path.exists(mus) or (mus == "music/synth.wav" and mtime(mus) < mtime("out/plan.json")):
     say(10, "make the music", ["python3 scripts/score.py synth"])
-if mtime("out/mix.wav") < max(mtime("out/plan.json"), mtime(mus)):
+if not os.path.isfile("out/mix.wav") or load("out/mix-inputs.json") != proof.mix_inputs(plan):
     say(10, "mix the sound", ["python3 scripts/mix.py"],
         why="every row must end in ok. COVERED: python3 scripts/film.py clip KEY --isolate (crowd/phone: --live), then python3 scripts/next.py")
 

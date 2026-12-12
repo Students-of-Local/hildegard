@@ -81,8 +81,17 @@ def audio(path, ss=None, to=None, ch=2, sr=SR):
 
 def duration(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True)
-    try: return float(r.stdout.strip())
+    import math
+    try: seconds = float(r.stdout.strip())
     except ValueError: die(f"ffprobe could not read {path}")
+    if r.returncode or not math.isfinite(seconds) or seconds <= 0: die("No usable recording duration.")
+    return seconds
+
+def validate_recording(path):
+    duration(path)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", path, "-map", "0:a:0", "-frames:a", "1",
+                        "-f", "s16le", "-"], capture_output=True)
+    if r.returncode or not r.stdout: die("No decodable audio. The original file was kept.")
 
 def save_wav(path, x, sr=SR):
     import soundfile as sf

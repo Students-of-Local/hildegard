@@ -58,7 +58,7 @@ Expect blocks like this (the numbers are what you copy):
 ```
 Choose with craft.md section 3. Add one clip per quote (the first one replaces the template clips):
 ```
-python3 scripts/film.py clip <key> <source key> <in> <out> "<the exact words>" <year said> "<what it was about>"
+python3 scripts/film.py clip <key> <source key> <in> <out> "<the exact words>" <year of the event discussed> "<what it was about>"
 ```
 Add `--live` if it is a noisy recording (crowd, phone). Leave the scenes for step 5. Then:
 ```
@@ -160,5 +160,10 @@ honest sentence about anything you could not check (for example: "I cannot view 
 | a clip's `in`/`out`/`text`/`live`/`isolate` | `clip.py make <id>` → `plan.py` → `mix.py` → `render.py` → `check.py` |
 | a narrator line, or the voice | `narrate.py` → `plan.py` → `mix.py` → `render.py` → `check.py` |
 | scene order, items, gaps | `plan.py` → `mix.py` → `render.py` → `check.py` |
-| only text on screen (heading, lines, colors) in one scene | `plan.py` → `render.py --scene <id>` → `check.py` |
-| only music or sound effects | `mix.py` → `render.py --mux` (seconds) → `check.py` |
+| only text on screen (heading, lines, colors) in one scene | `plan.py` → `mix.py` → `render.py --sheet` → `render.py --scene <id>` → `check.py` |
+| only music or sound effects | `mix.py` → `render.py --sheet` → `render.py --mux` (seconds) → `check.py` |
+
+The recording year belongs in the source credit. Replace `YEAR` in each suggested quote with the year
+of the event it describes. Verify it against the story sources. For a guest, add `--speaker "Name"`.
+Use card scenes for spoken clips. Title and end scenes do not display captions or source tags.
+If any reused scene is stale, run a full `render.py` after the new sheet passes.

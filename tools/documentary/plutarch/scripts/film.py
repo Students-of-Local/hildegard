@@ -109,7 +109,9 @@ def cmd_fact(a):
         i += 1
     n = len([l for l in lines[head + 2:i] if l.startswith("|")]) + 1
     lines.insert(i, f"| {n} | {text.strip()} | {u1} | {u2} |")
-    write_file(STORY, "\n".join(lines) + "\n"); facts.passed(text, [u1, u2], who); print(f"OK fact {n} added to story.md. " + (f"{5 - n} more to add." if n < 5 else "Next: python3 scripts/next.py"))
+    write_file(STORY, "\n".join(lines) + "\n")
+    if not facts.OFF: facts.passed(text, [u1, u2], who)
+    print(f"OK fact {n} added to story.md. " + (f"{5 - n} more to add." if n < 5 else "Next: python3 scripts/next.py"))
 
 def no_audio(path):
     try: p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", path], capture_output=True, text=True, timeout=60)
@@ -125,6 +127,9 @@ def cmd_source(a):
     if "<" in credit or "YEAR" in credit or not re.search(r"\b(1[6-9]|20)\d\d\b", credit):
         die(f"credit {credit!r} needs the real show or event name and its year.", 'e.g. "The Turf podcast (2025)" or "Gettysburg Address (1863)".')
     src = {kk: v for kk, v in f.get("sources", {}).items() if not is_tpl(v)}      # first real source drops the template ones
+    stem = lambda name: os.path.splitext(os.path.basename(name))[0].casefold()
+    if any(other != k and stem(row["file"]) == stem(path) for other, row in src.items()):
+        die("This recording would overwrite another transcript. Use a distinct source filename stem.")
     src[k] = {"file": path, "credit": credit, "url": url}; f["sources"] = src; save(f)
     print(f"OK source {k} -> {path}   ({len(src)} source(s)). Next: python3 scripts/next.py")
 
@@ -149,6 +154,13 @@ def same_words(c, x):
             and c["in"] < x.get("out", 0) and c["out"] > x.get("in", 0))
 
 def cmd_clip(a):
+    speaker = None
+    if "--speaker" in a:
+        pos = a.index("--speaker")
+        if pos + 1 >= len(a) or a[pos+1].startswith("--") or not a[pos+1].strip():
+            die("Give --speaker the actual speaker's name.")
+        speaker = a.pop(pos + 1).strip()
+        a.pop(pos)
     flags = [x for x in a if x.startswith("--")]; a = [x for x in a if not x.startswith("--")]
     if "--lines" in flags: return clip_lines(a)
     if len(a) == 1 and flags:                           # film.py clip KEY --isolate | --live | --no-live | --no-isolate
@@ -168,18 +180,21 @@ def cmd_clip(a):
     if o <= i: die(f"OUT ({o}) must be after IN ({i}).")
     if o - i < 1: die(f"this quote is {o - i:.1f} s long.", "a quote is 1-20 seconds and makes sense alone: pick a longer one.")
     if o - i > 25: die(f"this quote is {o - i:.0f} s long.", "a quote is 1-20 seconds: pick one sentence.")
-    try: year = int(year)
-    except ValueError: die(f"YEAR must be a year like 2010, got {year!r}.")
+    if not re.fullmatch(r"[1-9]\d{3}", year): die("YEAR must be the four-digit event year.")
+    year = int(year)
     clips = {kk: v for kk, v in f.get("clips", {}).items() if not is_tpl(v)}
     c = {"src": src, "in": i, "out": o, "text": text.strip(), "year": year, "about": about.strip()}
     if "--live" in flags: c["live"] = True
     if "--isolate" in flags: c["isolate"] = True
+    if speaker: c["speaker"] = speaker
     old = clips.get(k)
+    if old and old.get("speaker") and "--replace" in flags and not speaker:
+        die("Confirm the replacement quote's speaker with --speaker NAME.")
     if old and "--replace" not in flags and (old.get("src") != src or not (i < old.get("out", 0) and o > old.get("in", 0))):
         die(f"clip {k!r} is already a different quote: {old.get('src')} {old.get('in')}-{old.get('out')} \"{str(old.get('text', ''))[:50]}\".",
             f"give each quote its own key: film.py clip {free_key(clips)} {src} {i:g} {o:g} ...   (add --replace only to swap out {k!r}).")
     for kk in ("live", "isolate", "lines", "speaker"):
-        if kk in ("speaker", "lines") and old and (old.get("text") != c["text"] or old.get("src") != src):
+        if kk == "lines" and old and (old.get("text") != c["text"] or old.get("src") != src):
             continue            # keep what was set on this clip before unless told otherwise
         if kk in clips.get(k, {}) and kk not in c and f"--no-{kk}" not in flags: c[kk] = clips[k][kk]
     if any(same_words(c, x) for x in uncut() + ([old] if old and not_cut(k, old) else [])):      # a wider cut of the same words fails again
@@ -238,6 +253,8 @@ def cmd_scene(a):
         sc["lines"] = lines
     if sub: sc["sub"] = sub[:2]
     if wordlist: sc["words"] = wordlist
+    if typ in ("title", "end") and any("clip" in item for item in items):
+        die("Use a card for spoken clips so their captions and source are visible.")
     if items: sc["items"] = items
     title = f.get("title", ""); title = "" if "<<" in title else title
     if typ == "title":
@@ -300,7 +317,8 @@ def cmd_drop(a):
             os.makedirs("out", exist_ok=True); write_file(UNCUT, json.dumps(uncut() + [d[k]]))
         del d[k]
         if what == "clip":
-            for s in f.get("scenes", []): s["items"] = [i for i in s.get("items", []) if not (isinstance(i, dict) and i.get("clip") == k)]
+            for s in f.get("scenes", []):
+                if "items" in s: s["items"] = [i for i in s["items"] if not (isinstance(i, dict) and i.get("clip") == k)]
     save(f); print(f"OK {what} {k} removed")
 
 def cmd_reword(a):

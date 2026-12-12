@@ -155,7 +155,7 @@ import librosa
 rows = []; bad = 0
 for text in lines:
     nid = say_id(text); wavp = f"narr/{nid}.wav"; js = f"narr/{nid}.json"
-    if a.redo or not (os.path.exists(js) and proof.current_voice(load_json(js), n, wavp)):
+    if a.redo or not (os.path.exists(js) and proof.current_voice(load_json(js), n, wavp, text)):
         os.makedirs("narr", exist_ok=True)
         raw = f"narr/{nid}.tmp.wav"; synth(text, raw, n)
         x = audio(raw, ch=1)[:, 0]; os.remove(raw)
@@ -167,7 +167,7 @@ for text in lines:
         ws = words_of(librosa.resample(x.astype(np.float32), orig_sr=SR, target_sr=16000), "small.en")
         heard = " ".join(w["w"] for w in ws)
         save_json(js, {"id": nid, "text": text, "dur": round(len(x) / SR, 3), "words": ws, "heard": heard,
-                       "similarity": round(similarity(text, heard), 2), "tag": tag})
+                       "similarity": round(similarity(text, heard), 2), "tag": tag, "wav_sha256": proof.fingerprint(wavp)})
     d = load_json(js); ok = d["similarity"] >= 0.6
     bad += not ok
     rows.append([nid, f"{d['dur']:.2f}s", "ok" if ok else "MISREAD", text[:64]])

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """A project must earn its next step from present files, even after a restart."""
+import contextlib
 import hashlib
 import json
 import os
@@ -26,7 +27,7 @@ class Proofs(Project):
             os.utime(src, (1000, 1000))
         self.clips = {str(i): {"src": "speech" if i % 2 else "interview", "in": i, "out": i + 2,
                                "text": "some words", "year": 1860, "about": "speech"} for i in range(6)}
-        self.scenes = [{"type": "card", "items": [{"clip": str(i)} for i in range(4)]}, {"type": "end"}]
+        self.scenes = [{"type": "card", "min": 60, "items": [{"clip": str(i)} for i in range(4)]}, {"type": "end"}]
         self.film(title="TEST.", accent="#123456", clips=self.clips, scenes=self.scenes)
         for k, c in self.clips.items():
             self.cut(k, c)
@@ -77,6 +78,7 @@ class Proofs(Project):
         wav = self.root / f"narr/{nid}.wav"
         meta = {"id": nid, "text": LINE, "words": [], "tag": proof.voice_tags(voice)[0], "dur": 2}
         wav.write_bytes(b"spoken")
+        meta["wav_sha256"] = proof.fingerprint(wav)
         for similarity, step in ((0.59, "STEP 8"), (1, "STEP 9")):
             wav.with_suffix(".json").write_text(json.dumps(dict(meta, similarity=similarity)))
             self.assertIn(step, self.run_next())
@@ -89,6 +91,8 @@ class Proofs(Project):
         self.film(narrator=dict(voice, speed=1.2))
         self.assertIn("STEP 8", self.run_next())
         self.film(narrator=voice)
+        wav.write_bytes(b"replacement")
+        self.assertIn("STEP 8", self.run_next())
         wav.unlink()
         self.assertIn("STEP 8", self.run_next())
 
@@ -116,6 +120,9 @@ class Proofs(Project):
         (self.root / "music").mkdir()
         for f in ("music/synth.wav", "out/mix.wav", "out/sheet.jpg", "out/final.mp4"):
             (self.root / f).write_bytes(b"test fixture")
+        with contextlib.chdir(self.root):
+            plan = json.loads(Path("out/plan.json").read_text())
+            Path("out/mix-inputs.json").write_text(json.dumps(proof.mix_inputs(plan)))
         preview = self.root / "out/preview.json"
         files = {p: proof.fingerprint(self.root / p) for p in ("out/plan.json", "out/mix.wav", "out/sheet.jpg")}
         preview.write_text(json.dumps({"passed": False, "files": files}))
@@ -137,6 +144,11 @@ class Proofs(Project):
 
     def test_unsupported_symlinks_still_start_a_project(self):
         dest = Path(self.tmp) / "copy"
+        for name in ("ffmpeg", "ffprobe"):
+            stub = Path(self.stubs) / name
+            stub.write_text("#!/bin/sh\nexit 0\n")
+            stub.chmod(0o755)
+        self.env["PATH"] = self.stubs + os.pathsep + os.environ["PATH"]
         code = ("import os, runpy, sys\ndef fail(*a): raise OSError('no links')\n"
                 "os.symlink = fail\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0], run_name='__main__')")
         r = subprocess.run([sys.executable, "-c", code, str(Path(KIT) / "setup.py"), "--init", str(dest)],
@@ -144,6 +156,9 @@ class Proofs(Project):
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         self.assertIn("STEP 2", r.stdout)
         self.assertTrue((dest / "fonts/Antonio-VF.ttf").is_file())
+        resumed = subprocess.run([sys.executable, "scripts/next.py"], cwd=dest, env=self.env,
+                                 capture_output=True, text=True, check=True)
+        self.assertIn("STEP 2", resumed.stdout)
 
     def test_requested_isolation_and_live_words_need_evidence(self):
         src = Path(KIT) / "clip.py"
@@ -164,3 +179,4 @@ class Proofs(Project):
                 env["make_one"]("0", film)
         self.assertTrue(proof.corroborates("Some words.", [{"w": "some"}, {"w": "words"}]))
         self.assertFalse(proof.corroborates("Some words.", [{"w": "other"}, {"w": "words"}]))
+        self.assertFalse(proof.caption_matches("I did lose the race", "I did win the race"))

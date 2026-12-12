@@ -4,6 +4,7 @@ from functools import lru_cache
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
@@ -56,9 +57,19 @@ def voice_tags(settings):
                  for key in (cmd and "sha256:" + hashlib.sha256(cmd.encode()).hexdigest(), cmd))
 
 
-def current_voice(meta, settings, wav):
+def current_voice(meta, settings, wav, text):
+    tags = voice_tags(settings)
+    if meta and settings.get("engine") == "cmd" and not os.environ.get("PLUTARCH_NARRATOR_CMD"):
+        # A fresh process can verify an existing recording without access to the synthesis command.
+        try: stored = json.loads(meta.get("tag", ""))
+        except (ValueError, TypeError): return False
+        if not isinstance(stored, dict) or not re.fullmatch(r"sha256:[0-9a-f]{64}", str(stored.pop("cmd", ""))):
+            return False
+        if json.dumps({**stored, "cmd": None}, sort_keys=True) != tags[0]: return False
+        tags = (meta["tag"],)
     return (meta and os.path.isfile(wav) and os.path.getsize(wav) > 0
-            and meta.get("tag") in voice_tags(settings)
+            and meta.get("tag") in tags and meta.get("text") == text
+            and meta.get("wav_sha256") == fingerprint(wav)
             and isinstance(meta.get("similarity"), (int, float)) and 0.6 <= meta["similarity"] <= 1)
 
 
@@ -109,3 +120,34 @@ def corroborates(want, words):
     def normalized(text):
         return ["".join(c for c in token.casefold() if c.isalnum()) for token in text.split()]
     return bool(words and want and normalized(want) == normalized(" ".join(w["w"] for w in words)))
+
+
+def mix_inputs(plan):
+    paths = {"out/plan.json", "sfx/impact.wav", "sfx/riser.wav",
+             (plan.get("music") or {}).get("file") or "music/synth.wav"}
+    paths.update(q[k] for q in plan["audio"] for k in ("file", "vocals") if q.get(k))
+    return {p: recording(p) if os.path.isfile(p) else None for p in paths}
+
+
+def scene_receipt(plan, scene, movie):
+    inputs = {key: plan[key] for key in ("size", "fps", "accent", "title", "credits")}
+    inputs["scene"] = scene
+    inputs["captions"] = [c for c in plan["captions"]
+                          if c["t0"] - 0.1 <= scene["t1"] and c["off"] + 0.25 >= scene["t0"]]
+    inputs["tags"] = [t for t in plan["tags"] if t["t0"] <= scene["t1"] and t["t1"] >= scene["t0"]]
+    paths = [KIT / "render.py", *(KIT.parent / "fonts").glob("*.ttf")]
+    if scene["type"] in ("chart", "arena") or scene.get("bg") == "pulse": paths.append(Path("out/sync.json"))
+    if scene["type"] == "arena": paths.append(Path("out/env.npz"))
+    if scene.get("custom"): paths.append(Path("custom.py"))
+    inputs["assets"] = {p.name: recording(p) if p.is_file() else None for p in paths}
+    return {"inputs": hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+            "encoded": fingerprint(movie)}
+
+
+def caption_matches(want, heard):
+    return corroborates(want, [{"w": word} for word in heard.split()])
+
+
+def vertical(stream):
+    return all(stream.get(k) == v for k, v in dict(codec_name="h264", width=1080, height=1920,
+                                                  r_frame_rate="30/1", pix_fmt="yuv420p").items())

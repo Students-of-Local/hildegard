@@ -9,10 +9,12 @@ is covering, and masters to -14 LUFS. Read the table it prints: every line must 
 import sys, os, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+import proof
 from scipy import signal
 import pyloudnorm as pyln
 
 plan = load_plan(); DUR = plan["dur"]; FPS = plan["fps"]; N = int(DUR * SR); T = np.arange(N) / SR
+inputs = proof.mix_inputs(plan)
 rng = np.random.default_rng(5); meter = pyln.Meter(SR)
 def sos(kind, f, order=2): return signal.butter(order, f, kind, fs=SR, output="sos")
 def lufs(x): return meter.integrated_loudness(x if len(x) > SR else np.tile(x, (int(SR * 1.3 / max(1, len(x))) + 2, 1)))
@@ -171,6 +173,7 @@ def fenv(x): return np.array([np.sqrt(np.mean(x[i * hop:(i + 1) * hop] ** 2)) fo
 def nrm(e): return e / (np.percentile(e[e > 0], 98) + 1e-9) if (e > 0).any() else e
 np.savez("out/env.npz", voice=nrm(fenv(voice[:, 0])), crowd=nrm(fenv((crowd + sfx * 0.5)[:, 0])), music=nrm(fenv(music[:, 0])))
 save_json("out/sync.json", sync)
+if not bad: save_json("out/mix-inputs.json", inputs)
 table(rows, ["at (s)", "kind", "line", "voice over music", "result"])
 e = subprocess.run(["ffmpeg", "-hide_banner", "-i", "out/mix.wav", "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
 I = [l for l in e.splitlines() if l.strip().startswith("I:")][-1].split()[1]; P = [l for l in e.splitlines() if "Peak:" in l][-1].split()[1]
