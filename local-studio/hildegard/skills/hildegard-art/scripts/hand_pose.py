@@ -27,6 +27,25 @@ def clearance(point, a, b):
     return math.dist(point, [a[0] + t * dx, a[1] + t * dy])
 
 
+def outline(points, fingers, sign):
+    wrist, thumb = points[0], fingers[0][0]
+
+    x, y = wrist
+    return [thumb, *(f[0] for f in fingers[1:]), [fingers[4][0][0], thumb[1]],
+            [x + sign * 110, y - WRIST_DEPTH], [x + sign * 110, y], [x - sign * 110, y],
+            [x - sign * 110, y - WRIST_DEPTH]]
+
+
+def turn(a, b, p):
+    return (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0])
+
+
+def crosses(a, b, c, d):
+    if any(max(a[i], b[i]) < min(c[i], d[i]) or max(c[i], d[i]) < min(a[i], b[i]) for i in (0, 1)):
+        return False
+    return turn(a,b,c)*turn(a,b,d) <= 0 and turn(c,d,a)*turn(c,d,b) <= 0
+
+
 def validate(points, side):
     if not isinstance(points, list) or len(points) != 21:
         raise ValueError("Supply 21 points, wrist first and thumb through little finger.")
@@ -88,19 +107,31 @@ def validate(points, side):
         raise ValueError("Leave 48 units of space around the joints for the silhouette.")
     if not 175 <= points[0][0] <= 825:
         raise ValueError("Move the wrist away from the frame edge.")
-    return fingers
+    palm = outline(points, fingers, sign)
+    edges = list(zip(palm, palm[1:] + palm[:1]))
+    # Ordered rays from the wrist must form a fan inside the actual outline.
+    for a, b in edges:
+        if a[1] == b[1] == wrist[1]:
+            continue
+        if sign * turn(a, b, wrist) <= 0:
+            raise ValueError("Check the palm fan from wrist to knuckles.")
+    if any(sign * turn(thumb[0], index, p) >= 0 for p in thumb[1:]):
+        raise ValueError("Extend the thumb outside the palm edge.")
+    for i, digit in enumerate(fingers):
+        for a, b in zip(digit, digit[1:]):
+            if any(a not in (u, v) and crosses(a, b, u, v) for u, v in edges):
+                raise ValueError("A digit crosses the palm outline.")
+            for j, other in enumerate(fingers):
+                if j != i and crosses(a, b, wrist, other[0]):
+                    raise ValueError("A digit crosses another knuckle line.")
+    return fingers, palm
 
 
-def draw(points, fingers):
+def draw(points, fingers, palm):
     def coords(seq):
         return " ".join(f"{x},{y}" for x, y in seq)
 
-    wrist, thumb = points[0], fingers[0][0]
-    sign = 1 if fingers[-1][0][0] > thumb[0] else -1
-    x, y = wrist
-    palm = [thumb, *(f[0] for f in fingers[1:]), [fingers[4][0][0], thumb[1]],
-            [x + sign * 110, y - WRIST_DEPTH], [x + sign * 110, y], [x - sign * 110, y],
-            [x - sign * 110, y - WRIST_DEPTH]]
+    wrist = points[0]
     lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">',
              '<title>Open palm construction guide</title>',
              f'<polygon points="{coords(palm)}" fill="#e6a777" stroke="#e6a777" stroke-width="74" stroke-linejoin="round"/>']
@@ -125,11 +156,11 @@ def main():
             if isinstance(data, dict) and data.get("side", args.side) != args.side:
                 raise ValueError("The saved side disagrees with --side.")
             points = data.get("points") if isinstance(data, dict) else None
-        fingers = validate(points, args.side)
+        fingers, palm = validate(points, args.side)
         if args.svg:
             if args.svg.suffix.lower() != ".svg":
                 raise ValueError("Use an .svg path for the guide.")
-            args.svg.write_text(draw(points, fingers), encoding="utf-8")
+            args.svg.write_text(draw(points, fingers, palm), encoding="utf-8")
     except (ValueError, OSError) as error:
         print(json.dumps({"ok": False, "fix": str(error)}))
         return 1

@@ -137,3 +137,74 @@ test('a folded digit or buried thumb never replaces the last good guide', () => 
     rmSync(dir, { recursive: true });
   }
 });
+
+test('the full digit stays outside the palm and its construction spokes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'palm boundary '));
+  try {
+    const pose = join(dir, 'edit.json');
+    const svg = join(dir, 'guide.svg');
+    const { points } = JSON.parse(run('--side', 'left').stdout);
+    for (const side of ['left', 'right']) {
+      run('--side', side, '--svg', svg);
+      const original = readFileSync(svg, 'utf8');
+      for (const [wrist, start, digit, error] of [
+        [
+          650,
+          1,
+          [
+            [450, 695],
+            [449, 540],
+            [300, 535],
+            [160, 530],
+          ],
+          /thumb|palm/,
+        ],
+        [
+          825,
+          1,
+          [
+            [550, 695],
+            [549, 590],
+            [390, 545],
+            [170, 535],
+          ],
+          /thumb|palm/,
+        ],
+        [
+          504,
+          17,
+          [
+            [504, 650],
+            [690, 530],
+            [790, 380],
+            [826, 224],
+          ],
+          /palm|knuckle/,
+        ],
+        [
+          504,
+          17,
+          [
+            [706, 474],
+            [835, 440],
+            [706, 356],
+            [826, 240],
+          ],
+          /folding/,
+        ],
+      ] as const) {
+        const edited: number[][] = points.slice();
+        edited[0] = [wrist, 904];
+        edited.splice(start, 4, ...digit.map(([x, y]) => [x, y]));
+        const coords = side === 'left' ? edited : edited.map(([x, y]) => [1000 - x, y]);
+        writeFileSync(pose, JSON.stringify({ points: coords }));
+        const res = run('--side', side, '--check', pose, '--svg', svg);
+        assert.equal(res.status, 1);
+        assert.match(JSON.parse(res.stdout).fix, error);
+        assert.equal(readFileSync(svg, 'utf8'), original);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
