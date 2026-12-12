@@ -2,9 +2,11 @@
 // skills/hildegard-loop/scripts/loop.py: the loop's gates (critique before the next round, a new file per round,
 // evidence for every answer) and the checker it runs for each kind.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from './support/vitest.ts';
 
 const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
@@ -128,7 +130,24 @@ describe('loop.py', () => {
     expect(r.code).toBe(0);
     expect(r.json.checks.length).toBeGreaterThan(0);
     expect(existsSync(join(dir, 'spec-1.json'))).toBe(true);
-    expect(existsSync(join(dir, 'sheet-1.jpg'))).toBe(true);
+    const sheet = join(dir, 'sheet-1.jpg');
+    expect(existsSync(sheet)).toBe(true);
+    const original = readFileSync(sheet);
+    const state = saved();
+    delete state.rounds[0].submission;
+    delete state.rounds[0].sheet_hash;
+    writeFileSync(join(dir, 'loop.json'), JSON.stringify(state));
+    writeFileSync(sheet, 'obsolete sheet');
+    expect(loop('recheck').code).toBe(0);
+    const fresh = readFileSync(sheet);
+    expect(fresh).toEqual(original);
+    expect(saved().rounds[0].sheet_hash).toBe(createHash('sha256').update(fresh).digest('hex'));
+    writeFileSync(sheet, 'different sheet');
+    expect(critique('review.json', yes(r.json.questions.length), 'fix contrast').code).toBe(1);
+    writeFileSync(sheet, fresh);
+    expect(loop('critique', 'review.json').code).toBe(0);
+    writeFileSync(sheet, 'different sheet');
+    expect(loop('finish', '--note', 'invalid sheet').code).toBe(1);
   });
 });
 
@@ -286,14 +305,29 @@ describe('research rounds', () => {
     expect(loop('status').code).toBe(1);
   });
 
-  for (const legacy of ['pending', 'ready']) {
+  it('resumes screenshot instructions for the exact submitted site from another directory', () => {
+    start();
+    cite();
+    const submitted = loop('submit', 'two').json;
+    const res = spawnSync(python, ['-B', script, '--project', dir, 'status'], { encoding: 'utf8' });
+    const status = JSON.parse(res.stdout);
+    expect(submitted.screens).toContain(pathToFileURL(join(dir, 'two', 'index.html')).href);
+    expect(status.screens).toBe(submitted.screens);
+    expect(status.audit).toEqual(submitted.audit);
+  });
+
+  for (const legacy of ['pending', 'ready', 'finished', 'root']) {
     it(`requires a fresh review for a ${legacy} legacy web directory`, () => {
       loop('start', '--kind', 'web', '--for', 'shop', '--what', 'menu', '--specific', 'prices');
       const first = loop('submit', 'one').json;
-      if (legacy === 'ready') expect(critique('old.json', yes(5)).json.verdict).toBe('ready');
+      if (legacy === 'ready' || legacy === 'finished') {
+        expect(critique('old.json', yes(5)).json.verdict).toBe('ready');
+      }
+      if (legacy === 'finished') expect(loop('finish', '--note', 'old delivery').json.delivered).toBe(1);
       const state = saved();
       const round = state.rounds[0];
       round.sha256 = null;
+      if (legacy === 'root') round.path = '.';
       delete round.submission;
       delete round.sources;
       delete state.references;
@@ -301,7 +335,17 @@ describe('research rounds', () => {
       writeFileSync(join(dir, 'loop.json'), JSON.stringify(state));
       expect(loop('status').json.next).toContain('recheck');
       expect(loop('finish', '--note', 'skip review').code).toBe(1);
-      const checked = loop('recheck').json;
+      if (legacy === 'root') {
+        expect(loop('recheck').code).toBe(1);
+        expect(saved()).toEqual(state);
+      }
+      const checked = (legacy === 'root' ? loop('recheck', '--site', 'one') : loop('recheck')).json;
+      if (legacy === 'finished') {
+        expect(saved().previous_delivery.final).toBe(1);
+        expect(saved().previous_delivery.rounds).toEqual(state.rounds);
+        expect(checked.goal_met).toBe(false);
+      }
+      expect(loop('status').json.screens).toContain(pathToFileURL(join(dir, 'one', 'index.html')).href);
       const fresh = saved().rounds[0];
       expect(fresh.sha256).toMatch(/^[a-f0-9]{64}$/);
       expect(checked.submission).not.toBe(first.submission);

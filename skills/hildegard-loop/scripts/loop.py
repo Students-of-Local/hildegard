@@ -285,11 +285,16 @@ def submit(a) -> None:
         "checks": checks, "questions": questions(state),
         "next": f"{command()} critique critique-{n}.json",
     }
-    if state["kind"] == "web":
-        report["screens"] = ("npx playwright screenshot --viewport-size=W,H --color-scheme=light|dark --full-page "
-                             "file://$PWD/site/index.html shots/...png at 390,844 820,1180 1440,900")
-        report["audit"] = WEB_CHECKS.split()
-    print(json.dumps(report, indent=2))
+    print(json.dumps({**report, **web_audit(state)}, indent=2))
+
+
+def web_audit(state):
+    rounds = state["rounds"]
+    if state["kind"] != "web" or not rounds or "critique" in rounds[-1]:
+        return {}
+    uri = (Path(rounds[-1]["path"]) / "index.html").resolve().as_uri()
+    return {"screens": f'npx playwright screenshot --viewport-size=W,H --color-scheme=light|dark --full-page "{uri}" shots/...png at 390,844 820,1180 1440,900',
+            "audit": WEB_CHECKS.split()}
 
 
 def legacy(r):
@@ -298,16 +303,36 @@ def legacy(r):
 
 def recheck(a):
     state = load()
-    if not state["rounds"] or state.get("final"):
-        die("no unfinished round to recheck")
-    r = state["rounds"][-1]
+    if not state["rounds"]:
+        die("no round to recheck")
+    r = state["rounds"][state.get("final", 0) - 1]
     if not legacy(r):
         die("only legacy submissions need rechecking")
+    if state.get("final"):
+        report = Path("final.md")
+        state["previous_delivery"] = {"rounds": state["rounds"], "final": state.pop("final"),
+                                      "report": report.read_text() if report.is_file() else None}
+        r = dict(r, round=1)
+        state.update(rounds=[r], max_rounds=1)
     path = Path(r["path"])
+    if a.site:
+        if state["kind"] != "web" or r.get("sha256") or not Path.cwd().is_relative_to(path.resolve()):
+            die("--site is for a legacy site containing the project state")
+        path = Path(a.site)
+        r["previous_path"], r["path"] = r["path"], str(path)
+    if state["kind"] == "web":
+        if Path.cwd().is_relative_to(path.resolve()):
+            die("use recheck --site with a separate site folder")
+        if not (path / "index.html").is_file():
+            die("expected a legacy site directory with index.html")
     if r.get("sha256"):
         verify(r)
-    elif state["kind"] != "web" or not path.is_dir():
-        die("expected a legacy site directory")
+    elif state["kind"] != "web":
+        die("missing render fingerprint")
+    if state["kind"] != "web":
+        r["checks"], r["sheet"] = run_checker(state, r["round"], path)
+        if r["sheet"]:
+            r["sheet_hash"] = digest(Path(r["sheet"]))
     if "critique" in r:
         r["previous_critique"] = r.pop("critique")
     r.update(sha256=digest(path), submission=uuid.uuid4().hex)
@@ -364,6 +389,8 @@ def status(_a) -> None:
              "verdict": r.get("critique", {}).get("verdict", "not critiqued"), "change": r.get("critique", {}).get("change")}
             for r in state["rounds"]]
     rounds = state["rounds"]
+    target = rounds[state.get("final", 0) - 1] if rounds else None
+    migrate = target and legacy(target)
     for row, r in zip(rows, rounds):
         row["evidence"] = [a["evidence"] for a in r.get("critique", {}).get("answers", []) if a["answer"] == "no"]
         row["submission"] = r.get("submission")
@@ -372,14 +399,14 @@ def status(_a) -> None:
         row["sheet"] = r["sheet"]
         row["verified"] = unchanged(r)
         required = state["final"] == r["round"] if state.get("final") else row["verdict"] in ("ready", "not critiqued")
-        if required and not row["verified"] and not (r is rounds[-1] and legacy(r) and not state.get("final")):
+        if required and not row["verified"] and not (r is target and migrate):
             die(f"restore round {r['round']} before resuming")
     best = max((r for row, r in zip(rows, rounds) if row["verified"] and "critique" in r), key=score, default=None)
     cmd = command()
-    if state.get("final"):
+    if migrate:
+        action = "recheck" + (' --site "SITE FOLDER"' if Path.cwd().is_relative_to(Path(target["path"]).resolve()) else "")
+    elif state.get("final"):
         action = str(Path("final.md").resolve())
-    elif rounds and legacy(rounds[-1]):
-        action = "recheck"
     elif rounds and "critique" not in rounds[-1]:
         action = f"critique critique-{len(rounds)}.json"
     elif rounds and rows[-1]["verdict"] in ("ready", "stop"):
@@ -389,15 +416,15 @@ def status(_a) -> None:
     else:
         action = 'submit "NEW RENDER" --note "ONE CHANGE"'
     chosen = rounds[state["final"] - 1] if state.get("final") else best
-    met = bool(chosen and chosen["critique"]["verdict"] == "ready")
-    print(json.dumps({**state, "submission": rounds[-1].get("submission") if rounds else None, "rounds": rows, "questions": questions(state), "goal_met": met,
+    met = bool(not migrate and chosen and chosen["critique"]["verdict"] == "ready")
+    print(json.dumps({**state, **web_audit(state), "submission": rounds[-1].get("submission") if rounds else None, "rounds": rows, "questions": questions(state), "goal_met": met,
                       "best": best and best["round"], "resume": cmd + " status",
-                      "next": action if state.get("final") else cmd + " " + action}, indent=2))
+                      "next": action if state.get("final") and not migrate else cmd + " " + action}, indent=2))
 
 
 def finish(a) -> None:
     state = load()
-    if state["rounds"] and legacy(state["rounds"][-1]):
+    if state["rounds"] and legacy(state["rounds"][state.get("final", 0) - 1]):
         die("run recheck and critique the legacy submission")
     done = [r for r in state["rounds"] if "critique" in r]
     if not done:
@@ -464,7 +491,9 @@ def main() -> None:
     s.add_argument("file")
     s.set_defaults(fn=critique)
     sub.add_parser("status").set_defaults(fn=status)
-    sub.add_parser("recheck").set_defaults(fn=recheck)
+    s = sub.add_parser("recheck")
+    s.add_argument("--site")
+    s.set_defaults(fn=recheck)
     s = sub.add_parser("extend")
     s.add_argument("--rounds", type=int, required=True, choices=range(1, 13), metavar="1-12")
     s.add_argument("--approved", action="store_true")

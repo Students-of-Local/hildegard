@@ -63,7 +63,7 @@ Base critique example. Append one answer for each reference question, in order.
 After context loss, run `python3 -B <skill>/scripts/loop.py --project "/absolute/project" status`.
 Status shows the goal, sources, checks, evidence, best unchanged round and next command. Replace capitalized inputs.
 Keep local references outside loop outputs. Restore changed renders and sheets before critique.
-For a legacy round without a fingerprint or ID, run `recheck`, inspect it again and submit a fresh critique.
+For a legacy round, run `recheck` and critique it again. For a site containing loop.json, copy only the site to a separate folder and use `recheck --site FOLDER`. Rechecking a legacy delivery archives its history.
 A `stop` verdict means the budget ran out. Report `goal_met: false` with the best attempt and outstanding failures.
 
 ## The checkers alone
