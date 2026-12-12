@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Check the finished film. Run this before you say you are done. Exit code 0 = every check passed.
 
   python3 scripts/check.py                 # checks out/final.mp4 against out/plan.json

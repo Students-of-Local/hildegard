@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """find_facts.py prints film.py fact commands that run, and only for facts on two independent pages.
 
 qwen3:4b (2026-11-24) made 105 film.py fact calls and none was accepted: its search gave it only video pages."""

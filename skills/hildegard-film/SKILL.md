@@ -1,9 +1,15 @@
 ---
 name: hildegard-film
-description: Use when planning or making generated video, such as an ad, reel, short film, scene, shot list, storyboard or video-model prompts, rendered with the user's own video model and checked frame by frame.
+description: Use when planning or making a documentary from interviews, a generated video, an ad, reel, short film, scene, shot list, storyboard or video-model prompts.
 ---
 
 # Film
+
+For a profile built from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
+It needs a Hildegard checkout with its fonts. From the project folder run
+`python3 -B /absolute/path/to/hildegard/tools/documentary/plutarch/scripts/next.py`.
+Follow one step at a time. Stop on missing dependencies. Use original recordings, a stock narrator and sourced facts.
+Only hand over the MP4 after the final check passes. Report any visual or listening checks you could not do.
 
 You direct; the user's video model renders. That is whatever they already use (a hosted tool such as Veo, Kling, Runway
 or Sora) or an open model on their own GPU through ComfyUI (LTX-2, Wan 2.2). This skill turns a request into a shot

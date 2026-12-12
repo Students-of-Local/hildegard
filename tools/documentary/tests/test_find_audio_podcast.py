@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """find_audio.py podcast finds episodes with the person and prints get lines that need no editing.
 
 LFM2.5-24B (2026-11-24) spent 35 minutes at step 3: podcast "Tim Tebow" searched show names and

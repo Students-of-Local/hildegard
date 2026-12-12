@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """find_audio.py says what to do when a feed has nothing to offer.
 
 qwen3:4b (2026-11-24) ran episodes on a 3-episode fantasy football feed 15 times; each run printed

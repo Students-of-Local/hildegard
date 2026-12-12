@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A full disk or a failed download leaves film.json, story.md and the source audio as they were."""
 import http.server, json, os, pathlib, resource, shutil, stat, subprocess, sys, threading, unittest
 

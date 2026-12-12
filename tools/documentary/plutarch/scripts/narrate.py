@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Make the narrator lines (every {"say": "..."} in film.json) with a text-to-speech voice.
 
   python3 scripts/narrate.py              # only makes lines that are new or changed

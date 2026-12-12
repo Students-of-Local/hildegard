@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """clip.py's hints name film.py commands that run, never a hand edit of film.json.
 
 qwen3:4b (2026-11-24) searched for the example phrase itself, then read "Copy the in/out ... into

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """A fact must be on both of its pages.
 
 qwen3:4b (2026-11-24) wrote a wrong birth year and draft year into story.md with real URLs, and next.py

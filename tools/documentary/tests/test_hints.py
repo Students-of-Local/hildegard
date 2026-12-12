@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Each script's closing "Next:" hint names only a step next.py would print at that point.
 
 A hint that skips ahead sends a small model past a gate: after one transcript, transcribe.py used to

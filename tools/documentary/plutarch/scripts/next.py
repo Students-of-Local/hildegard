@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Tell the agent the ONE next thing to do. Run it, do exactly what it prints, run it again.
 
   python3 <skill folder>/scripts/next.py      # before a project exists: says how to start
@@ -117,7 +118,7 @@ for p in sorted(glob.glob(os.path.join(KIT, "*.py"))):
 if broken:
     say(0, "the skill is damaged",
         [f"Someone changed {', '.join(broken)} in {KIT}, and it no longer runs. Never edit, overwrite or replace a file in the skill folder.",
-         "Reinstall the skill: copy a fresh plutarch/ folder from https://github.com/Students-of-Local/plutarch over the old one,",
+         "Restore tools/documentary/plutarch from a clean copy of https://github.com/Students-of-Local/hildegard,",
          "or ask the user to. Your film project folder is safe: do not delete it."],
         why="a kit script does not compile.", then=f"python3 {QKIT}/next.py")
 
@@ -126,9 +127,9 @@ need = ["numpy", "scipy", "soundfile", "pyloudnorm", "librosa", "skia", "PIL", "
 missing = [m for m in need if importlib.util.find_spec(m) is None]
 if missing:
     say(0, "install the tools (once per machine)",
-        [f"python3 {QKIT}/setup.py --install",
-         "If it says pip failed: python3 -m venv ~/.venvs/plutarch && . ~/.venvs/plutarch/bin/activate   then run the line above again."],
-        why="missing Python packages: " + ", ".join(missing))
+        [f"python3 {QKIT}/setup.py",
+         "Report missing dependencies to the operator. Resume only when setup says SETUP OK."],
+        why="missing Python packages: " + ", ".join(missing), then=f"python3 {QKIT}/next.py")
 
 # ---- 1. inside a project? ----
 SKILL = os.path.dirname(KIT)

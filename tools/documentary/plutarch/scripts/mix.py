@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Build the finished soundtrack from out/plan.json: out/mix.wav (+ stems and sync data for the picture).
 
   python3 scripts/mix.py

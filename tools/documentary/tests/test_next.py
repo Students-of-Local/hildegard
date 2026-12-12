@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """next.py walks a project from nothing to the quote step, and reports waits and crashes.
 
 Stub packages stand in for the kit's heavy dependencies, so this runs with the standard library only:
@@ -76,7 +77,10 @@ class NextPy(Project):
         self.assertIn("clip.py make crashed", self.run_next())      # a real crash is still one
 
     def test_missing_tools_is_step_0(self):
-        self.assertIn("STEP 0 of 12: install the tools", self.run_next(stubs=False))
+        out = self.run_next(stubs=False)
+        self.assertIn("STEP 0 of 12: install the tools", out)
+        self.assertIn(KIT + "/next.py", out)
+        self.assertNotIn("--install", out)
 
     def test_outside_a_project_says_make_one(self):
         empty = os.path.join(self.tmp, "empty"); os.makedirs(empty)
@@ -250,6 +254,8 @@ class NextPy(Project):
         env = dict(os.environ, PYTHONPATH=self.stubs)
         r = subprocess.run([sys.executable, os.path.join(skill, "scripts", "next.py")], cwd=self.proj, env=env, capture_output=True, text=True)
         self.assertIn("STEP 0 of 12: the skill is damaged", r.stdout, r.stderr)
+        self.assertIn("Students-of-Local/hildegard", r.stdout)
+        self.assertNotIn("Students-of-Local/plutarch", r.stdout)
         self.assertIn("setup.py", r.stdout)
         self.assertNotIn("__pycache__", os.listdir(os.path.join(skill, "scripts")))   # the check writes nothing
 

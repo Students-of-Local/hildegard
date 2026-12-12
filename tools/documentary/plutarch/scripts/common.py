@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Shared helpers for the plutarch kit. Run every script from your PROJECT folder (the one with film.json)."""
 import contextlib, errno, json, os, shlex, shutil, subprocess, sys, hashlib, re
 try: import numpy as np

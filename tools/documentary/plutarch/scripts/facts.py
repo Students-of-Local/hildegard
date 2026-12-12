@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Check that each fact in story.md is on both of its pages. film.py fact runs this for a new fact.
 
   python3 scripts/facts.py        # check every fact in story.md that is not checked yet

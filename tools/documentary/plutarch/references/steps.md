@@ -162,4 +162,3 @@ honest sentence about anything you could not check (for example: "I cannot view 
 | scene order, items, gaps | `plan.py` → `mix.py` → `render.py` → `check.py` |
 | only text on screen (heading, lines, colors) in one scene | `plan.py` → `render.py --scene <id>` → `check.py` |
 | only music or sound effects | `mix.py` → `render.py --mux` (seconds) → `check.py` |
-

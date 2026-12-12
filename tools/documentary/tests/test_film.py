@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """film.py edits film.json and story.md so that next.py moves forward, and it refuses bad input.
 
 Runs with the standard library only:  python3 -m unittest discover tests"""

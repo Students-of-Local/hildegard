@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Change film.json and story.md with one command each, so you never hand-edit JSON.
 
   python3 scripts/film.py set subject "Abraham Lincoln"        # also: title "THE LONG ROAD."  accent "#B22234"

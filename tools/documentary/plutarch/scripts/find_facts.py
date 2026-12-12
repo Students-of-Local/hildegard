@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Find dated facts about the subject that are on two pages, and print the film.py fact command for each.
 
   python3 scripts/find_facts.py                  # reads the subject from film.json

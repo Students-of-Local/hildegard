@@ -231,7 +231,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-film': [
-    'First write the plan with the Quick path below. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
+    'For an interview documentary, follow the documentary kit below. Otherwise write the plan with the Quick path. If the person asked only for a plan, render nothing. Otherwise render one shot at a time with the video model the person has, and review each clip before you start the next.',
     folder,
   ],
   'hildegard-art': [

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Transcribe long source files so you can search them for quotes.
   python3 scripts/transcribe.py src/interview.mp3            -> tx/interview.json + tx/interview.txt
   python3 scripts/transcribe.py src/a.mp3 src/b.m4a          -> one after the other

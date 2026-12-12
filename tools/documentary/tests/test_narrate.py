@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """narrate.py: a film.json somebody else wrote can't run a command or send the user's key anywhere."""
 import ast, glob, hashlib, http.server, json, os, pathlib, re, shlex, subprocess, sys, threading, unittest, urllib.request
 from unittest import mock

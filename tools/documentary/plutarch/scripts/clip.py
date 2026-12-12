@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Find quotes in a transcript, then cut them exactly and get a start time for every word.
 
   python3 scripts/clip.py find tx/interview.json "words he said"       # where is it said? (prints in/out seconds)

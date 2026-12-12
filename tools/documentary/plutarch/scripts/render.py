@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Draw the film from out/plan.json + out/mix.wav. Vertical 1080x1920, 30 fps.
 
   python3 scripts/render.py --sheet            # FIRST: a few frames of every scene -> out/sheet.jpg  (look at it!)

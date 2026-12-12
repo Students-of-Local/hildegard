@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Check this machine can run the kit, and start a film project.
 
   python3 <skill>/scripts/setup.py                    # report what is installed and what is missing

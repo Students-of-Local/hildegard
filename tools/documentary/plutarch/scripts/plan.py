@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Turn film.json (scenes in order) into exact times: out/plan.json. You never type timestamps yourself.
 
   python3 scripts/plan.py          # prints every scene with start, end and length, and the total

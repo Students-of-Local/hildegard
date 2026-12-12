@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Music for the film. Best first:
 
   python3 scripts/score.py prompt             # prints the exact length + a timed prompt to paste into ANY music generator

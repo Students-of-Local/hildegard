@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Find and download real audio of your subject. Every command prints plain lines you can copy from.
 
   python3 scripts/find_audio.py web "<full name> interview podcast"        # general web search

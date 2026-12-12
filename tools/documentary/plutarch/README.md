@@ -1,14 +1,9 @@
----
-name: plutarch
-description: Makes a finished MP4 documentary video (vertical, for X/Twitter) about a real person, built on real recordings of their own voice, with a narrator, music, captions and motion graphics. The scripts in this skill do the video, audio and timing work; you cannot do it by writing a script, outline or text file yourself. Use when asked to make a documentary, short film, profile, tribute, biopic, "clip doc" or any video about a real person, especially one with clips of them talking. Runs on local models, no paid API.
----
-
-# Plutarch: clip documentaries
+# Clip documentaries with Hildegard Film
 
 You make `out/final.mp4`: a 60-140 second vertical film about one real person. The person is heard in
 real recordings. A narrator states facts. The scripts in this folder cut, time, mix and draw everything.
 
-`SKILL_DIR` below means the folder that holds this SKILL.md. Use its absolute path.
+`SKILL_DIR` below means the folder that holds this README.md. Use its absolute path.
 
 ## When to use
 
@@ -66,7 +61,7 @@ Never say "done", "verified" or "synced" before next.py prints `DONE`.
 
 | what you see | do this |
 |---|---|
-| `STEP 0 ... install the tools` | Run the setup command it prints. If pip fails, make the virtualenv it names, then run it again. |
+| `STEP 0 ... install the tools` | Report the missing dependencies. Resume after the operator supplies them. |
 | `find_audio.py` finds no podcast | Try `find_audio.py archive "NAME"` and `find_audio.py web "NAME interview audio"`. YouTube is often blocked on servers; read `references/finding-audio.md`. |
 | `clip.py find` shows nothing useful | Search other words: one strong word, a place, a year, a name. Try the other transcript. |
 | A clip is `NOT VERIFIED` | Run the same `film.py clip KEY ...` again with the words from the `heard` column. Crowd or phone recording: `film.py clip KEY --live`. |
@@ -80,10 +75,10 @@ Never say "done", "verified" or "synced" before next.py prints `DONE`.
 User: "Make a short documentary about Abraham Lincoln for X. Put it in ./films/lincoln."
 
 ```
-$ python3 /home/me/skills/plutarch/scripts/next.py
+$ python3 /home/me/hildegard/tools/documentary/plutarch/scripts/next.py
 STEP 1 of 12: make the film project
 DO:
-  python3 /home/me/skills/plutarch/scripts/setup.py --init ./films/SHORTNAME
+  python3 /home/me/hildegard/tools/documentary/plutarch/scripts/setup.py --init ./films/SHORTNAME
   cd ./films/SHORTNAME
   python3 scripts/next.py
 ```
@@ -109,8 +104,4 @@ narrate, plan, mix, render, until next.py prints `DONE: check.py passed for out/
 - `references/voices-music-sfx.md`: other narrator voices and music engines.
 - `references/decisions.md`: why the kit works this way, and the mistakes it prevents.
 
-## Harness notes
-
-- Install this folder where your agent looks for skills: omp `~/.omp/agent/skills/plutarch/`,
-  pi `~/.pi/agent/skills/plutarch/`, Claude Code `~/.claude/skills/plutarch/`, Codex `~/.agents/skills/plutarch/`.
-- No GPU is needed. Agents without image input can trust the numeric tables the scripts print; say so in the hand-over.
+The kit came from Students-of-Local/plutarch at edb19f9c97babb30d4a9fcec770b7233fa603c36. Its MIT license is in the parent folder. The font licenses are in `fonts/`.

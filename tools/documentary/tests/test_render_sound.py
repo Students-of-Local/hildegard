@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """The finished file's peak must fit, whatever the AAC encoder does to it.
 
 qwen3:4b (2026-11-24) passed 17 of 18 final checks. The last one, "peak 1.1 dB", came from the 256k AAC encode, and
