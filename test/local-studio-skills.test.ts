@@ -233,6 +233,10 @@ describe('the Local Studio plugin’s craft skills', { timeout: 60_000 }, () => 
     }
     // The four the review found, by name.
     const film = readFileSync(join(plugin, 'skills', 'hildegard-film', 'SKILL.md'), 'utf8');
+    expect(film).toContain('For a plan only, stop after planning on either route.');
+    expect(film).toContain(
+      'For an interview documentary, use the documentary kit below. Only for generated footage,',
+    );
     expect(film).toContain('python3 -B <folder>/scripts/review_media.py spec.json');
     expect(film).toMatch(/from your working folder,\s+where spec\.json and the sheet go/);
     for (const s of ['hildegard-art', 'hildegard-craft', 'hildegard-loop'])

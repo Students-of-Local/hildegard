@@ -12,7 +12,7 @@ beside them. Every path is relative, so it works from any folder.
   update `public-files.json` to match, and merge that change to dbaney.com's main branch.
 - `og:url`, `og:image` and the canonical link in `index.html` name `https://dbaney.com/hildegard/`. Change them if
   the page moves.
-- `.github/workflows/pages.yml` can publish it to GitHub Pages, but only when started by hand, with the owner's OK.
+- `.github/workflows/pages.yml` can publish only the redirects to dbaney.com, by hand. It never uploads this folder.
 
 ## Changing it
 

@@ -14,7 +14,7 @@ Hildegard app was retired in 0.2.0.
 | `evals/` | Blind head-to-heads that decide whether a skill change ships (`creative/`, `writing/`) |
 | `local-studio/hildegard` | The Local Studio plugin: the craft skills, made from `skills/` by `scripts/sync-local-studio-skills.mjs` (never edit the copies), and its commands in `plugin.toml` |
 | `.claude-plugin/`, `.codex-plugin/` | The repository as a Claude Code plugin and marketplace, and as a Codex plugin |
-| `brand/`, `site/` | The brand files and the website (`pages.yml` publishes `site/`) |
+| `brand/`, `site/` | The brand files and the website source. The manual Pages workflow uploads only `redirects/` |
 | `licenses/` | License texts for vendored code and fonts |
 
 ## Run it

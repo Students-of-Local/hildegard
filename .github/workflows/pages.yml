@@ -1,9 +1,5 @@
-# Publishes the install page (site/) to GitHub Pages.
-#
-# OFF until the owner says yes: it runs only when started by hand (workflow_dispatch), and Pages must also be turned
-# on in the repository settings. The page's home is https://dbaney.com/hildegard/; this is only a fallback host.
-# Don't add a push trigger without the owner's OK.
-name: Install page
+# The manual fallback preserves old links. The product and legal pages live on dbaney.com.
+name: Hildegard redirects
 
 on:
   workflow_dispatch:
@@ -28,6 +24,6 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
-          path: site
+          path: redirects
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
