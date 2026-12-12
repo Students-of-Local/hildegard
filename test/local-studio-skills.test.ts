@@ -236,11 +236,14 @@ describe('the Local Studio plugin’s craft skills', { timeout: 60_000 }, () => 
     for (const base of [root, plugin]) {
       const route = readFileSync(join(base, 'skills', 'hildegard-film', 'SKILL.md'), 'utf8');
       expect(route).toContain('For a plan only, stop after planning on either route.');
+      expect(route).toContain('Plan from the supplied material without a checkout.');
+      expect(route).toContain('the event timeline, proposed quotes with source credits, and gaps to verify.');
+      expect(route).toMatch(/Mark unverified quotes\s+as candidates/);
+      expect(route).toContain('Review each clip before generating the next.');
+      expect(route).not.toContain('For an interview documentary, use the documentary kit below.');
       expect(route).toContain('Stop before downloading, recording, generating footage or rendering.');
     }
-    expect(film).toContain(
-      'For an interview documentary, use the documentary kit below. Only for generated footage,',
-    );
+    expect(film).toContain('For documentary production only, use the documentary kit below.');
     expect(film).toContain('python3 -B <folder>/scripts/review_media.py spec.json');
     expect(film).toMatch(/from your working folder,\s+where spec\.json and the sheet go/);
     for (const s of ['hildegard-art', 'hildegard-craft', 'hildegard-loop'])

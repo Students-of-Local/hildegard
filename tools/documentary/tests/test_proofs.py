@@ -40,6 +40,11 @@ class Proofs(Project):
         self.assertEqual(r.returncode, 0 if ok else 1, r.stdout + r.stderr)
         return r.stdout
 
+    def test_dropping_a_template_key_keeps_the_scene_list_clearable(self):
+        self.film(clips={"cost": self.clips["0"]}, scenes=json.loads(proof.TEMPLATE.read_text())["scenes"])
+        self.script("film", "drop", "clip", "cost")
+        self.assertTrue(proof.untouched(json.loads((self.root / "film.json").read_text())["scenes"]))
+
     def test_repair_a_scene_without_discarding_the_others(self):
         for broken in ({"items": [{"clip": "lost"}]}, {"under": {"src": "lost"}}, {"heading": "<<DATE>>"}):
             self.film(scenes=[*self.scenes[:1], {"type": "card", **broken}, self.scenes[1]])
@@ -325,6 +330,7 @@ class Proofs(Project):
             for path in map(Path, ("sfx/impact.wav", "sfx/riser.wav", "src/crowd.wav")):
                 for content in (b"one", b"two", None):
                     Path("out/mix-inputs.json").write_text(json.dumps(proof.mix_inputs(plan)))
+                    self.assertNotIn("mix the sound", self.run_next())
                     if content: path.write_bytes(content)
                     else: path.unlink()
                     self.assertIn("mix the sound", self.run_next())

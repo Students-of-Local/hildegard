@@ -77,8 +77,7 @@ def cmd_find(a):
     src = next((k for k, v in film.get("sources", {}).items() if isinstance(v, dict) and os.path.splitext(os.path.basename(str(v.get("file", ""))))[0] == stem), "SOURCE")
     used = [k for k, v in film.get("clips", {}).items() if isinstance(v, dict) and "<<" not in json.dumps(v)]
     s, e, words = top
-    print("Next: replace YEAR with the event year and the last quoted part with the event. "
-          "Keep the recording year in the source credit.\n"
+    print("Next: enter the event year and description. Keep the recording year in the source credit.\n"
           f"For another result, use its \"in\" and \"out\" numbers and its >>> words instead (clip.py make snaps rough numbers).\n"
           f"  python3 scripts/film.py clip {free_key(used)} {shlex.quote(src)} {s:.1f} {e:.1f} {dq(words)} YEAR \"what he was talking about\"")
 
