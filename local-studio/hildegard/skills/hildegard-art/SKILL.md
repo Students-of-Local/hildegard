@@ -32,6 +32,13 @@ If you read nothing else, do these steps.
 6. **Refine** one thing a round, three rounds at most; add any lettering by hand afterwards (section 5).
 7. **Deliver** the file, the idea in one sentence and how it was made (section 6).
 
+For a drawn open palm facing the viewer, run `python3 -B <folder>/scripts/hand_pose.py --side left --svg palm.svg`
+or choose `right`. Save the printed JSON to edit the 21 joints. Add `--check pose.json` to redraw the guide.
+With fingers up in an unmirrored view, the subject’s right palm has its thumb on the viewer’s right.
+See Alan Watson, *Movements at the wrist*, Cardiff University, p. 4 (palmar view).
+The check covers this pose only. Inspect the actual picture at full size for a continuous wrist, thumb on the
+correct side, four separate fingers, believable bends, and contact with any object. Account for hidden digits.
+
 ## 1. What can make it
 
 Use the image tool your user has: a chatbot's own image generation, a hosted model they use, an open model on their
