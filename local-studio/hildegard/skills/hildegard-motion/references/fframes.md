@@ -9,7 +9,7 @@ project gets a command line for rendering and for checking frames, contact sheet
 | Tool | Choose it when | Skip it when |
 | --- | --- | --- |
 | `scripts/motion.py` (this skill) | A title card, quote card, slideshow or promo fits a JSON spec: no code, fastest path | You need custom shapes, physics or per-frame logic |
-| fframes | Custom motion graphics, data or audio driven visuals, batches of videos from data, fast renders on a laptop CPU, a single binary | Nobody can build Rust on the machine, or the job is cutting existing footage |
+| fframes | Custom motion graphics, data or audio driven visuals, batches of videos from data, fast renders on a laptop CPU, a single binary (add `fframes-three-d` when mixing hardware-accelerated 3D scenes into a Rust timeline) | Nobody can build Rust on the machine, or the job is cutting existing footage |
 | Remotion | The team writes React and wants web components, CSS and npm packages in the video | Companies over 3 people need a paid Remotion license; heavy renders are slow |
 | Motion Canvas | TypeScript, voiceover-synced vector explainers, MIT | You need batch rendering from data on a server |
 | ffmpeg alone | Trims, concatenation, overlays, captions burned in, format changes | Anything that animates beyond fades and pans |

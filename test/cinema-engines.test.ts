@@ -17,6 +17,14 @@ import { test } from 'node:test';
 const py = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 const buildExplainer = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/build_explainer.mjs');
 const buildParticles = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/build_particles.mjs');
+const buildSpriteStack = resolve(
+  import.meta.dirname,
+  '../skills/hildegard-motion/scripts/build_sprite_stack.mjs',
+);
+const buildLaunchReel = resolve(
+  import.meta.dirname,
+  '../skills/hildegard-motion/scripts/build_launch_reel.mjs',
+);
 const buildEditorial = resolve(import.meta.dirname, '../skills/hildegard-design/scripts/build_editorial.mjs');
 const renderWeb = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/render_web.mjs');
 const checkDesign = resolve(import.meta.dirname, '../skills/hildegard-design/scripts/check_design.py');
@@ -312,6 +320,124 @@ test('builder CLI guards work from paths containing spaces and render_web.mjs su
     );
     assert.equal(rw.status, 0, rw.stderr);
     assert.equal(JSON.parse(rw.stdout).ok, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build_sprite_stack.mjs and build_launch_reel.mjs generate deterministic canvas HTML and normalize small-model specs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hg-vxl-'));
+  try {
+    const vSpec = join(dir, 'voxel.json');
+    const vOut = join(dir, 'voxel.html');
+    writeFileSync(
+      vSpec,
+      JSON.stringify({
+        title: 'Lighthouse',
+        object: 'lighthouse',
+        theme: 'dusk',
+        accent: 'FF5733',
+        camera: 'orbit',
+        duration: 4,
+      }),
+    );
+    const rv = spawnSync(process.execPath, [buildSpriteStack, vSpec, vOut], { encoding: 'utf8' });
+    assert.equal(rv.status, 0, rv.stderr);
+    const vMeta = JSON.parse(rv.stdout);
+    assert.equal(vMeta.ok, true);
+    assert.equal(vMeta.object, 'lighthouse');
+    const vHtml = readFileSync(vOut, 'utf8');
+    assert.match(vHtml, /window\.renderAt/);
+    assert.match(vHtml, /window\.__hildegardCanvas/);
+    assert.match(vHtml, /#FF5733/);
+
+    const lSpec = join(dir, 'launch.json');
+    const lOut = join(dir, 'launch.html');
+    writeFileSync(
+      lSpec,
+      JSON.stringify({
+        spec: {
+          project: 'Local Studio',
+          accent_color: '3b82f6',
+          beats: [
+            { kind: 'prompt', duration: 1.5, headline: 'ship locally' },
+            { kind: 'flip', duration: 1.2, palette: 'cobalt', emblem: 'knot', headline: 'only code' },
+            { kind: 'stack', duration: 1.4, items: [{ title: null, accent: 'obsidian' }] },
+            { kind: 'thread', duration: 1.4, headline: 'all in one' },
+            { kind: 'card', duration: 1.2, headline: 'npx skills add Students-of-Local/hildegard' },
+          ],
+        },
+      }),
+    );
+    const rl = spawnSync(process.execPath, [buildLaunchReel, lSpec, lOut], { encoding: 'utf8' });
+    assert.equal(rl.status, 0, rl.stderr);
+    const lMeta = JSON.parse(rl.stdout);
+    assert.equal(lMeta.ok, true);
+    assert.equal(lMeta.beats, 5);
+    const lHtml = readFileSync(lOut, 'utf8');
+    assert.match(lHtml, /window\.renderAt/);
+    assert.match(lHtml, /window\.__hildegardCanvas/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build_editorial.mjs showcase mode builds interactive multi-section sites that pass check_design.py', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hg-shw-'));
+  try {
+    const spec = join(dir, 'showcase.json');
+    const out = join(dir, 'showcase.html');
+    writeFileSync(
+      spec,
+      JSON.stringify({
+        mode: 'showcase',
+        theme: 'vellum',
+        scene: 'antarctic',
+        focal: 'orbits',
+        accent: '0f4c81',
+        brand: 'POLAR ATLAS',
+        eyebrow: 'EXPEDITION',
+        title: 'Southern Ocean Field Atlas',
+        subtitle: 'Mapping deep thermal orbits.',
+        cta: 'Explore',
+        hero_note: { caption: 'Depth', stat: 4200, detail: 'Meters measured.' },
+        meta: [
+          { label: 'Year', value: 2026, note: 'Edition' },
+          { label: 'Stations', value: 14, note: 'Active buoys' },
+        ],
+        cards: [
+          {
+            tag: 'Currents',
+            title: 'Circumpolar Drift',
+            metric: '130 Sv',
+            summary: 'Continuous deep ocean ring.',
+            specs: [{ label: 'Depth', value: 4200 }],
+          },
+          {
+            tag: 'Ice',
+            title: 'Ross Shelf',
+            metric: '487k km2',
+            summary: 'Largest floating ice shelf.',
+          },
+        ],
+        chapter: {
+          eyebrow: 'ATLAS',
+          title: 'Deep Circulation',
+          body: 'Cold dense water drives global thermohaline exchange.',
+          points: [{ label: 'Temp', value: '-1.8 C' }],
+        },
+      }),
+    );
+    const r = spawnSync(process.execPath, [buildEditorial, spec, out], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const meta = JSON.parse(r.stdout);
+    assert.equal(meta.ok, true);
+    assert.equal(meta.mode, 'showcase');
+    const html = readFileSync(out, 'utf8');
+    assert.match(html, /aria-pressed="true"/);
+    assert.match(html, /<dialog class="dossier"/);
+    const chk = spawnSync(py, ['-B', checkDesign, '--html', out], { encoding: 'utf8' });
+    assert.equal(chk.status, 0, chk.stdout + chk.stderr);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

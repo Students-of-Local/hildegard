@@ -30,4 +30,12 @@ Use `scripts/stage_demo.py` to assemble multi-shot demos and rhythmic edits from
 - **Split-screen triptychs (`"kind": "triptych"`):** Stack 2 or 3 vertical/portrait clips cleanly side-by-side inside a 16:9 frame with crisp dark gutters (`"gap": 12`) to open with visual energy or compare before/after states.
 - **Minimal end-card (`"kind": "card"`):** Deep slate or brand backdrop above black-frame threshold (`#1b2432` or `#16324f`, never near-black `#090b10` that trips `check_video.py`), crisp product name, and at most one monospace install line or URL held steady for 1.5 to 2.5 s.
 
+## 4. Infinite-FFmpeg-Guard (never ship a runaway encode)
+
+Never attach an unbounded synthetic `lavfi` input (`color=`, `anullsrc=`, `sine=`, `anoisesrc=`) to an FFmpeg graph without a hard duration cap; an uncapped white flash or silence stream will keep encoding gigabytes past the end of the film until killed.
+
+- **Always cap synthetic inputs at the source:** Pass `:d=<seconds>` inside `lavfi` (e.g. `color=c=white:s=1920x1080:r=30:d=0.14`) OR `-t <seconds>` immediately before `-i`.
+- **Prefer finite in-graph flashes over overlay streams:** In `scripts/montage.py`, set `"flash": true` (or a duration like `"flash": 0.12`) on a beat to apply a strictly bounded `fade=t=in:st=0:d=0.12:color=white` directly on the finite beat stream with zero extra `lavfi` source.
+- **Always bound the final mux:** Pass `-t <total_seconds>` (or `-shortest` when every finite stream matches) on the final output encode so a stray filter cannot overrun the runtime.
+
 Verify every final edit with `scripts/check_video.py`, `scripts/check_sync.py`, and (for software demos) `scripts/check_demo.py`, then inspect the generated contact sheet before delivering.

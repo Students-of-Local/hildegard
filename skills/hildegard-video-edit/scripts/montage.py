@@ -199,6 +199,14 @@ def render_beat(beat, idx, base_dir, tmp, w, h, fps, default_grade, caption_pos,
     if GRADES[grade_name]:
         base_chain.append(GRADES[grade_name])
 
+    flash_raw = beat.get("flash", False)
+    if flash_raw is True:
+        flash_d = min(0.14, dur * 0.45)
+        base_chain.append(f"fade=t=in:st=0:d={flash_d:.3f}:color=white")
+    elif flash_raw not in (False, None):
+        flash_d = min(num(flash_raw, f"beats[{idx}].flash", 0.04, 0.4), dur * 0.45)
+        base_chain.append(f"fade=t=in:st=0:d={flash_d:.3f}:color=white")
+
     fc = [f"[0:v]{','.join(base_chain)}[bg]"]
     cur = "bg"
 
@@ -426,6 +434,8 @@ def main():
         if not isinstance(beat, dict):
             die(f"beats[{idx}] must be an object")
         resolve_file(base_dir, beat.get("path"), f"beats[{idx}].path")
+        if beat.get("flash") not in (None, False, True):
+            num(beat.get("flash"), f"beats[{idx}].flash", 0.04, 0.4)
         if beat.get("sfx") is not None:
             resolve_file(base_dir, beat.get("sfx"), f"beats[{idx}].sfx")
     if spec.get("voice") is not None:

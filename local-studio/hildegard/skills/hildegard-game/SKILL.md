@@ -18,7 +18,8 @@ and real-GPU verification.
 
 Use Three.js, Web Audio, local GLB models (**hildegard-3d**), local audio
 (**hildegard-music** and **hildegard-sound**), and run `python3 -B <folder>/scripts/check_game.py spec.json` (pure Python 3 stdlib,
-no extra packages needed) to verify simulation, camera, VFX, audio, and render-budget contracts before delivery. Never
+no extra packages needed) to verify simulation, camera, VFX, audio, and render-budget contracts before delivery. For
+fake-3D voxel sprite-stacking games and isometric rotating slice assets, see `references/sprite-stacking.md`. Never
 wire cloud-only asset generators (Tripo, Meshy, ElevenLabs, Runway, Gemini image APIs).
 
 ## Quick path
