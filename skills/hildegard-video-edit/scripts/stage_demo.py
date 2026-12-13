@@ -15,6 +15,17 @@ from pathlib import Path
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+DEFAULT_BG = "#1b2432"
+SEGMENT_ENCODE_ARGS = (
+    "-c:v", "libx264",
+    "-crf", "17",
+    "-preset", "medium",
+    "-pix_fmt", "yuv420p",
+    "-colorspace", "bt709",
+    "-color_primaries", "bt709",
+    "-color_trc", "bt709",
+    "-color_range", "tv",
+)
 
 
 def die(msg):
@@ -125,7 +136,9 @@ def find_font(mono=False):
 
 
 def esc_ff(path):
-    return "'" + str(path).replace("\\", "/").replace(":", "\\:") + "'"
+    """Escape a path for two-level FFmpeg filtergraph single-quoted option parsing."""
+    s = str(path).replace("\\", "/").replace("'", r"'\\\''").replace(":", r"\:")
+    return "'" + s + "'"
 
 
 def drawtext_filter(font, textfile, w, h, text, start, end, y_expr, *, size_override=None, box=True):
@@ -133,7 +146,7 @@ def drawtext_filter(font, textfile, w, h, text, start, end, y_expr, *, size_over
     fade = min(0.25, max(0.05, (end - start) / 4.0))
     box_part = f":box=1:boxcolor=black@0.55:boxborderw={size // 3}" if box else ""
     return (
-        f"drawtext=fontfile={esc_ff(font)}:textfile={esc_ff(textfile)}:fontcolor=white:fontsize={size}"
+        f"drawtext=fontfile={esc_ff(font)}:textfile={esc_ff(textfile)}:expansion=none:fontcolor=white:fontsize={size}"
         f":x=(w-text_w)/2:y={y_expr}{box_part}:shadowcolor=black@0.5:shadowx=2:shadowy=2"
         f":enable='between(t,{start:.3f},{end:.3f})'"
         f":alpha='min(1,(t-{start:.3f})/{fade:.3f})*min(1,({end:.3f}-t)/{fade:.3f})'"
@@ -159,7 +172,7 @@ def zoom_expr(z, fps, w, h):
     return f"zoompan=z='{zf}':x='{xf}':y='{yf}':d=1:s={w}x{h}:fps={fps}"
 
 
-def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
+def render_clip_shot(shot, idx, cursor, base_dir, tmp, w, h, fps, default_bg, font):
     src = resolve_file(base_dir, shot.get("path"), f"shots[{idx}].path")
     dur_full, has_v, has_a = probe_media(src)
     if not has_v:
@@ -188,6 +201,7 @@ def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
         f"scale={inner_w}:{inner_h}:force_original_aspect_ratio=decrease:flags=lanczos",
         f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={bg}",
         "setsar=1",
+        "setpts=PTS-STARTPTS",
     ]
     if "zoom" in shot and shot["zoom"] is not None:
         if not isinstance(shot["zoom"], dict):
@@ -199,13 +213,17 @@ def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
         if not isinstance(cap, str) or not cap.strip():
             die(f"shots[{idx}].caption must be a non-empty string")
         if font:
-            c_at = num(shot.get("caption_at", 0.15), f"shots[{idx}].caption_at", 0.0, dur)
-            c_secs = num(shot.get("caption_secs", max(0.4, dur - c_at - 0.1)), f"shots[{idx}].caption_secs", 0.2, dur)
+            default_cat = min(0.15, max(0.0, dur - 0.2))
+            c_at = num(shot.get("caption_at", default_cat), f"shots[{idx}].caption_at", 0.0, dur)
+            default_csecs = max(0.2, min(dur, dur - c_at))
+            c_secs = num(shot.get("caption_secs", default_csecs), f"shots[{idx}].caption_secs", 0.2, dur)
             tf = Path(tmp) / f"cap_{idx}.txt"
             tf.write_text(cap, encoding="utf-8")
             chain.append(drawtext_filter(font, tf, w, h, cap, c_at, min(dur, c_at + c_secs), "h*0.84"))
+        else:
+            sys.stderr.write(f"stage_demo.py: warning: no font found; caption skipped on shots[{idx}]\n")
 
-    chain.append("format=yuv420p")
+    chain.append("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p")
     out_seg = Path(tmp) / f"seg_{idx:03d}.mkv"
     ff(
         "-ss", f"{t_in:.4f}",
@@ -214,10 +232,7 @@ def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
         "-vf", ",".join(chain),
         "-r", str(fps),
         "-t", f"{dur:.4f}",
-        "-c:v", "libx264",
-        "-crf", "16",
-        "-preset", "medium",
-        "-pix_fmt", "yuv420p",
+        *SEGMENT_ENCODE_ARGS,
         "-an",
         str(out_seg),
     )
@@ -227,8 +242,9 @@ def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
         lead = num(shot.get("audio_lead", 0.0), f"shots[{idx}].audio_lead", 0.0, 2.0)
         trail = num(shot.get("audio_trail", 0.0), f"shots[{idx}].audio_trail", 0.0, 2.0)
         vol_db = num(shot.get("volume_db", 0.0), f"shots[{idx}].volume_db", -40.0, 12.0)
-        a_in = max(0.0, t_in - lead)
-        actual_lead = t_in - a_in
+        # Never lead earlier than timeline t=0 or source t=0, preserving exact A/V sync.
+        actual_lead = min(lead, t_in, cursor)
+        a_in = t_in - actual_lead
         a_out = min(dur_full, t_out + trail)
         a_dur = round(a_out - a_in, 4)
         if a_dur >= 0.05:
@@ -236,7 +252,7 @@ def render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font):
                 "path": src,
                 "in": a_in,
                 "dur": a_dur,
-                "lead": actual_lead,
+                "at": max(0.0, cursor - actual_lead),
                 "volume_db": vol_db,
             }
     return out_seg, dur, audio_info
@@ -278,7 +294,7 @@ def render_triptych_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg):
         fc.append(f"[{cur}][p{j}]overlay={x}:{gap}:shortest=1[{nxt}]")
         cur = nxt
         x += panel_w + gap
-    fc.append(f"[{cur}]format=yuv420p[vout]")
+    fc.append(f"[{cur}]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[vout]")
     out_seg = Path(tmp) / f"seg_{idx:03d}.mkv"
     ff(
         *ins,
@@ -286,10 +302,7 @@ def render_triptych_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg):
         "-map", "[vout]",
         "-r", str(fps),
         "-t", f"{dur:.4f}",
-        "-c:v", "libx264",
-        "-crf", "16",
-        "-preset", "medium",
-        "-pix_fmt", "yuv420p",
+        *SEGMENT_ENCODE_ARGS,
         "-an",
         str(out_seg),
     )
@@ -305,6 +318,8 @@ def render_card_shot(shot, idx, tmp, w, h, fps, default_bg, font, mono_font):
         die(f"shots[{idx}]: card needs title or subtitle")
 
     filters = []
+    if not font and not mono_font:
+        sys.stderr.write(f"stage_demo.py: warning: no font found; card text skipped on shots[{idx}]\n")
     if title.strip() and font:
         tf = Path(tmp) / f"card_t_{idx}.txt"
         tf.write_text(title.strip(), encoding="utf-8")
@@ -329,7 +344,7 @@ def render_card_shot(shot, idx, tmp, w, h, fps, default_bg, font, mono_font):
                 box=True,
             )
         )
-    filters.append("format=yuv420p")
+    filters.append("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p")
     out_seg = Path(tmp) / f"seg_{idx:03d}.mkv"
     ff(
         "-f", "lavfi",
@@ -338,10 +353,7 @@ def render_card_shot(shot, idx, tmp, w, h, fps, default_bg, font, mono_font):
         "-vf", ",".join(filters),
         "-r", str(fps),
         "-t", f"{dur:.4f}",
-        "-c:v", "libx264",
-        "-crf", "16",
-        "-preset", "medium",
-        "-pix_fmt", "yuv420p",
+        *SEGMENT_ENCODE_ARGS,
         "-an",
         str(out_seg),
     )
@@ -361,10 +373,11 @@ def mix_audio(total_dur, clip_audios, music, sfx_list, base_dir, tmp, lufs, peak
         fade_out_st = max(0.0, d - 0.015)
         ins += ["-ss", f"{item['in']:.4f}", "-t", f"{d:.4f}", "-i", str(item["path"])]
         lbl = f"a{idx}"
+        # Reset PTS before fade and re-stamp sample timestamps after adelay so sought AAC clips keep exact delay.
         fc.append(
-            f"[{idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"[{idx}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
             f"afade=t=in:d=0.015,afade=t=out:st={fade_out_st:.4f}:d=0.015,"
-            f"volume={item['volume_db']:.2f}dB,adelay={delay_ms}|{delay_ms}[{lbl}]"
+            f"volume={item['volume_db']:.2f}dB,adelay={delay_ms}|{delay_ms},asetpts=N/SR/TB[{lbl}]"
         )
         labels.append(lbl)
         idx += 1
@@ -373,9 +386,12 @@ def mix_audio(total_dur, clip_audios, music, sfx_list, base_dir, tmp, lufs, peak
         if not isinstance(music, dict):
             die("music must be an object")
         mpath = resolve_file(base_dir, music.get("path"), "music.path")
+        _, _, m_has_a = probe_media(mpath)
+        if not m_has_a:
+            die(f"music.path has no audio stream: {mpath}")
         mvol = num(music.get("volume_db", -16.0), "music.volume_db", -40.0, 6.0)
-        fin = num(music.get("fade_in", 0.5), "music.fade_in", 0.0, total_dur)
-        fout = num(music.get("fade_out", 1.2), "music.fade_out", 0.0, total_dur)
+        fin = num(music.get("fade_in", min(0.5, total_dur)), "music.fade_in", 0.0, total_dur)
+        fout = num(music.get("fade_out", min(1.2, total_dur)), "music.fade_out", 0.0, total_dur)
         fo_st = max(0.0, total_dur - fout)
         ins += ["-stream_loop", "-1", "-i", str(mpath)]
         lbl = f"a{idx}"
@@ -392,14 +408,17 @@ def mix_audio(total_dur, clip_audios, music, sfx_list, base_dir, tmp, lufs, peak
         if not isinstance(sfx, dict):
             die(f"sfx[{j}] must be an object")
         spath = resolve_file(base_dir, sfx.get("path"), f"sfx[{j}].path")
+        _, _, s_has_a = probe_media(spath)
+        if not s_has_a:
+            die(f"sfx[{j}].path has no audio stream: {spath}")
         at = num(sfx.get("at", 0.0), f"sfx[{j}].at", 0.0, total_dur)
         svol = num(sfx.get("volume_db", -6.0), f"sfx[{j}].volume_db", -40.0, 6.0)
         delay_ms = int(round(at * 1000.0))
         ins += ["-i", str(spath)]
         lbl = f"a{idx}"
         fc.append(
-            f"[{idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
-            f"volume={svol:.2f}dB,adelay={delay_ms}|{delay_ms}[{lbl}]"
+            f"[{idx}:a]asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"volume={svol:.2f}dB,adelay={delay_ms}|{delay_ms},asetpts=N/SR/TB[{lbl}]"
         )
         labels.append(lbl)
         idx += 1
@@ -421,8 +440,12 @@ def mix_audio(total_dur, clip_audios, music, sfx_list, base_dir, tmp, lufs, peak
     log = ff_stderr("-i", str(raw_wav), "-af", base_ln + ":print_format=json", "-f", "null", "-")
     start_b, end_b = log.rfind("{"), log.rfind("}")
     if start_b != -1 and end_b > start_b:
-        m = json.loads(log[start_b : end_b + 1])
-        if m.get("input_i") not in (None, "-inf"):
+        try:
+            m = json.loads(log[start_b : end_b + 1])
+        except json.JSONDecodeError:
+            m = {}
+        keys = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
+        if all(k in m for k in keys) and m["input_i"] not in (None, "-inf"):
             ff(
                 "-i", str(raw_wav),
                 "-af",
@@ -443,8 +466,6 @@ def main():
     ap.add_argument("output")
     ap.add_argument("--preview", default=None)
     a = ap.parse_args()
-    if not (FFMPEG and FFPROBE):
-        die("ffmpeg and ffprobe must be on PATH")
 
     spec_path = Path(a.spec).resolve()
     if not spec_path.is_file():
@@ -464,7 +485,7 @@ def main():
     if w < 64 or h < 64 or w > 4096 or h > 4096 or (w % 2) or (h % 2):
         die("size dimensions must be even integers between 64 and 4096")
     fps = num(spec.get("fps", 30), "fps", 1, 120, integer=True)
-    default_bg = spec.get("background", "#0b0e14")
+    default_bg = spec.get("background", DEFAULT_BG)
     hex_color(default_bg, "background")
     lufs = num(spec.get("lufs", -14.0), "lufs", -30.0, -5.0)
     peak = num(spec.get("peak", -1.5), "peak", -6.0, 0.0)
@@ -477,6 +498,27 @@ def main():
         die("sfx must be a list")
 
     base_dir = spec_path.parent
+    # Validate referenced media paths before checking ffmpeg so missing-file errors are reported everywhere.
+    for idx, shot in enumerate(shots):
+        if not isinstance(shot, dict):
+            die(f"shots[{idx}] must be an object")
+        kind = shot.get("kind", "clip")
+        if kind == "clip":
+            resolve_file(base_dir, shot.get("path"), f"shots[{idx}].path")
+        elif kind == "triptych":
+            clips = shot.get("clips")
+            if not isinstance(clips, list) or len(clips) not in (2, 3):
+                die(f"shots[{idx}].clips must list 2 or 3 clips")
+            for j, item in enumerate(clips):
+                if not isinstance(item, dict):
+                    die(f"shots[{idx}].clips[{j}] must be an object")
+                resolve_file(base_dir, item.get("path"), f"shots[{idx}].clips[{j}].path")
+        elif kind != "card":
+            die(f"shots[{idx}].kind must be clip, triptych, or card")
+
+    if not (FFMPEG and FFPROBE):
+        die("ffmpeg and ffprobe must be on PATH")
+
     font = find_font(mono=False)
     mono_font = find_font(mono=True)
     tmp = tempfile.mkdtemp(prefix="stage-demo-")
@@ -485,19 +527,14 @@ def main():
         clip_audios = []
         cursor = 0.0
         for idx, shot in enumerate(shots):
-            if not isinstance(shot, dict):
-                die(f"shots[{idx}] must be an object")
             kind = shot.get("kind", "clip")
             if kind == "clip":
-                seg, dur, ainfo = render_clip_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg, font)
+                seg, dur, ainfo = render_clip_shot(shot, idx, cursor, base_dir, tmp, w, h, fps, default_bg, font)
             elif kind == "triptych":
                 seg, dur, ainfo = render_triptych_shot(shot, idx, base_dir, tmp, w, h, fps, default_bg)
-            elif kind == "card":
-                seg, dur, ainfo = render_card_shot(shot, idx, tmp, w, h, fps, default_bg, font, mono_font)
             else:
-                die(f"shots[{idx}].kind must be clip, triptych, or card")
+                seg, dur, ainfo = render_card_shot(shot, idx, tmp, w, h, fps, default_bg, font, mono_font)
             if ainfo is not None:
-                ainfo["at"] = cursor - ainfo["lead"]
                 clip_audios.append(ainfo)
             segments.append(seg)
             cursor += dur
@@ -520,13 +557,7 @@ def main():
             "-i", str(master_wav),
             "-map", "0:v:0",
             "-map", "1:a:0",
-            "-c:v", "libx264",
-            "-crf", "17",
-            "-preset", "medium",
-            "-pix_fmt", "yuv420p",
-            "-colorspace", "bt709",
-            "-color_primaries", "bt709",
-            "-color_trc", "bt709",
+            "-c:v", "copy",
             "-c:a", "aac",
             "-b:a", "192k",
             "-ar", "48000",

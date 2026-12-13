@@ -21,6 +21,6 @@ Good footage feels amateur when the edit drags, cuts late, or uses uniform cross
 Use `scripts/stage_demo.py` to assemble multi-shot demos and rhythmic edits from one JSON timeline:
 - **Smoothstep camera zooms (`"zoom"`):** Zoom into the exact UI region before the click (`1.4x` to `1.8x`), finish the ease before the result appears, and hold completely still while the viewer reads the settled answer (so `scripts/check_demo.py` confirms zero drift).
 - **Split-screen triptychs (`"kind": "triptych"`):** Stack 2 or 3 vertical/portrait clips cleanly side-by-side inside a 16:9 frame with crisp dark gutters (`"gap": 12`) to open with visual energy or compare before/after states.
-- **Minimal end-card (`"kind": "card"`):** Deep charcoal or brand backdrop (`#090b10`), crisp product name, and at most one monospace install line or URL held steady for 1.5 to 2.5 s.
+- **Minimal end-card (`"kind": "card"`):** Deep slate or brand backdrop above black-frame threshold (`#1b2432` or `#16324f`, never near-black `#090b10` that trips `check_video.py`), crisp product name, and at most one monospace install line or URL held steady for 1.5 to 2.5 s.
 
 Verify every final edit with `scripts/check_video.py`, `scripts/check_sync.py`, and (for software demos) `scripts/check_demo.py`, then inspect the generated contact sheet before delivering.
