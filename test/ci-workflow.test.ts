@@ -13,7 +13,7 @@ describe('ci workflow PR scope check', () => {
 
   it('runs Linux evals in parallel with caches for eval inputs and Playwright', () => {
     const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-    expect(ci).toContain('\n  evals:\n');
+    expect(ci).toMatch(/\r?\n  evals:\r?\n/);
     expect(ci).toContain('~/.cache/hildegard-creative-eval');
     expect(ci).toContain('~/.cache/ms-playwright');
   });
