@@ -6,7 +6,7 @@
 //
 //   node build_editorial.mjs spec.json out.html
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -460,7 +460,10 @@ h1 {
 `;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (
+  process.argv[1] &&
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]))
+) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args.includes('--help') || args.includes('-h')) {
     process.stderr.write('usage: node build_editorial.mjs spec.json out.html\n');
