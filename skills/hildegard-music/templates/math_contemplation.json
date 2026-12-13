@@ -1,0 +1,92 @@
+{
+  "name": "math_contemplation",
+  "note": "Contemplative mathematical and physics explainer bed (3Blue1Brown, Physics and Animation feel): intimate felt piano arpeggios, airy glass pad, woody upright bass, and sparse bell highlights with zero drums so derivations breathe.",
+  "vary": [
+    "tempo 66 to 82",
+    "key D dorian, A minor, or F major",
+    "add or remove bell melody for insight moments"
+  ],
+  "seed": 314,
+  "tempo": 74,
+  "key": "D dorian",
+  "time": "4/4",
+  "length_s": 52,
+  "sections": [
+    {
+      "name": "setup",
+      "bars": 4,
+      "chords": ["i7", "IV", "i7", "VII"]
+    },
+    {
+      "name": "derivation",
+      "bars": 8,
+      "chords": ["i7", "IV", "III", "VII"]
+    },
+    {
+      "name": "insight",
+      "bars": 4,
+      "chords": ["IV", "V", "i7", "i7"]
+    }
+  ],
+  "tracks": [
+    {
+      "role": "keys",
+      "instrument": "felt_piano",
+      "level_db": -4,
+      "pan": -0.1,
+      "reverb": 0.35,
+      "sections": {
+        "setup": "half",
+        "derivation": "ballad",
+        "insight": "alberti"
+      }
+    },
+    {
+      "role": "pad",
+      "instrument": "glass_pad",
+      "level_db": -11,
+      "reverb": 0.5,
+      "sections": {
+        "setup": "swell",
+        "derivation": "sustain",
+        "insight": "swell"
+      }
+    },
+    {
+      "role": "bass",
+      "instrument": "upright_bass",
+      "level_db": -3,
+      "sections": {
+        "setup": "root",
+        "derivation": "root_half",
+        "insight": "root_fifth"
+      }
+    },
+    {
+      "role": "melody",
+      "instrument": "bell",
+      "octave": 1,
+      "level_db": -4,
+      "pan": 0.25,
+      "reverb": 0.45,
+      "sections": {
+        "insight": "4:1 6:1 1^:2 | 5:1 7:1 2^:2 | 1:2 r:2 | 5:4"
+      }
+    }
+  ],
+  "mix": {
+    "reverb": {
+      "room": 0.65,
+      "damp": 0.4,
+      "predelay_ms": 22,
+      "level_db": -13,
+      "highcut": 4800
+    }
+  },
+  "master": {
+    "loudness": {
+      "lufs": -14,
+      "true_peak": -1
+    }
+  }
+}

@@ -32,6 +32,7 @@ import {
   uploadable,
   which,
 } from './audio_io.mjs';
+import { normalizeAmericanNarration } from './pronounce.mjs';
 
 export const FLAGS = {
   text: 'string',
@@ -45,6 +46,10 @@ export const FLAGS = {
   ref: 'string',
   'ref-text': 'string',
   consent: 'string',
+  accent: 'string',
+  lexicon: 'string',
+  'no-pronounce': 'boolean',
+  'audit-pronunciation': 'boolean',
   'list-voices': 'boolean',
   help: 'boolean',
 };
@@ -182,9 +187,10 @@ export const ENGINES = {
 
 const USAGE = `usage: node voice.mjs (--text "..." | --file script.txt) --out out.wav
   [--engine ${Object.keys(ENGINES).join('|')}] [--voice af_heart] [--speed 1]
-  [--url http://127.0.0.1:8880/v1/audio/speech] [--model kokoro]
+  [--accent en-US] [--lexicon custom.json] [--no-pronounce] [--audit-pronunciation]
+  [--url http://127.0.0.1:8880/v1/audio/speech] [--model default]
   [--ref ref.wav --ref-text "..." --consent "I own this voice"]
-  node voice.mjs --list-voices [--engine kokoro]`;
+  node voice.mjs --list-voices [--engine auto]`;
 
 /** Validates flags into options. Throws CliError(EXIT.ARGS) with the reason. */
 export function parseArgs(argv) {
@@ -197,8 +203,10 @@ export function parseArgs(argv) {
   if (f['list-voices']) return { listVoices: true, engine };
   if ((f.text === undefined) === (f.file === undefined))
     throw new CliError(EXIT.ARGS, 'give exactly one of --text or --file');
-  if (!f.out) throw new CliError(EXIT.ARGS, '--out is required');
-  if (!/\.wav$/i.test(f.out)) throw new CliError(EXIT.ARGS, '--out must end in .wav');
+  if (!f['audit-pronunciation']) {
+    if (!f.out) throw new CliError(EXIT.ARGS, '--out is required');
+    if (!/\.wav$/i.test(f.out)) throw new CliError(EXIT.ARGS, '--out must end in .wav');
+  }
   const speed = f.speed ?? 1;
   if (speed < 0.5 || speed > 2) throw new CliError(EXIT.ARGS, '--speed must be between 0.5 and 2');
   if (f['ref-text'] !== undefined && f.ref === undefined)
@@ -240,6 +248,10 @@ export function parseArgs(argv) {
     ref: f.ref,
     refText: f['ref-text'] ?? '',
     consent: f.consent?.trim(),
+    accent: f.accent ?? 'en-US',
+    lexicon: f.lexicon,
+    noPronounce: Boolean(f['no-pronounce']),
+    auditPronunciation: Boolean(f['audit-pronunciation']),
   };
 }
 
@@ -510,10 +522,51 @@ export async function main(argv, deps = {}) {
     license: spec.license,
     next: spec.next,
   };
+  const prepareText = (raw) => {
+    if (opts.noPronounce) return { text: raw, accent: opts.accent, replacements: [], warnings: [] };
+    let customLexicon = {};
+    if (opts.lexicon) {
+      try {
+        customLexicon = JSON.parse(read(opts.lexicon));
+      } catch (err) {
+        throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": ${err?.message ?? err}`);
+      }
+      if (!customLexicon || typeof customLexicon !== 'object' || Array.isArray(customLexicon)) {
+        throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": must be a JSON object`);
+      }
+    }
+    return normalizeAmericanNarration(raw, { accent: opts.accent, lexicon: customLexicon });
+  };
+  if (opts.auditPronunciation) {
+    try {
+      const raw = opts.text ?? read(opts.file);
+      const prep = prepareText(raw);
+      return finish(
+        {
+          ok: true,
+          mode: 'audit-pronunciation',
+          accent: prep.accent,
+          text: prep.text,
+          replacements: prep.replacements,
+          warnings: prep.warnings,
+        },
+        EXIT.OK,
+      );
+    } catch (e) {
+      const { code, summary } = failure(e, base);
+      return finish(summary, code);
+    }
+  }
   if (opts.engine === 'auto') {
     const errors = [];
     try {
-      const text = opts.text ?? read(opts.file);
+      const prep = prepareText(opts.text ?? read(opts.file));
+      const text = prep.text;
+      if (prep.warnings.length > 0) {
+        log(
+          `pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`,
+        );
+      }
       let winner = null;
       for (const candidate of AUTO_ORDER) {
         const cspec = ENGINES[candidate];
@@ -539,27 +592,34 @@ export async function main(argv, deps = {}) {
         );
       }
       write(opts.out, encodeWav(winner.samples, winner.sampleRate));
-      return finish(
-        {
-          ok: true,
-          engine: winner.candidate,
-          voice: winner.cvoice,
-          out: opts.out,
-          seconds: Math.round((winner.samples.length / winner.sampleRate) * 100) / 100,
-          license: winner.cspec.license,
-          commercial: winner.cspec.commercial,
-          chunks: winner.chunks.length,
-          label: 'AI-generated voice: say so in the credits or description.',
-        },
-        EXIT.OK,
-      );
+      const summary = {
+        ok: true,
+        engine: winner.candidate,
+        voice: winner.cvoice,
+        accent: prep.accent,
+        out: opts.out,
+        seconds: Math.round((winner.samples.length / winner.sampleRate) * 100) / 100,
+        license: winner.cspec.license,
+        commercial: winner.cspec.commercial,
+        chunks: winner.chunks.length,
+        label: 'AI-generated voice: say so in the credits or description.',
+      };
+      if (prep.replacements.length) summary.pronunciationReplacements = prep.replacements.length;
+      if (prep.warnings.length) summary.pronunciationWarnings = prep.warnings;
+      return finish(summary, EXIT.OK);
     } catch (e) {
       const { code, summary } = failure(e, base);
       return finish(summary, code);
     }
   }
   try {
-    const text = opts.text ?? read(opts.file);
+    const prep = prepareText(opts.text ?? read(opts.file));
+    const text = prep.text;
+    if (prep.warnings.length > 0) {
+      log(
+        `pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`,
+      );
+    }
     const chunks = splitText(text, spec.maxChars);
     if (chunks.length === 0) throw new CliError(EXIT.ARGS, 'the text is empty');
     if (opts.speed !== 1 && !spec.speed) log(`${opts.engine} has no speed control; ignoring --speed`);
@@ -571,6 +631,7 @@ export async function main(argv, deps = {}) {
       ok: true,
       engine: opts.engine,
       voice: opts.voice,
+      accent: prep.accent,
       out: opts.out,
       seconds: Math.round((samples.length / sampleRate) * 100) / 100,
       license: spec.license,
@@ -578,6 +639,8 @@ export async function main(argv, deps = {}) {
       chunks: chunks.length,
       label: 'AI-generated voice: say so in the credits or description.',
     };
+    if (prep.replacements.length) summary.pronunciationReplacements = prep.replacements.length;
+    if (prep.warnings.length) summary.pronunciationWarnings = prep.warnings;
     if (opts.ref) summary.consent = opts.consent;
     return finish(summary, EXIT.OK);
   } catch (e) {

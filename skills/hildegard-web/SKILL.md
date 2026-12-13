@@ -48,6 +48,7 @@ it from:
 - **Their current site**: screenshot it at the three widths first and keep those shots; a redesign starts from
   what's there.
 - **High-craft editorial heroes & hillclimbing**: for non-template hero archetypes (procedural terrain/wireframe, painterly full-bleed, parametric light sculpture, asymmetric split) and blind pairwise hillclimbing rounds, see `references/editorial-heroes.md`.
+- **SEO, Agent Optimization, Speed & Cross-Surface Posters**: every shipped site must meet the technical SEO, Agent-Native Web (`Accept: text/markdown`, `/llms.txt`, `/.well-known/search`, JSON-LD), Core Web Vitals speed (`LCP <= 2.0s`, `CLS <= 0.05`, `INP <= 100ms`), and responsive zero-overflow proof bar in `references/seo-agent-speed-bar.md`, sharing one `:root` token system with **hildegard-design** posters.
 
 ## 1. Brief and words before layout
 

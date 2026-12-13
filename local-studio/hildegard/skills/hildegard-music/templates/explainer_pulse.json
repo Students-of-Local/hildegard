@@ -1,0 +1,107 @@
+{
+  "name": "explainer_pulse",
+  "note": "Crisp science and tech explainer bed (Kurzgesagt, Rational Animations, CGP Grey feel): bright plucked synth arpeggios, electric piano comping, round sub bass, and light pop percussion with clear midrange space for narration.",
+  "vary": ["tempo 108 to 122", "key C major, F major, or G major", "mute drums during dense explanations"],
+  "seed": 101,
+  "tempo": 114,
+  "key": "C major",
+  "time": "4/4",
+  "length_s": 42,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "chords": ["I", "V", "vi", "IV"]
+    },
+    {
+      "name": "explain",
+      "bars": 8,
+      "chords": ["I", "V", "vi", "IV"]
+    },
+    {
+      "name": "lift",
+      "bars": 4,
+      "chords": ["IV", "V", "vi", "V"]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "chords": ["I", "V", "I", "I"]
+    }
+  ],
+  "tracks": [
+    {
+      "role": "plucked",
+      "instrument": "pluck_synth",
+      "level_db": -5,
+      "pan": -0.25,
+      "reverb": 0.25,
+      "sections": {
+        "intro": "arp_up",
+        "explain": "arp_up",
+        "lift": "arp_16",
+        "outro": "sparse"
+      }
+    },
+    {
+      "role": "keys",
+      "instrument": "epiano",
+      "level_db": -7,
+      "pan": 0.25,
+      "reverb": 0.2,
+      "sections": {
+        "intro": "half",
+        "explain": "half",
+        "lift": "quarters",
+        "outro": "sustain"
+      }
+    },
+    {
+      "role": "bass",
+      "instrument": "sub_bass",
+      "level_db": -2,
+      "sections": {
+        "intro": "root_half",
+        "explain": "pulse",
+        "lift": "eighths",
+        "outro": "root"
+      }
+    },
+    {
+      "role": "pad",
+      "instrument": "glass_pad",
+      "level_db": -12,
+      "reverb": 0.4,
+      "sections": {
+        "explain": "sustain",
+        "lift": "swell",
+        "outro": "sustain"
+      }
+    },
+    {
+      "role": "drums",
+      "kit": "soft",
+      "level_db": -6,
+      "fill": true,
+      "sections": {
+        "explain": "soft_pop",
+        "lift": "corporate"
+      }
+    }
+  ],
+  "mix": {
+    "reverb": {
+      "room": 0.45,
+      "damp": 0.5,
+      "predelay_ms": 18,
+      "level_db": -14,
+      "highcut": 5500
+    }
+  },
+  "master": {
+    "loudness": {
+      "lufs": -14,
+      "true_peak": -1
+    }
+  }
+}

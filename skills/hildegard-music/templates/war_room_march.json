@@ -1,0 +1,107 @@
+{
+  "name": "war_room_march",
+  "note": "Historical battle-map documentary score (Kings and Generals, HistoryMarche, Epic History TV feel): driving strings, low choir swell, pounding eighth-note bass, epic acoustic toms, and a soaring solo violin theme.",
+  "vary": [
+    "tempo 84 to 104",
+    "key D minor, C minor, or A minor",
+    "mute violin during tactical map narration"
+  ],
+  "seed": 1805,
+  "tempo": 92,
+  "key": "D minor",
+  "time": "4/4",
+  "length_s": 52,
+  "sections": [
+    {
+      "name": "deploy",
+      "bars": 4,
+      "chords": ["i", "VII", "VI", "VII"]
+    },
+    {
+      "name": "advance",
+      "bars": 8,
+      "chords": ["i", "VI", "III", "VII"]
+    },
+    {
+      "name": "clash",
+      "bars": 4,
+      "chords": ["VI", "VII", "i", "i"]
+    },
+    {
+      "name": "aftermath",
+      "bars": 4,
+      "chords": ["i", "VI", "VII", "i"]
+    }
+  ],
+  "tracks": [
+    {
+      "role": "pad",
+      "instrument": "strings",
+      "level_db": -8,
+      "reverb": 0.45,
+      "sections": {
+        "deploy": "swell",
+        "advance": "restrike",
+        "clash": { "pattern": "sustain", "gain_db": 2 },
+        "aftermath": "sustain"
+      }
+    },
+    {
+      "role": "pad",
+      "instrument": "choir",
+      "level_db": -11,
+      "reverb": 0.55,
+      "sections": {
+        "advance": "swell",
+        "clash": "sustain"
+      }
+    },
+    {
+      "role": "bass",
+      "instrument": "sub_bass",
+      "level_db": -1,
+      "sections": {
+        "deploy": "root_half",
+        "advance": "eighths",
+        "clash": "eighths",
+        "aftermath": "root"
+      }
+    },
+    {
+      "role": "drums",
+      "kit": "acoustic",
+      "level_db": -3,
+      "fill": true,
+      "sections": {
+        "deploy": { "pattern": "epic", "gain_db": -5 },
+        "advance": "epic",
+        "clash": { "pattern": "epic", "gain_db": 1 }
+      }
+    },
+    {
+      "role": "melody",
+      "instrument": "violin",
+      "octave": 1,
+      "level_db": 1,
+      "reverb": 0.4,
+      "sections": {
+        "clash": "1:1 3:1 6:2 | 7:1 5:1 4:2 | 3:1 2:1 1:2 | 5:2 1:2"
+      }
+    }
+  ],
+  "mix": {
+    "reverb": {
+      "room": 0.7,
+      "damp": 0.35,
+      "predelay_ms": 24,
+      "level_db": -12,
+      "highcut": 5200
+    }
+  },
+  "master": {
+    "loudness": {
+      "lufs": -14,
+      "true_peak": -1
+    }
+  }
+}

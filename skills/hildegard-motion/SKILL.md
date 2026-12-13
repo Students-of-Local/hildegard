@@ -66,7 +66,9 @@ spec changes and the commands in order, and say it is unrendered.
 | launch film, 60 fps canvas/WebGL/CSS UI motion, mixed-media reel | `scripts/build_launch_reel.mjs` -> `scripts/render_web.mjs`, with `references/launch-film.md`, `references/threejs-webgl.md`, and `references/procedural-engines.md` | any |
 | fake-3D voxel sprite-stacking diorama or orbiting turntable (from JSON spec) | `scripts/build_sprite_stack.mjs` -> `scripts/render_web.mjs`, with `references/procedural-engines.md` | 2 to 30 s |
 | bioluminescent 3D particle-morphing showcase (from JSON spec) | `scripts/build_particles.mjs` -> `scripts/render_web.mjs`, with `references/threejs-webgl.md` | any |
-| editorial data explainer, map/chart animation, documentary vertical reel | `scripts/build_explainer.mjs` -> `scripts/render_web.mjs`, with `references/data-explainers.md` | any |
+| editorial data explainer, map/chart animation, documentary vertical reel | `scripts/build_explainer.mjs` -> `scripts/render_web.mjs`, with `references/data-explainers.md` and `references/master-explainer-styles.md` | any |
+| animated historical battle or geopolitical map (Kings and Generals, HistoryMarche, Epic History TV, OverSimplified) | `scripts/build_battle_map.mjs` -> `scripts/render_web.mjs`, with `references/master-explainer-styles.md` | any |
+| visual math, physics, vector-field, or linear-transform proof (3Blue1Brown, Physics and Animation, Rational Animations) | `scripts/build_math_proof.mjs` -> `scripts/render_web.mjs`, with `references/master-explainer-styles.md` | any |
 | Bayer-dithered CRT/kinetic looping GIF (and matching MP4) | `scripts/make_gif.py` | 1 to 6 s |
 
 `templates/README.md` says which words, colors and numbers each one takes. The photos in the slideshow, promo and title

@@ -1,0 +1,97 @@
+{
+  "name": "investigative_noir",
+  "note": "Moody investigative documentary bed (Fern, Chuppl feel): dark strings, deep sub-bass pulse, sparse high bell pings, and restrained halftime drums for tension and mystery.",
+  "vary": ["tempo 60 to 76", "key E minor, D minor, or A minor", "mute drums for quiet dossier reveals"],
+  "seed": 404,
+  "tempo": 68,
+  "key": "E minor",
+  "time": "4/4",
+  "length_s": 56,
+  "sections": [
+    {
+      "name": "hook",
+      "bars": 4,
+      "chords": ["i", "i", "VI", "VII"]
+    },
+    {
+      "name": "dossier",
+      "bars": 8,
+      "chords": ["i", "VI", "III", "VII"]
+    },
+    {
+      "name": "twist",
+      "bars": 4,
+      "chords": ["iv", "VI", "VII", "i"]
+    }
+  ],
+  "tracks": [
+    {
+      "role": "pad",
+      "instrument": "strings",
+      "level_db": -9,
+      "reverb": 0.45,
+      "sections": {
+        "hook": "swell",
+        "dossier": "sustain",
+        "twist": { "pattern": "swell", "gain_db": 2 }
+      }
+    },
+    {
+      "role": "bass",
+      "instrument": "sub_bass",
+      "level_db": -1,
+      "sections": {
+        "hook": "root",
+        "dossier": "pulse",
+        "twist": "eighths"
+      }
+    },
+    {
+      "role": "keys",
+      "instrument": "felt_piano",
+      "level_db": -7,
+      "pan": -0.2,
+      "reverb": 0.4,
+      "sections": {
+        "dossier": "half",
+        "twist": "quarters"
+      }
+    },
+    {
+      "role": "plucked",
+      "instrument": "harp",
+      "level_db": -8,
+      "pan": 0.3,
+      "reverb": 0.5,
+      "sections": {
+        "hook": "sparse",
+        "twist": "arp_up"
+      }
+    },
+    {
+      "role": "drums",
+      "kit": "lofi",
+      "level_db": -6,
+      "fill": false,
+      "sections": {
+        "dossier": "halftime",
+        "twist": "halftime"
+      }
+    }
+  ],
+  "mix": {
+    "reverb": {
+      "room": 0.72,
+      "damp": 0.45,
+      "predelay_ms": 25,
+      "level_db": -12,
+      "highcut": 4200
+    }
+  },
+  "master": {
+    "loudness": {
+      "lufs": -14,
+      "true_peak": -1
+    }
+  }
+}

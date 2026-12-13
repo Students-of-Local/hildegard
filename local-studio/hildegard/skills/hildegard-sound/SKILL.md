@@ -31,7 +31,7 @@ did not get.
 2. **Get the voice.** The user's own recording, cleaned:
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). No recording and no budget:
-   `node <folder>/scripts/voice.mjs --engine auto --file script.txt --out voice.wav` (strict SOTA-first ladder: local loopback
+   `node <folder>/scripts/voice.mjs --engine auto --accent en-US --file script.txt --out voice.wav` (General American English pronunciation is normalized automatically via `scripts/pronounce.mjs`; run `--audit-pronunciation` first and pass `--lexicon custom.json` for domain terms; strict SOTA-first ladder: local loopback
    neural TTS server running Chatterbox / Qwen3-TTS / Orpheus 3B / F5-TTS / Dia 1.6B on Linux GPU or Apple Silicon Mac
    -> free Resemble AI Chatterbox -> free natural Edge Multilingual Neural CDN voice `en-US-AndrewMultilingualNeural`;
    label AI voice). **Never silently downgrade** finished narration to Web Speech API (`speechSynthesis`), `espeak`,
@@ -74,7 +74,7 @@ least as long as the piece. Tested: 20.0 s, -15.6 LUFS, peak -4 dBFS. For an exa
 | Clean a voice: hum, hiss, rumble, quiet passages, loudness | `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`; one-script version: Recipe A in `references/recipes.md` |
 | Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `python3 -B <folder>/scripts/duck_mix.py`, or paste Recipe B |
 | A radio spot or intro: lines in order, a bed, a sting, an exact length | `python3 -B <folder>/scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
-| Free narration (Kokoro and others) and sound effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
+| Free narration (SOTA `--engine auto`, General American English `--accent en-US`, `--lexicon`) and sound effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/pronounce.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
 | Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
 | A 3D spatial scene or a frame-clocked demo mix | `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
 | 4-layer cinema mix (studio-EQ voice + room tone + ducked lush ambient bed + cue-locked risers/sub-hits/whooshes/ticks/shimmers, two-pass `-14 LUFS`, optional `--video` mux) | `python3 -B <folder>/scripts/cinema_mix.py mix.json out.mp4 --video silent.mp4` |

@@ -1,0 +1,25 @@
+{
+  "name": "data_tick",
+  "note": "Precision mechanical/UI counter tick for animated timelines, casualty counters, and chart reveals (Kurzgesagt, 3Blue1Brown, Chuppl feel). Vary: freq (1600 to 3600 Hz).",
+  "seed": 17,
+  "layers": [
+    {
+      "source": "sine",
+      "freq": 2800,
+      "sweep": { "to": 1900, "time": 0.02 },
+      "dur": 0.04,
+      "env": { "attack": 0.0003, "decay": 0.032, "sustain": 0.0, "release": 0.005 },
+      "gain_db": -1
+    },
+    {
+      "source": "white",
+      "dur": 0.008,
+      "filter": { "type": "bandpass", "cutoff": 4800, "q": 1.4 },
+      "env": { "attack": 0.0002, "decay": 0.006, "sustain": 0.0, "release": 0.001 },
+      "gain_db": -11
+    }
+  ],
+  "master": {
+    "loudness": { "lufs": -23, "true_peak": -1 }
+  }
+}
