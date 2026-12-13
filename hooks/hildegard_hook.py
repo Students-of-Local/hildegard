@@ -57,7 +57,12 @@ UNBOUNDED_LAVFI_SOURCE_RE = re.compile(
     re.IGNORECASE,
 )
 LAVFI_SPEC_DURATION_RE = re.compile(
-    r"(?:^|[=:,])(?:d|duration)\s*=\s*(?:[0-9]+(?:\.[0-9]+)?|[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?)",
+    r"(?:^|[=:,])(?:d|duration)\s*=\s*(?:"
+    r"[0-9]+(?:\.[0-9]+)?"
+    r"|[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?"
+    r"|\$[A-Za-z_][A-Za-z0-9_]*"
+    r"|\$\{[^}]+\}"
+    r")",
     re.IGNORECASE,
 )
 DURATION_VALUE_FLAGS = frozenset({"-t", "-to", "-frames", "-frames:v", "-frames:a", "-vframes", "-aframes"})
@@ -83,16 +88,84 @@ def current_tier(override: str | None = None) -> str:
     return raw if raw in VALID_TIERS else "medium"
 
 
+def _preprocess_shell(command: str) -> str:
+    """Collapse POSIX backslash-newline continuations and strip true POSIX # comments, preserving newlines."""
+    out: list[str] = []
+    in_single = False
+    in_double = False
+    i = 0
+    n = len(command)
+    while i < n:
+        ch = command[i]
+        if in_single:
+            out.append(ch)
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            if ch == "\\" and i + 1 < n:
+                nxt = command[i + 1]
+                if nxt == "\n":
+                    i += 2
+                    continue
+                if nxt == "\r" and i + 2 < n and command[i + 2] == "\n":
+                    i += 3
+                    continue
+                out.append(ch)
+                out.append(nxt)
+                i += 2
+                continue
+            out.append(ch)
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+
+        # Outside quotes
+        if ch == "\\" and i + 1 < n:
+            nxt = command[i + 1]
+            if nxt == "\n":
+                i += 2
+                continue
+            if nxt == "\r" and i + 2 < n and command[i + 2] == "\n":
+                i += 3
+                continue
+            out.append(ch)
+            out.append(nxt)
+            i += 2
+            continue
+        if ch == "'":
+            in_single = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == '"':
+            in_double = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "#" and (not out or out[-1] in " \t\r\n;|&"):
+            while i < n and command[i] != "\n":
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _split_commands(command: str) -> list[list[str]]:
     """Tokenize a shell command into quote-aware sub-commands split only on unquoted separators."""
+    cleaned = _preprocess_shell(command)
     try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|\n")
+        lexer = shlex.shlex(cleaned, posix=True, punctuation_chars=";&|\n")
+        lexer.commenters = ""
         lexer.whitespace = " \t\r"
         lexer.whitespace_split = True
         tokens = list(lexer)
     except ValueError:
         # Unbalanced quotes: fall back to safe whitespace splitting per newline/operator.
-        chunks = re.split(r"(?:&&|\|\||;|\||\n)", command)
+        chunks = re.split(r"(?:&&|\|\||;|\||\n)", cleaned)
         return [c.split() for c in chunks if c.strip()]
 
     cmds: list[list[str]] = []
@@ -421,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
         decision, reason = check_bash_command(args.check_bash)
         if decision == "deny":
             print(json.dumps({"ok": False, "decision": "deny", "reason": reason}))
+            print(reason, file=sys.stderr)
             return 2
         print(json.dumps({"ok": True, "decision": "allow"}))
         return 0
@@ -446,6 +520,10 @@ def main(argv: list[str] | None = None) -> int:
     code, out = handle_event(payload, args.tier)
     if out:
         print(json.dumps(out))
+        if code == 2:
+            reason = out.get("hookSpecificOutput", {}).get("permissionDecisionReason")
+            if reason:
+                print(reason, file=sys.stderr)
     return code
 
 

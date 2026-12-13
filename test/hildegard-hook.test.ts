@@ -38,6 +38,11 @@ test('PreToolUse allows valid duration-capped lavfi commands and blocks unbounde
     'ffmpeg -f lavfi -i color=d=5:c=white out.mp4',
     'ffmpeg -f lavfi -i anullsrc=duration=5 out.wav',
     'ffmpeg -f lavfi -i color=c=white:s=1920x1080 -filter_complex "[0:v]scale=640:360;[0:v]null" -t 5 out.mp4',
+    'ffmpeg -f lavfi -i color=c=white:s=1920x1080 \\\n  -t 5 out.mp4',
+    'ffmpeg -f lavfi -i color=c=#16324f:s=1920x1080:d=5 out.mp4',
+    'ffmpeg -f lavfi -i color=c=#16324f:s=1920x1080 -t 5 out.mp4',
+    'ffmpeg -f lavfi -i "anoisesrc=color=pink:amplitude=0.004:sample_rate=$SR:duration=$DUR" out.wav',
+    'ffmpeg -f lavfi -i "anoisesrc=duration=${DUR}:sample_rate=48000" out.wav',
     'echo "note; hildegard cloud runpod up"',
   ];
   for (const cmd of allowed) {
@@ -53,6 +58,8 @@ test('PreToolUse allows valid duration-capped lavfi commands and blocks unbounde
     'ffmpeg -f lavfi -i anullsrc out.wav',
     'ffmpeg -f "lavfi" -i color=c=white:s=1920x1080 out.mp4',
     'ffmpeg -f lavfi -i color=c=white -shortest out.mp4',
+    'ffmpeg -i in.mp4 \\\n  -f lavfi -i color=c=white:s=1920x1080 out.mp4',
+    'mkdir -p out # setup\nffmpeg -f lavfi -i color=c=white:s=1920x1080 out.mp4',
   ];
   for (const cmd of denied) {
     const res = runPreBash(cmd);
@@ -60,12 +67,19 @@ test('PreToolUse allows valid duration-capped lavfi commands and blocks unbounde
     const out = JSON.parse(res.stdout);
     assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
     assert.match(out.hookSpecificOutput.permissionDecisionReason, /Infinite-FFmpeg-Guard/);
+    assert.match(res.stderr, /Infinite-FFmpeg-Guard/);
   }
 
-  for (const retiredCmd of ['hildegard cloud runpod up', '  hildegard serve', 'echo hi\nhildegard studio']) {
+  for (const retiredCmd of [
+    'hildegard cloud runpod up',
+    '  hildegard serve',
+    'echo hi\nhildegard studio',
+    'mkdir -p out # setup\nhildegard serve',
+  ]) {
     const retired = runPreBash(retiredCmd);
     assert.equal(retired.status, 2, `expected retired deny for: ${retiredCmd}`);
     assert.match(retired.stdout, /Retired-App-Guard/);
+    assert.match(retired.stderr, /Retired-App-Guard/);
   }
 });
 
