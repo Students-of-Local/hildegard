@@ -16,12 +16,13 @@ copy its `license` and `attribution` into the credits.
 
 | Need | Engine | Quality | License | Commercial use | Command |
 | --- | --- | --- | --- | --- | --- |
-| Narration, offline, any length | `kokoro` (default) | Very good, 28 English voices | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --file script.txt --out vo.wav` |
-| Self-hosted local TTS server (Kokoro-FastAPI, Chatterbox, Speaches, Qwen-TTS) | `local` | Server's model | Server's model license | Per model | `node <folder>/scripts/voice.mjs --engine local --url http://127.0.0.1:8880/v1/audio/speech --file script.txt --out vo.wav` |
-| Narration with no local install | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
-| Expressive read, or your own voice | `chatterbox` | Very good, a little emotive | MIT, watermarked | Yes | `node <folder>/scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
+| Best free voice automatically (recommended) | `auto` | SOTA ladder: local neural -> Chatterbox -> Edge Multilingual Neural (never degrades to robotic TTS) | Per selected engine | Per selected engine | `node <folder>/scripts/voice.mjs --engine auto --file script.txt --out vo.wav` |
+| Self-hosted local SOTA TTS server on GPU or Apple Silicon (Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, Dia 1.6B) | `local` | Natural studio prosody (free, offline) | Server's model license | Per model | `node <folder>/scripts/voice.mjs --engine local --url http://127.0.0.1:8880/v1/audio/speech --file script.txt --out vo.wav` |
+| Expressive free read, or your own voice | `chatterbox` | High naturalness, emotive prosody | MIT, watermarked | Yes | `node <folder>/scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
+| Free natural CDN multilingual voices (no local GPU) | `edge` | High naturalness (`en-US-AndrewMultilingualNeural`, `Brian`, `Ava`, `Emma`) | edge-tts LGPL-3.0; Microsoft online service terms unclear | Drafts / personal | `node <folder>/scripts/voice.mjs --engine edge --voice en-US-AndrewMultilingualNeural --text "..." --out vo.wav` |
 | Close clone of a consenting voice | `f5` | Very good clone | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/voice.mjs --engine f5 --ref me.wav --ref-text "..." --consent "my own voice" --text "..." --out vo.wav` |
-| Many languages, quick draft | `edge` | Good | edge-tts LGPL-3.0; Microsoft service terms unclear | Not safe | `node <folder>/scripts/voice.mjs --engine edge --voice en-US-AriaNeural --text "..." --out vo.wav` |
+| Offline CPU-only draft fallback (explicit opt-in only) | `kokoro` | Flat CPU baseline (avoid for hero videos) | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine kokoro --file script.txt --out vo.wav` |
+| Narration with no local install (CPU fallback) | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
 | ElevenLabs, OpenAI, Gemini, xAI voices | Puter page | Premium | Provider terms; the listener's account pays | Per provider | Open `references/puter-voice.html` |
 | Sound effect from a prompt | `tangoflux` (default) | Good, up to 30 s | Non-commercial research only | **No** | `node <folder>/scripts/sfx.mjs --prompt "door creaks open slowly" --seconds 3 --out door.wav` |
 | Foley that follows a video | `mmaudio` | Good, synced to picture | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/sfx.mjs --engine mmaudio --video clip.mp4 --prompt "footsteps on gravel" --seconds 8 --out foley.wav` |
