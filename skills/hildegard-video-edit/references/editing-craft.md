@@ -16,6 +16,13 @@ Good footage feels amateur when the edit drags, cuts late, or uses uniform cross
 - **SFX 1 frame after impact:** Place UI clicks, whooshes, or slam accents one frame (`1 / fps`, e.g., `+0.033 s` at 30 fps) after the visual snap so the sound feels locked rather than early.
 - **Anti-click fades and loudness:** Keep 15 ms audio fades on every edit boundary, duck music 14 to 16 dB under voice, and master to `-14 LUFS` (`-16 LUFS` for speech-only) with true peak under `-1.5 dBTP` (re-check after AAC encode).
 
+### The 4-layer frontier audio stack
+Small and fast models routinely deliver videos that feel flat because they ship raw dry TTS over silence or an un-ducked track. Build every serious edit with four deliberate audio layers:
+1. **Processed Voice:** Local speech generated with explicit sentence pauses and natural cadence, high-pass filtered at `80 Hz`, lightly presence-lifted (`+2 dB` around `3 kHz`), and gently compressed so every consonant cuts cleanly.
+2. **Continuous Room Tone / Atmospheric Bed:** A quiet `-34` to `-40 dB` ambient layer spanning cut boundaries so the track never drops into jarring digital zero silence between lines.
+3. **Dynamic Music Bed:** Sidechain-ducked `-14` to `-18 dB` under speech (`attack=20ms`, `release=250ms`) so it steps aside for clarity and breathes up warmly during visual reveals and end-cards.
+4. **Risers and 1-Frame-Offset Impact SFX:** Pair major visual reveals or chapter shifts with a subtle `0.5` to `1.0 s` pre-cut riser and a crisp impact/whoosh placed `+1 / fps` after the visual cut.
+
 ## 3. Triptychs, zooms, and end-cards with `stage_demo.py`
 
 Use `scripts/stage_demo.py` to assemble multi-shot demos and rhythmic edits from one JSON timeline:

@@ -564,12 +564,12 @@ async function main() {
     }
     await stopChild(ff);
     await stopChild(proc);
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
       try {
         rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
         break;
       } catch {
-        await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 150));
       }
     }
   }

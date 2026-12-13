@@ -33,3 +33,10 @@ Small and open-weight models (`Qwen`, `DeepSeek`, `LFM`) reach frontier visual q
 2. Render `1440x900` desktop and `390x844` mobile screenshots.
 3. Compare the new round side-by-side (or via **hildegard-loop** blind pairwise rounds) against the target reference and previous best.
 4. Change **one high-leverage visual variable per round** (type hierarchy -> focal graphic craft -> negative space/rhythm -> mobile readability -> contrast/polish) and promote only rounds that measurably win.
+
+## 4. Posters, covers, and high-craft visual layouts
+
+When designing hero graphics, social share cards, OG images, or editorial posters alongside a site:
+- **Explicit 3-zone grid with generous air:** Reserve at least 30% deliberate negative space across three zones: commanding display typography with optical margin alignment, one high-impact focal visual (studio photography, Blender 3D render, or bespoke procedural artwork, never stock clipart icons), and a compact tabular metadata footer on a hairline rule.
+- **Two-font discipline and contrast floor:** Pair at most two typefaces with `>= 3.5:1` headline-to-metadata scale contrast and `>= 7:1` scrim contrast over imagery.
+- **Tactile finish and blind hillclimbing:** Use cohesive `:root` surface tokens with subtle 2% to 4% grain rather than generic SaaS boxes, and compare 2 to 3 distinct directions visually (or via **hildegard-loop**) before shipping the winner.

@@ -11,7 +11,14 @@ Never animate inside `requestAnimationFrame`. Drive every mesh rotation, camera 
 - **Split-wipe breakdown (`WIREFRAME | SHADED` or `REFERENCE | THREE.JS`):** Call `renderer.setScissorTest(false)` before rendering the full-frame shaded pass on each frame, then enable `renderer.setScissorTest(true)` and `renderer.setScissor(0, 0, splitX, height)` to draw the wireframe or source-code overlay on the left half of the wipe, moving `splitX = Math.round(width * smoothstep(t))` with a crisp 2 px vertical divider line and top-corner monospace labels (`WIREFRAME` left, `THREE.JS` right).
 - **Lighting and material bar:** Never ship default flat Phong lighting. Use three-point studio lighting (warm key, cool rim, subtle fill) or a procedural studio HDRI environment map, ACES Filmic tone mapping (`renderer.toneMapping = THREE.ACESFilmicToneMapping`), and sRGB output color space.
 
-## 2. Render and verify
+## 2. Bioluminescent particle-morphing galleries
+
+For organic showcases, generative art reels, and hero WebGL experiences (jellyfish, manta ray, nautilus, coral, or geometric sculptures dissolving and reforming in luminous particles):
+- **Parametric point sampling:** Sample `15,000` to `60,000` vertices deterministically on each target 3D parametric surface into matching `Float32Array` attribute buffers (`aPosA`, `aPosB`, `aColorA`, `aColorB`) so every point has a clean 1-to-1 morph target with zero random flicker across frames.
+- **Curl-noise scatter-and-reassemble shader:** In a custom `ShaderMaterial` with `THREE.AdditiveBlending` and `depthWrite: false`, interpolate `mix(aPosA, aPosB, smoothstep(0.0, 1.0, morph))` and add a mid-transition bell-curve displacement `sin(PI * morph) * curlNoise(pos)` so each form blooms into swirling sparks before snapping cleanly into the next silhouette.
+- **Atmosphere and minimal editorial UI:** Layer subtle volumetric god-ray light shafts and deep abyssal vignette behind the particles, pair with a single restrained editorial serif title in the bottom-left (`clamp(1.75rem, 3vw, 2.5rem)`), and keep controls whisper-quiet in the corners at low opacity so the 3D artwork owns 90% of the viewport.
+
+## 3. Render and verify
 
 ```sh
 node <folder>/scripts/render_web.mjs threejs_scene.html hero3d.mp4 --seconds 6 --fps 60 --size 1920x1080 --verify-determinism --preview hero3d-sheet.jpg
