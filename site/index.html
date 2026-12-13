@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hildegard: creative-craft skills for AI agents</title>
-<meta name="description" content="17 free, open source skills that teach Claude, Gemini 4 Neon, Codex and smaller local models to make film, sound, design, 3D and writing well, with scripts that check the work before you see it.">
+<meta name="description" content="17 free, open source skills that teach Gemini 4 Neon, Codex, DeepSeek, Qwen, LFM and other local or frontier models to make film, sound, design, 3D and writing well, with scripts that check the work before you see it.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0e13" media="(prefers-color-scheme: dark)">
@@ -37,7 +37,7 @@
 <link rel="preload" href="fonts/CormorantGaramond-500-Italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script src="main.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://dbaney.com/hildegard/#skills","name":"Hildegard","description":"A collection of creative-craft skills and scripts for AI agents: Claude, Gemini 4 Neon, Codex and smaller local models. Each skill tells an agent how to do one kind of creative work well, and its scripts measure the result so the agent checks the piece before you see it.","url":"https://dbaney.com/hildegard/","image":"https://dbaney.com/hildegard/img/og.jpg","codeRepository":"https://github.com/Students-of-Local/hildegard","programmingLanguage":["Python","JavaScript"],"license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"author":{"@type":"Organization","name":"Students of Local","url":"https://github.com/Students-of-Local"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What happened to the Hildegard app?","acceptedAnswer":{"@type":"Answer","text":"It was retired in 0.2.0. The app (its server, studio, desktop shell, voice engine and ComfyUI nodes) was removed, and an app already installed gets no more updates. The last app release stays on the Releases page. If you rented a GPU with hildegard cloud runpod up, delete the pod with hildegard cloud runpod down --delete from the copy you have installed, or in Runpod’s console: a stopped pod still bills for its disk."}},{"@type":"Question","name":"Which agents can use the skills?","acceptedAnswer":{"@type":"Answer","text":"Claude, Gemini 4 Neon, Codex and smaller local models, or any agent that reads skills. Claude Code installs them as a plugin. Anywhere else, copy the folders in skills/ to where your agent reads skills, or point it at one SKILL.md."}},{"@type":"Question","name":"Do I need all 17?","acceptedAnswer":{"@type":"Answer","text":"No. Each skill works on its own. node scripts/pack-skills.mjs writes one zip per skill for claude.ai and ChatGPT, which take one skill folder at a time."}},{"@type":"Question","name":"Does it work in the Gemini web app?","acceptedAnswer":{"@type":"Answer","text":"For 10 of the 17. The Gemini web app takes at most 10 files per skill and no zips, so you upload those skills’ files by hand. The other 7 carry more files (scripts, presets, references) and need a folder install in agy, the Gemini CLI or another agent."}},{"@type":"Question","name":"Can I use the free voices and effects commercially?","acceptedAnswer":{"@type":"Answer","text":"Some of them. Kokoro, space-kokoro and chatterbox voices and Freesound CC0 effects allow commercial use. TangoFlux, MMAudio and F5-TTS output is for personal, school and research work, and the Edge voices are not safe for commercial work. Each script prints the license and attribution to copy into your credits."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"dbaney.com","item":"https://dbaney.com/"},{"@type":"ListItem","position":2,"name":"Hildegard","item":"https://dbaney.com/hildegard/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","@id":"https://dbaney.com/hildegard/#skills","name":"Hildegard","description":"A collection of creative-craft skills and scripts for AI agents: Gemini 4 Neon, Codex, DeepSeek, Qwen, LFM and other local or frontier models. Each skill tells an agent how to do one kind of creative work well, and its scripts measure the result so the agent checks the piece before you see it.","url":"https://dbaney.com/hildegard/","image":"https://dbaney.com/hildegard/img/og.jpg","codeRepository":"https://github.com/Students-of-Local/hildegard","programmingLanguage":["Python","JavaScript"],"license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"author":{"@type":"Organization","name":"Students of Local","url":"https://github.com/Students-of-Local"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which agents can use the skills?","acceptedAnswer":{"@type":"Answer","text":"Gemini 4 Neon, Codex, DeepSeek, Qwen, LFM and any agent that reads skills. Install them with one command: npx skills add Students-of-Local/hildegard."}},{"@type":"Question","name":"Do I need all 17?","acceptedAnswer":{"@type":"Answer","text":"No. Each skill works on its own. node scripts/pack-skills.mjs writes one zip per skill for web apps that take one skill folder at a time."}},{"@type":"Question","name":"Does it work in the Gemini web app?","acceptedAnswer":{"@type":"Answer","text":"For 10 of the 17. The Gemini web app takes at most 10 files per skill and no zips, so you upload those skills’ files by hand. The other 7 carry more files (scripts, presets, references) and need a folder install in agy, the Gemini CLI or another agent."}},{"@type":"Question","name":"Can I use the free voices and effects commercially?","acceptedAnswer":{"@type":"Answer","text":"Some of them. Kokoro, space-kokoro and chatterbox voices and Freesound CC0 effects allow commercial use. TangoFlux, MMAudio and F5-TTS output is for personal, school and research work, and the Edge voices are not safe for commercial work. Each script prints the license and attribution to copy into your credits."}}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"dbaney.com","item":"https://dbaney.com/"},{"@type":"ListItem","position":2,"name":"Hildegard","item":"https://dbaney.com/hildegard/"}]}]}</script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -92,8 +92,7 @@
         </a>
         <a class="btn btn--lg btn--quiet" href="#skills">See all 17</a>
       </div>
-      <p class="hero__meta">For Claude, Gemini 4 Neon, Codex and smaller local models.</p>
-      <p class="retired"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>The Hildegard app is retired. Its server, studio and desktop shell were removed in 0.2.0. <a href="#faq-app">What that means if you installed it</a>.</span></p>
+      <p class="hero__meta">For Gemini 4 Neon, Codex, DeepSeek, Qwen, LFM and other local or frontier models.</p>
     </div>
 
     <ul class="wrap promises" aria-label="What the skills do">
@@ -164,76 +163,17 @@
           <div>
             <p class="folio"><span class="folio__n" aria-hidden="true">II</span>Install</p>
             <h2 id="install-title" class="h1">Install the skills</h2>
-            <p class="sub">Pick your agent.</p>
-          </div>
-          <div class="tabs" role="tablist" aria-label="Your agent" data-tabs>
-            <button class="tab" type="button" role="tab" id="tab-claude" aria-controls="panel-claude" data-tab="claude" aria-selected="true">Claude Code</button>
-            <button class="tab" type="button" role="tab" id="tab-gemini" aria-controls="panel-gemini" data-tab="gemini" aria-selected="false" tabindex="-1">Gemini</button>
-            <button class="tab" type="button" role="tab" id="tab-studio" aria-controls="panel-studio" data-tab="studio" aria-selected="false" tabindex="-1">Local Studio</button>
-            <button class="tab" type="button" role="tab" id="tab-other" aria-controls="panel-other" data-tab="other" aria-selected="false" tabindex="-1">Any other</button>
+            <p class="sub">One command for all 17 skills.</p>
           </div>
         </div>
 
-        <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+        <div class="panel">
           <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In Claude Code</h3>
-            <p>Add this repository as a plugin marketplace, then install the plugin.</p>
+            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>Install all skills</h3>
+            <p>Adds every Hildegard skill folder for your agent.</p>
             <div class="cmd cmd--block">
-              <pre><code>/plugin marketplace add Students-of-Local/hildegard
-/plugin install hildegard@hildegard</code></pre>
-              <button class="copy" type="button" aria-label="Copy the Claude Code lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel" role="tabpanel" id="panel-gemini" aria-labelledby="tab-gemini" hidden>
-          <div class="ways">
-          <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In agy</h3>
-            <p>Copy the skill folders into the Antigravity CLI’s skills folder.</p>
-            <div class="cmd cmd--block">
-              <pre><code>git clone https://github.com/Students-of-Local/hildegard
-mkdir -p ~/.gemini/config/skills
-cp -r hildegard/skills/* ~/.gemini/config/skills/</code></pre>
-              <button class="copy" type="button" aria-label="Copy the agy lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
-            </div>
-          </div>
-          <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In the Gemini CLI</h3>
-            <p>Link each skill folder.</p>
-            <div class="cmd cmd--block">
-              <pre><code>git clone https://github.com/Students-of-Local/hildegard
-for d in hildegard/skills/*/; do gemini skills link "$d"; done</code></pre>
-              <button class="copy" type="button" aria-label="Copy the Gemini CLI lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
-            </div>
-          </div>
-          </div>
-          <ul class="notes">
-            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span><a href="https://github.com/Students-of-Local/hildegard/blob/main/GEMINI.md">GEMINI.md</a> has the answer rules for Gemini 4 Neon. Copy it to <code>~/.gemini/GEMINI.md</code> or keep it at a project’s root.</span></li>
-          </ul>
-        </div>
-
-        <div class="panel" role="tabpanel" id="panel-studio" aria-labelledby="tab-studio" hidden>
-          <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>In Local Studio</h3>
-            <p>Install the plugin in <code>local-studio/hildegard</code>, a copy of the craft skills with Local Studio commands (<code>/hildegard</code>, <code>/film</code>, <code>/art</code>, <code>/sound</code> and others).</p>
-            <div class="cmd cmd--block">
-              <pre><code>git clone https://github.com/Students-of-Local/hildegard
-local-studio plugin install hildegard/local-studio/hildegard</code></pre>
-              <button class="copy" type="button" aria-label="Copy the Local Studio lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel" role="tabpanel" id="panel-other" aria-labelledby="tab-other" hidden>
-          <div class="way">
-            <h3 class="way__title"><svg class="ic" aria-hidden="true"><use href="#i-agent"/></svg>Any other agent</h3>
-            <p>Copy the folders in <code>skills/</code> to wherever your agent reads skills, or point it at one <code>SKILL.md</code>. For claude.ai and ChatGPT, which take one skill folder at a time, the packer writes one zip per skill.</p>
-            <div class="cmd cmd--block">
-              <pre><code>git clone https://github.com/Students-of-Local/hildegard
-cd hildegard
-node scripts/pack-skills.mjs</code></pre>
-              <button class="copy" type="button" aria-label="Copy the packing lines"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
+              <pre><code>npx skills add Students-of-Local/hildegard</code></pre>
+              <button class="copy" type="button" aria-label="Copy the install command"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span class="copy__label">Copy</span></button>
             </div>
           </div>
         </div>
@@ -241,7 +181,7 @@ node scripts/pack-skills.mjs</code></pre>
         <div class="then">
           <div class="then__intro">
             <h3 class="h3">Then ask for the work</h3>
-            <p>In plain words. The agent loads the matching skill, follows it, runs its checks and tells you what passed. In Claude Code you can also start with <code>/hildegard</code>.</p>
+            <p>In plain words. The agent loads the matching skill, follows it, runs its checks and tells you what passed.</p>
           </div>
           <ul class="then__asks">
             <li>“Cut these three clips into a 30-second reel.”</li>
@@ -366,17 +306,13 @@ FREESOUND_API_KEY=your-key node scripts/sfx.mjs --engine freesound --prompt "rai
         <h2 id="faq-title" class="h1">What people ask first</h2>
       </header>
       <div class="ref faq">
-        <details id="faq-app" class="fold" open>
-          <summary><span class="fold__t">What happened to the Hildegard app?</span><svg class="ic fold__ic" aria-hidden="true"><use href="#i-down"/></svg></summary>
-          <div class="fold__body"><p>It was retired in 0.2.0. The app (its server, studio, desktop shell, voice engine and ComfyUI nodes) was removed, and an app already installed gets no more updates. The last app release stays on the <a href="https://github.com/Students-of-Local/hildegard/releases">Releases page</a>. If you rented a GPU with <code>hildegard cloud runpod up</code>, delete the pod with <code>hildegard cloud runpod down --delete</code> from the copy you have installed, or in Runpod’s console: a stopped pod still bills for its disk.</p></div>
-        </details>
-        <details class="fold">
+        <details class="fold" open>
           <summary><span class="fold__t">Which agents can use the skills?</span><svg class="ic fold__ic" aria-hidden="true"><use href="#i-down"/></svg></summary>
-          <div class="fold__body"><p>Claude, Gemini 4 Neon, Codex and smaller local models, or any agent that reads skills. Claude Code installs them as a plugin. Anywhere else, copy the folders in <code>skills/</code> to where your agent reads skills, or point it at one <code>SKILL.md</code>.</p></div>
+          <div class="fold__body"><p>Gemini 4 Neon, Codex, DeepSeek, Qwen, LFM and any agent that reads skills. Install them with one command: <code>npx skills add Students-of-Local/hildegard</code>.</p></div>
         </details>
         <details class="fold">
           <summary><span class="fold__t">Do I need all 17?</span><svg class="ic fold__ic" aria-hidden="true"><use href="#i-down"/></svg></summary>
-          <div class="fold__body"><p>No. Each skill works on its own. <code>node scripts/pack-skills.mjs</code> writes one zip per skill for claude.ai and ChatGPT, which take one skill folder at a time.</p></div>
+          <div class="fold__body"><p>No. Each skill works on its own. <code>node scripts/pack-skills.mjs</code> writes one zip per skill for web apps that take one skill folder at a time.</p></div>
         </details>
         <details class="fold">
           <summary><span class="fold__t">Does it work in the Gemini web app?</span><svg class="ic fold__ic" aria-hidden="true"><use href="#i-down"/></svg></summary>
