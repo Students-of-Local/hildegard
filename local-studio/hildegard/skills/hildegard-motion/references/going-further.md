@@ -69,11 +69,15 @@ ff.stdin.close(); ff.wait()
 Without ffmpeg, PyAV does the same: `av.open("out.mp4", "w")`, `add_stream("libx264", rate=FPS)`, then for each frame
 `av.VideoFrame.from_ndarray(frame, format="rgb24")` through `stream.encode`.
 
-## An HTML canvas page captured with Playwright
+## An HTML/Canvas/WebGL page captured with Chromium (`scripts/render_web.mjs`)
 
-Use this when layout is easier in CSS, or you want a chart library, SVG or WebGL. The page must be a pure function of time:
-expose `window.renderAt(t)` that sets every animated value from `t` (no `requestAnimationFrame` loop, no `Date.now()`, no
-CSS transitions) and the capture loop steps `t` frame by frame.
+Use `scripts/render_web.mjs` (zero npm packages; uses local Chromium/Chrome/Edge over CDP and FFmpeg) when layout is easier in CSS, or you want interactive UI mockups, SVG, charts, or 60 fps Canvas/WebGL shaders. The page must be a pure function of time: expose `window.renderAt(t, frameIndex, fps)` (no `requestAnimationFrame` loop, no `Date.now()`, no CSS transitions).
+
+```sh
+node <folder>/scripts/render_web.mjs scene.html out.mp4 --seconds 6 --fps 60 --size 1920x1080 --verify-determinism --preview sheet.jpg
+```
+
+See `references/launch-film.md` for mixed-media launch-film pacing, cut cadence, and an HTML starter scene. If you need Playwright in Python instead (`pip install playwright`), the same `window.renderAt(t)` contract applies:
 
 ```python
 # pip install playwright && python3 -m playwright install chromium   (ask the user to install it)
