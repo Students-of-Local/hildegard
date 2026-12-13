@@ -174,6 +174,7 @@ describe('the skill packs', () => {
     // Its own files, and the ones other skills share with it (skills/SHARED.json), so it works uploaded alone.
     expect([...z.keys()].sort()).toEqual([
       'hildegard-3d/SKILL.md',
+      'hildegard-3d/references/baku.md',
       'hildegard-3d/references/print3d-license.md',
       'hildegard-3d/references/slop.md',
       'hildegard-3d/scripts/blender_kit.py',
