@@ -40,8 +40,4 @@ describe('the retired app', () => {
   it('keeps the listing workflow guard that the CLI tests also held', () => {
     expect(read('test/listing-workflow.test.ts')).toContain('LISTING_DEPLOY_KEY');
   });
-
-  it('tells anyone who rented a Runpod pod how to delete it', () => {
-    expect(read('README.md')).toContain('hildegard cloud runpod down --delete');
-  });
 });

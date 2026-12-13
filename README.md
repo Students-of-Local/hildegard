@@ -11,16 +11,6 @@ Hildegard is a collection of creative-craft skills and scripts for AI agents: Ge
 and other local or frontier models. Each skill tells an agent how to do one kind of creative work well, and its scripts
 measure the result (size, loudness, contrast, fit) so the agent checks the piece before you see it.
 
-> [!NOTE]
-> **The Hildegard app is retired.** The app (its server, studio, desktop shell, voice engine and ComfyUI nodes) was
-> removed in 0.2.0. The last app release stays on the
-> [Releases page](https://github.com/Students-of-Local/hildegard/releases).
-> If you rented a GPU with `hildegard cloud runpod up`, delete the pod with `hildegard cloud runpod down --delete`
-> from the copy you have installed, or in Runpod's console: a stopped pod still bills for its disk.
-> An app already installed gets no more updates. Its docs (the agent guide, terms for coding agents, safety, voice,
-> how to check old release signatures and the move to Local Studio) stay readable as they last stood, in
-> [docs/ at 9180348](https://github.com/Students-of-Local/hildegard/tree/9180348/docs).
-
 ## The skills
 
 Each folder in [`skills/`](skills/) is one skill: a `SKILL.md` the agent reads, plus the references and scripts it
