@@ -10,9 +10,9 @@
 //
 // Prints a JSON summary {ok, engine, voice, out, seconds, license, ...}. Exit codes: 0 ok, 2 bad arguments,
 // 3 engine unavailable (the summary names the next engine to try), 4 remote failure.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CliError,
@@ -651,7 +651,16 @@ export async function main(argv, deps = {}) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isDirectEntry() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isDirectEntry()) {
   process.exitCode = await main(process.argv.slice(2));
   // onnxruntime and the Gradio client can keep handles open; the work is done.
   setTimeout(() => process.exit(process.exitCode), 50).unref();
