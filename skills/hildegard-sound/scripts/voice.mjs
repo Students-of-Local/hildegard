@@ -110,7 +110,7 @@ export const ENGINES = {
     maxChars: 280,
     clones: false,
     speed: true,
-    next: 'local',
+    next: 'none',
   },
   kokoro: {
     license: 'Apache-2.0 (Kokoro-82M weights and kokoro-js)',
@@ -218,27 +218,15 @@ export function parseArgs(argv) {
   if ((engine === 'kokoro' || engine === 'space-kokoro') && !KOKORO_VOICES[voice])
     throw new CliError(EXIT.ARGS, `unknown Kokoro voice "${voice}"; run with --list-voices`);
   let url = f.url ?? process.env.HILDEGARD_LOCAL_TTS_URL ?? 'http://127.0.0.1:8880/v1/audio/speech';
-  if (engine === 'local') {
-    let parsed;
-    try {
-      parsed = new URL(url);
-    } catch {
-      throw new CliError(EXIT.ARGS, `invalid --url "${url}"`);
-    }
-    const host = parsed.hostname.toLowerCase();
-    if (parsed.username || parsed.password) {
-      throw new CliError(EXIT.ARGS, '--url for --engine local must not contain credentials');
-    }
-    if (
-      (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
-      (host !== '127.0.0.1' && host !== 'localhost' && host !== '[::1]' && host !== '::1')
-    ) {
-      throw new CliError(
-        EXIT.ARGS,
-        `--url for --engine local must point to loopback (127.0.0.1 or localhost), got "${url}"`,
-      );
-    }
-    url = parsed.href;
+  if (engine === 'local' || engine === 'auto') {
+    url = validateLocalTtsUrl(url);
+  }
+  const model = f.model ?? process.env.HILDEGARD_LOCAL_TTS_MODEL ?? 'default';
+  if (engine === 'auto' && model.trim().toLowerCase() === 'kokoro') {
+    throw new CliError(
+      EXIT.ARGS,
+      '--engine auto refuses --model kokoro; use a local SOTA neural model or pass --engine local explicitly',
+    );
   }
   return {
     engine,
@@ -248,7 +236,7 @@ export function parseArgs(argv) {
     voice,
     speed,
     url,
-    model: f.model ?? process.env.HILDEGARD_LOCAL_TTS_MODEL ?? 'kokoro',
+    model,
     ref: f.ref,
     refText: f['ref-text'] ?? '',
     consent: f.consent?.trim(),
@@ -259,6 +247,29 @@ export function parseArgs(argv) {
  * Splits text into chunks of at most `maxChars`: first at sentence ends and blank lines, then long sentences at
  * commas, semicolons and colons, then at spaces. Neighboring short sentences share a chunk.
  */
+
+function validateLocalTtsUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new CliError(EXIT.ARGS, `invalid --url "${url}"`);
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.username || parsed.password) {
+    throw new CliError(EXIT.ARGS, '--url for local TTS must not contain credentials');
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    (host !== '127.0.0.1' && host !== 'localhost' && host !== '[::1]' && host !== '::1')
+  ) {
+    throw new CliError(
+      EXIT.ARGS,
+      `--url for local TTS must point to loopback (127.0.0.1 or localhost), got "${url}"`,
+    );
+  }
+  return parsed.href;
+}
 export function splitText(text, maxChars = 300) {
   const clean = text
     .replace(/\r\n?/g, '\n')
@@ -331,13 +342,14 @@ export const realEngines = {
   },
 
   async local(chunks, opts, log) {
+    const safeUrl = validateLocalTtsUrl(opts.url);
     const clips = [];
     let sampleRate = 0;
     for (const [i, chunk] of chunks.entries()) {
-      log(`local: chunk ${i + 1}/${chunks.length} via ${opts.url}`);
+      log(`local: chunk ${i + 1}/${chunks.length} via ${safeUrl}`);
       let resp;
       try {
-        resp = await fetch(opts.url, {
+        resp = await fetch(safeUrl, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
@@ -351,7 +363,7 @@ export const realEngines = {
           signal: AbortSignal.timeout(60000),
         });
       } catch (e) {
-        throw new CliError(EXIT.UNAVAILABLE, `local TTS server unreachable at ${opts.url}: ${e.message}`);
+        throw new CliError(EXIT.UNAVAILABLE, `local TTS server unreachable at ${safeUrl}: ${e.message}`);
       }
       if (resp.status >= 300 && resp.status < 400) {
         throw new CliError(EXIT.REMOTE, 'local TTS server attempted a redirect');
@@ -477,9 +489,12 @@ export async function main(argv, deps = {}) {
   if (opts.listVoices) {
     let voices;
     if (opts.engine === 'kokoro' || opts.engine === 'space-kokoro') voices = KOKORO_VOICES;
+    else if (opts.engine === 'auto')
+      voices =
+        'auto ladder: local loopback SOTA TTS (voice=default) -> chatterbox -> edge (en-US-AndrewMultilingualNeural)';
     else if (opts.engine === 'local')
       voices =
-        'depends on your local OpenAI-compatible TTS server (for Kokoro servers, pass --voice af_heart, am_michael, bm_george, etc.)';
+        'depends on your local OpenAI-compatible TTS server (pass --model and --voice for multi-model servers)';
     else if (opts.engine === 'edge')
       voices = which('edge-tts')
         ? (await run('edge-tts', ['--list-voices'])).trim().split('\n')
@@ -499,6 +514,7 @@ export async function main(argv, deps = {}) {
     const errors = [];
     try {
       const text = opts.text ?? read(opts.file);
+      let winner = null;
       for (const candidate of AUTO_ORDER) {
         const cspec = ENGINES[candidate];
         const chunks = splitText(text, cspec.maxChars);
@@ -508,29 +524,34 @@ export async function main(argv, deps = {}) {
         try {
           const { sampleRate, samples } = await engines[candidate](chunks, copts, log);
           if (!samples?.length) throw new CliError(EXIT.REMOTE, 'the engine returned no audio');
-          write(opts.out, encodeWav(samples, sampleRate));
-          return finish(
-            {
-              ok: true,
-              engine: candidate,
-              voice: cvoice,
-              out: opts.out,
-              seconds: Math.round((samples.length / sampleRate) * 100) / 100,
-              license: cspec.license,
-              commercial: cspec.commercial,
-              chunks: chunks.length,
-              label: 'AI-generated voice: say so in the credits or description.',
-            },
-            EXIT.OK,
-          );
+          winner = { candidate, cspec, cvoice, chunks, sampleRate, samples };
+          break;
         } catch (err) {
+          if (err instanceof CliError && err.code === EXIT.ARGS) throw err;
           errors.push(`${candidate}: ${err?.message ?? err}`);
           log(`auto: ${candidate} unavailable (${err?.message ?? err}); trying next SOTA engine`);
         }
       }
-      throw new CliError(
-        EXIT.UNAVAILABLE,
-        `no SOTA voice engine succeeded (${errors.join('; ')}). Start a free local SOTA server (Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, or Dia 1.6B) on loopback or install edge-tts. Refusing silent fallback to robotic TTS.`,
+      if (!winner) {
+        throw new CliError(
+          EXIT.UNAVAILABLE,
+          `no SOTA voice engine succeeded (${errors.join('; ')}). Start a free local SOTA server (Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, or Dia 1.6B) on loopback or install edge-tts. Refusing silent fallback to robotic TTS.`,
+        );
+      }
+      write(opts.out, encodeWav(winner.samples, winner.sampleRate));
+      return finish(
+        {
+          ok: true,
+          engine: winner.candidate,
+          voice: winner.cvoice,
+          out: opts.out,
+          seconds: Math.round((winner.samples.length / winner.sampleRate) * 100) / 100,
+          license: winner.cspec.license,
+          commercial: winner.cspec.commercial,
+          chunks: winner.chunks.length,
+          label: 'AI-generated voice: say so in the credits or description.',
+        },
+        EXIT.OK,
       );
     } catch (e) {
       const { code, summary } = failure(e, base);

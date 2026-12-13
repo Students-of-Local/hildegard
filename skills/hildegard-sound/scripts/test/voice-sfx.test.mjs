@@ -328,6 +328,63 @@ describe('voice main', () => {
     assert.match(r.summary.error, /Refusing silent fallback to robotic TTS/);
     assert.equal(kokoroCalled, false);
   });
+  test('auto rejects non-loopback, credentialed, malformed URLs and --model kokoro', () => {
+    for (const bad of [
+      ['--engine', 'auto', '--url', 'https://example.com/v1/audio/speech', '--text', 'Hi.', '--out', 'v.wav'],
+      [
+        '--engine',
+        'auto',
+        '--url',
+        'http://169.254.169.254/latest/meta-data/',
+        '--text',
+        'Hi.',
+        '--out',
+        'v.wav',
+      ],
+      [
+        '--engine',
+        'auto',
+        '--url',
+        'http://user:pass@127.0.0.1:8880/v1/audio/speech',
+        '--text',
+        'Hi.',
+        '--out',
+        'v.wav',
+      ],
+      ['--engine', 'auto', '--url', 'not-a-url', '--text', 'Hi.', '--out', 'v.wav'],
+      ['--engine', 'auto', '--model', 'kokoro', '--text', 'Hi.', '--out', 'v.wav'],
+    ]) {
+      assert.throws(
+        () => voice.parseArgs(bad),
+        (e) => e.code === EXIT.ARGS,
+        bad.join(' '),
+      );
+    }
+    const okAuto = voice.parseArgs(['--engine', 'auto', '--text', 'Hi.', '--out', 'v.wav']);
+    assert.equal(okAuto.model, 'default');
+  });
+  test('auto fails fast on output write error without falling back to remote engines', async () => {
+    let remoteCalled = false;
+    const engines = {
+      local: async () => ({ sampleRate: 24000, samples: tone(1) }),
+      chatterbox: async () => {
+        remoteCalled = true;
+        return { sampleRate: 24000, samples: tone(1) };
+      },
+      edge: async () => {
+        remoteCalled = true;
+        return { sampleRate: 24000, samples: tone(1) };
+      },
+    };
+    const r = await runCli(
+      voice,
+      ['--engine', 'auto', '--text', 'Private script.', '--out', join(dir, 'missing-subdir', 'nope.wav')],
+      { engines },
+    );
+    assert.notEqual(r.code, EXIT.OK);
+    assert.equal(remoteCalled, false);
+    assert.match(r.summary.error, /ENOENT/);
+  });
 });
 
 describe('sfx', () => {
