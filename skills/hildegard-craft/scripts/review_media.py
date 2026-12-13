@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Checks a video, image or sound file for the technical marks of slop, and draws a contact sheet to look at.
 
-    python review_media.py SPEC.json
+    python review_media.py SPEC.json [--strict]
+
+Use passed for the artifact verdict. The failed list names each failed check.
+With --strict a failed check exits 1. Warnings still need inspection.
 
 SPEC is {"path": str, "sheet": str or null, "final": bool, "seconds": number or null, "audio": bool or null,
 "film": bool}. Prints one JSON object: {"ok": true, "kind": "video"|"image"|"audio", "info": {...}, "checks": [...]},
@@ -312,7 +315,25 @@ def review(spec):
         require("av", "numpy")
         samples = read_audio(path)
         info = {"seconds": round(samples.shape[1] / 48000, 2) if samples is not None else 0}
-        return {"ok": True, "kind": "audio", "info": info, "checks": audio_checks(samples, True)}
+        checks = audio_checks(samples, True)
+        if spec.get("seconds") is not None:
+            raw_seconds = spec["seconds"]
+            if isinstance(raw_seconds, bool):
+                raise ValueError("seconds must be positive and finite")
+            want = float(raw_seconds)
+            if not math.isfinite(want) or want <= 0:
+                raise ValueError("seconds must be positive and finite")
+            got = info["seconds"]
+            if got >= 900:
+                # Metering reads at most 15 minutes. A prefix cannot prove total duration.
+                with av.open(path) as container:
+                    stream = container.streams.audio[0]
+                    got = float(stream.duration * stream.time_base) if stream.duration is not None else None
+                info["seconds"] = got
+            matches = got is not None and abs(got - want) <= 0.05
+            checks.append(check("length", "pass" if matches else "fail", got, want,
+                                "Duration must be known and within 50 ms of the requested seconds."))
+        return {"ok": True, "kind": "audio", "info": info, "checks": checks}
 
     require("av", "numpy")
     v = read_video(path)
@@ -341,19 +362,29 @@ def review(spec):
     return {"ok": True, "kind": "video", "info": info, "checks": checks}
 
 
-def main(spec_path):
-    with open(spec_path, encoding="utf-8") as f:
-        spec = json.load(f)
+def main(spec_path=None, strict=False):
     try:
-        print(json.dumps(review(spec)))
+        if spec_path is None:
+            strict = "--strict" in sys.argv[1:]
+            args = [a for a in sys.argv[1:] if a != "--strict"]
+            if len(args) != 1:
+                raise ValueError("usage: review_media.py SPEC.json [--strict]")
+            spec_path = args[0]
+        with open(spec_path, encoding="utf-8") as f:
+            spec = json.load(f)
+        result = review(spec)
+        failed = [c["id"] for c in result["checks"] if c["status"] == "fail"]
+        print(json.dumps({"passed": not failed, "failed": failed, **result}))
+        if failed and strict:
+            sys.exit(1)
     except Missing as e:
-        print(json.dumps({"ok": False, "error": str(e)}))
+        print(json.dumps({"ok": False, "passed": False, "error": str(e)}))
         print(str(e), file=sys.stderr)
         sys.exit(1)
     except Exception as e:  # noqa: BLE001 - every failure becomes one line the caller can show
-        print(json.dumps({"ok": False, "error": str(e) or type(e).__name__}))
+        print(json.dumps({"ok": False, "passed": False, "error": str(e) or type(e).__name__}))
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

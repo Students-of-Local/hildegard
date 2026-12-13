@@ -65,7 +65,8 @@ A `stop` verdict means the budget ran out. Report `goal_met: false` with the bes
 ## The checkers alone
 
 `loop.py` runs these for you. To check one file outside a loop, write `spec.json` and run the checker yourself; each
-prints `{"id", "status", "detail"}` for every check, `fail` first.
+prints every check. Append `--strict` after the spec to exit 1 on a failure. Require `passed: true` for the
+artifact. The `ok` flag only says the checker ran. For audio, give `seconds` to check duration within 50 ms.
 
 | Kind | Run | It gives you |
 | --- | --- | --- |
