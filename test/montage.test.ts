@@ -242,6 +242,29 @@ test('montage.py builds beat-locked video+still montage with voice, ducked music
     const vDur = Number(probe.streams[0].duration);
     assert.equal(nbFrames, 90, `expected 90 frames, got ${nbFrames}`);
     assert.ok(Math.abs(vDur - 3.0) < 0.04, `expected ~3.0s video duration, got ${vDur}`);
+
+    // Regression: beat flash accent uses strictly finite in-graph fade (never an infinite lavfi source).
+    const flashSpec = join(dir, 'flash.json');
+    const flashOut = join(dir, 'flash.mp4');
+    writeFileSync(
+      flashSpec,
+      JSON.stringify({
+        size: '320x180',
+        fps: 30,
+        beats: [
+          { path: 'still.png', duration: 0.8, flash: true },
+          { path: 'still.png', duration: 0.8, flash: 0.12 },
+        ],
+      }),
+    );
+    const flRes = spawnSync(py, ['-B', montageScript, flashSpec, flashOut], {
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    assert.equal(flRes.status, 0, flRes.stderr);
+    const flMeta = JSON.parse(flRes.stdout);
+    assert.equal(flMeta.ok, true);
+    assert.ok(Math.abs(flMeta.seconds - 1.6) < 0.05);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
