@@ -1,6 +1,6 @@
 ---
 name: hildegard-loop
-description: Use when a 3D model, image, video, sound or web page needs several rounds, or when asked to keep improving something on its own, as render, critique and refine rounds driven by a script.
+description: Use for iterative design, a council of independent judges, annotated A/B reviews or render and critique rounds on images, models, video, sound and web pages.
 ---
 
 # The loop: generate, render, critique, refine
@@ -15,6 +15,10 @@ folder, so `python3 <skill>/scripts/loop.py` reaches the script from anywhere. T
 packages; install them once with `python3 -m pip install pillow numpy av` (a model needs only numpy and Pillow, a
 still image no PyAV). Without them, FFmpeg and `ffprobe` still give length, size, loudness and black frames, and you
 judge the pictures by looking at them.
+
+## Design council
+
+For independent judgments, run the [matched frame review](references/council.md) alongside the loop. Keep the best passing version on disk. Give each reviewer only a blind packet. Review a second round when a new render addresses a specific pin. A win on one frame leaves the rest of a clip or site unverified.
 
 ## Quick path
 
