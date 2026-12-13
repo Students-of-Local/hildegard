@@ -296,7 +296,9 @@ describe('voice main', () => {
         return { sampleRate: 24000, samples: tone(1) };
       },
     };
-    const r = await runCli(voice, ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto.wav')], { engines });
+    const r = await runCli(voice, ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto.wav')], {
+      engines,
+    });
     assert.equal(r.code, EXIT.OK);
     assert.equal(r.summary.engine, 'edge');
     assert.equal(r.summary.voice, 'en-US-AndrewMultilingualNeural');
@@ -317,7 +319,11 @@ describe('voice main', () => {
         return { sampleRate: 24000, samples: tone(1) };
       },
     };
-    const r = await runCli(voice, ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto-fail.wav')], { engines });
+    const r = await runCli(
+      voice,
+      ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto-fail.wav')],
+      { engines },
+    );
     assert.equal(r.code, EXIT.UNAVAILABLE);
     assert.match(r.summary.error, /Refusing silent fallback to robotic TTS/);
     assert.equal(kokoroCalled, false);

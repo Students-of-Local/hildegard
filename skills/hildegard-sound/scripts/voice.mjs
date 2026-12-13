@@ -122,7 +122,8 @@ export const ENGINES = {
     next: 'space-kokoro',
   },
   local: {
-    license: 'Self-hosted local OpenAI-compatible TTS endpoint (loopback only: Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, Dia)',
+    license:
+      'Self-hosted local OpenAI-compatible TTS endpoint (loopback only: Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, Dia)',
     commercial: true,
     defaultVoice: 'default',
     maxChars: 450,
