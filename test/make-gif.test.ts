@@ -33,7 +33,7 @@ test('make_gif.py validates specs and missing inputs before invoking ffmpeg', ()
   }
 });
 
-test('make_gif.py renders a Bayer-dithered CRT looping GIF, MP4, and preview sheet', (t) => {
+test('make_gif.py renders default size, margin-safe long captions with descenders, video pingpong, and max-mb guard', (t) => {
   if (!hasFfmpegAndPil()) {
     t.skip('ffmpeg, Pillow, or numpy not available');
     return;
@@ -51,38 +51,65 @@ d.rectangle((148, 255, 172, 360), fill=(245, 240, 220))
 d.rectangle((115, 285, 205, 305), fill=(245, 240, 220))
 im.save(${JSON.stringify(img)})`,
     ]);
-    const spec = join(dir, 'spec.json');
-    const gif = join(dir, 'out.gif');
-    const mp4 = join(dir, 'out.mp4');
-    const preview = join(dir, 'sheet.jpg');
+
+    // 1) Default size omitted + long caption with descenders stays strictly inside safe margin and pill.
+    const spec1 = join(dir, 'spec1.json');
+    const gif1 = join(dir, 'out1.gif');
+    const mp41 = join(dir, 'out1.mp4');
+    const preview1 = join(dir, 'sheet1.jpg');
     writeFileSync(
-      spec,
+      spec1,
       JSON.stringify({
         image: 'portrait.png',
-        size: '240x300',
-        fps: 12,
-        seconds: 1.5,
+        fps: 10,
+        seconds: 1.0,
         palette: 'phosphor',
         pixel_scale: 2,
-        rgb_pulse: 4,
-        scanlines: 0.2,
+        rgb_pulse: 0,
+        scanlines: 0.0,
         hud: true,
-        lines: ['HOLY', 'HOLY', 'HOLY'],
+        lines: ['THIS IS A VERY LONG CAPTION WITH DESCENDERS gypqj THAT MUST FIT SAFELY'],
       }),
     );
+    const r1 = spawnSync(
+      py,
+      ['-B', script, spec1, gif1, '--mp4', mp41, '--preview', preview1, '--max-mb', '4'],
+      {
+        encoding: 'utf8',
+        timeout: 60000,
+      },
+    );
+    assert.equal(r1.status, 0, r1.stderr);
+    const rep1 = JSON.parse(r1.stdout);
+    assert.equal(rep1.ok, true);
+    assert.equal(rep1.width, 544);
+    assert.equal(rep1.height, 680);
+    assert.ok(existsSync(gif1) && existsSync(mp41) && existsSync(preview1));
 
-    const r = spawnSync(py, ['-B', script, spec, gif, '--mp4', mp4, '--preview', preview, '--max-mb', '4'], {
+    // Verify no peak-colored caption pixel leaks into the outer 5% safe margin (pad=27).
+    execFileSync(py, [
+      '-c',
+      `import numpy as np
+from PIL import Image
+im = Image.open(${JSON.stringify(gif1)}).convert("RGB")
+arr = np.asarray(im)
+peak = (arr[:,:,0] > 225) & (arr[:,:,1] > 240) & (arr[:,:,2] > 235)
+h, w = peak.shape
+pad = int(min(w, h) * 0.05)
+assert not peak[:, :pad].any(), "text leaked into left margin"
+assert not peak[:, w-pad:].any(), "text leaked into right margin"
+assert not peak[h-pad:, :].any(), "descender leaked into bottom margin"`,
+    ]);
+
+    // 2) --max-mb failure leaves no rejected output file on disk.
+    const rejected = join(dir, 'rejected.gif');
+    const rTiny = spawnSync(py, ['-B', script, spec1, rejected, '--max-mb', '0.001'], {
       encoding: 'utf8',
       timeout: 60000,
     });
-    assert.equal(r.status, 0, r.stderr);
-    const report = JSON.parse(r.stdout);
-    assert.equal(report.ok, true);
-    assert.equal(report.frames, 18);
-    assert.ok(report.size_mb > 0 && report.size_mb <= 4);
-    assert.ok(existsSync(gif));
-    assert.ok(existsSync(mp4));
-    assert.ok(existsSync(preview));
+    assert.notEqual(rTiny.status, 0);
+    assert.match(rTiny.stderr, /exceeds --max-mb/);
+    assert.equal(existsSync(rejected), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

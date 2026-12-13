@@ -6,6 +6,11 @@ chromatic split, subtle CRT scanlines, margin-safe HUD typography, and two-pass 
 
   python3 make_gif.py spec.json out.gif [--mp4 out.mp4] [--preview sheet.jpg] [--max-mb 8]
 
+Spec JSON keys:
+  image | video (required, mutually exclusive), size ("544x680"), fps (15), seconds (2.0),
+  in (0.0, video start), pingpong (false), palette ("phosphor"|"gold_icon"|"ice_mono"|"crimson_ink"|"ivory_etch"|[4 hex]),
+  dither (true), pixel_scale (2), contrast (1.25), rgb_pulse (4), scanlines (0.18), hud (true), lines ([]).
+
 Needs Python 3, Pillow, numpy, and ffmpeg on PATH.
 """
 import argparse, json, math, os, re, shutil, subprocess, sys, tempfile
@@ -86,6 +91,47 @@ def find_font(mono=True):
     return None
 
 
+def load_font(ImageFont, font_path, size):
+    if font_path:
+        try:
+            return ImageFont.truetype(font_path, max(8, int(size)))
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+
+def fit_caption(draw, ImageFont, font_path, text, base_size, max_width):
+    """Shrink font or wrap onto two lines so caption text never overflows the pill or safe margin."""
+    sz = base_size
+    while sz >= 10:
+        f = load_font(ImageFont, font_path, sz)
+        bb = draw.textbbox((0, 0), text, font=f)
+        if (bb[2] - bb[0]) <= max_width:
+            return f, text, bb
+        sz -= 2
+    f = load_font(ImageFont, font_path, 10)
+    words = text.split()
+    lines_out = []
+    cur = ""
+    for word in words:
+        cand = f"{cur} {word}".strip()
+        bb = draw.textbbox((0, 0), cand, font=f)
+        if cur and (bb[2] - bb[0]) > max_width:
+            lines_out.append(cur)
+            cur = word
+        else:
+            cur = cand
+    if cur:
+        lines_out.append(cur)
+    wrapped = "\n".join(lines_out[:2])
+    # Trim any single overlong token cleanly so it never leaves the safe margin.
+    bb = draw.multiline_textbbox((0, 0), wrapped, font=f, align="center")
+    while len(wrapped) > 4 and (bb[2] - bb[0]) > max_width:
+        wrapped = wrapped[:-2].rstrip() + "…"
+        bb = draw.multiline_textbbox((0, 0), wrapped, font=f, align="center")
+    return f, wrapped, bb
+
+
 def ff(*args):
     r = subprocess.run(
         [FFMPEG, "-hide_banner", "-nostats", "-v", "error", "-y", *args],
@@ -109,7 +155,6 @@ def bayer_dither(np, gray, stops_rgb, pixel_scale, contrast):
         small = gray
         sh, sw = h, w
 
-    # Center contrast around mid-gray so silhouettes stay crisp and highlights punch.
     norm = np.clip((small / 255.0 - 0.5) * contrast + 0.5, 0.0, 1.0)
     bayer = (np.array(BAYER_8X8, dtype=np.float32) + 0.5) / 64.0
     tiled = np.tile(bayer, ((sh + 7) // 8, (sw + 7) // 8))[:sh, :sw]
@@ -167,6 +212,7 @@ def main():
     ap.add_argument("--preview", default=None)
     ap.add_argument("--max-mb", type=float, default=8.0)
     a = ap.parse_args()
+    max_mb = num(a.max_mb, "--max-mb", 0.0, 200.0)
 
     spec_path = Path(a.spec).resolve()
     if not spec_path.is_file():
@@ -178,10 +224,10 @@ def main():
     if not isinstance(spec, dict):
         die("spec root must be a JSON object")
 
-    size_str = str(spec.get("size", "540x675"))
+    size_str = str(spec.get("size", "544x680"))
     m = re.match(r"^(\d+)x(\d+)$", size_str, re.I)
     if not m:
-        die("size must be WxH, for example 540x675 or 640x640")
+        die("size must be WxH, for example 544x680 or 640x640")
     w, h = int(m.group(1)), int(m.group(2))
     if w < 64 or h < 64 or w > 1280 or h > 1280 or (w % 2) or (h % 2):
         die("size dimensions must be even integers between 64 and 1280")
@@ -215,17 +261,21 @@ def main():
 
     font_path = find_font(mono=True)
     font_sz = max(14, h // 28)
-    font_obj = ImageFont.truetype(font_path, font_sz) if font_path else ImageFont.load_default()
-    small_font = ImageFont.truetype(font_path, max(11, h // 42)) if font_path else ImageFont.load_default()
+    small_font = load_font(ImageFont, font_path, max(11, h // 42))
 
     tmp = tempfile.mkdtemp(prefix="make-gif-")
     try:
         frames_dir = Path(tmp) / "frames"
         frames_dir.mkdir()
-        raw_frames = []
+        base_img = None
+        frame_paths = []
         if img_raw:
-            base_img = ImageOps.fit(Image.open(src_path).convert("RGB"), (w, h), method=Image.Resampling.LANCZOS)
-            raw_frames = [base_img]
+            try:
+                with Image.open(src_path) as raw_im:
+                    transposed = ImageOps.exif_transpose(raw_im).convert("RGB")
+                    base_img = ImageOps.fit(transposed, (w, h), method=Image.Resampling.LANCZOS)
+            except OSError as exc:
+                die(f"could not read image {src_path}: {exc}")
         else:
             t_in = num(spec.get("in", 0.0), "in", 0.0, 3600.0)
             src_dir = Path(tmp) / "src"
@@ -243,34 +293,33 @@ def main():
             if spec.get("pingpong", False) and len(extracted) > 2:
                 extracted = extracted + list(reversed(extracted[1:-1]))
             total_frames = len(extracted)
-            raw_frames = [Image.open(p).convert("RGB") for p in extracted]
+            frame_paths = extracted
 
-        # Accent & HUD colors from the active tonal ramp.
         bg_rgb, mid_rgb, hi_rgb, peak_rgb = stops_rgb
         dither_enabled = bool(spec.get("dither", True))
+        pad = max(14, int(min(w, h) * 0.05))
+        pill_pad_x = 12
+        pill_pad_y = 7
+        max_text_w = max(24, w - 2 * (pad + 6) - 2 * pill_pad_x)
 
         for k in range(total_frames):
             phase = (2.0 * math.pi * k) / total_frames
-            src = raw_frames[0] if img_raw else raw_frames[k]
-
             if img_raw:
-                # Subtle periodic breathing zoom (1.00 -> 1.035 -> 1.00) with zero seam at loop wrap.
                 zoom = 1.0 + 0.0175 * (1.0 - math.cos(phase))
                 zw, zh = int(round(w * zoom)), int(round(h * zoom))
-                scaled = src.resize((zw, zh), Image.Resampling.BICUBIC)
+                scaled = base_img.resize((zw, zh), Image.Resampling.BICUBIC)
                 ox, oy = (zw - w) // 2, (zh - h) // 2
                 frame_img = scaled.crop((ox, oy, ox + w, oy + h))
             else:
-                frame_img = src
+                with Image.open(frame_paths[k]) as vim:
+                    frame_img = vim.convert("RGB")
 
             arr = np.asarray(frame_img, dtype=np.uint8)
             if dither_enabled:
                 gray = (0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]).astype(np.float32)
-                # Subtle periodic pulse in exposure so the dither pattern shimmers cleanly on loop.
                 pulse = 1.0 + 0.05 * math.sin(phase)
                 arr = bayer_dither(np, np.clip(gray * pulse, 0, 255), stops_rgb, pixel_scale, contrast)
 
-            # Beat-pulsed RGB chromatic split peaking smoothly around quarter & three-quarter cycle.
             beat_env = max(0.0, math.sin(phase * 2.0) - 0.55) / 0.45
             shift = int(round(rgb_pulse * beat_env))
             if shift > 0:
@@ -279,10 +328,8 @@ def main():
 
             out_img = Image.fromarray(arr, mode="RGB")
             draw = ImageDraw.Draw(out_img)
-            pad = max(14, int(min(w, h) * 0.035))
 
             if hud:
-                # Minimal registration frame & corner ticks in the margin.
                 draw.rectangle((pad, pad, w - pad, h - pad), outline=mid_rgb, width=1)
                 tick = max(8, pad // 2)
                 for cx, cy, dx, dy in (
@@ -298,19 +345,24 @@ def main():
             if lines:
                 active = lines[(k * len(lines)) // total_frames].strip()
                 if active:
-                    bbox = draw.textbbox((0, 0), active, font=font_obj)
-                    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-                    bx0 = max(pad + 6, (w - tw) // 2 - 12)
-                    bx1 = min(w - pad - 6, (w + tw) // 2 + 12)
-                    by1 = h - pad - 10
-                    by0 = by1 - th - 14
+                    cap_font, cap_text, bb = fit_caption(draw, ImageFont, font_path, active, font_sz, max_text_w)
+                    tw = bb[2] - bb[0]
+                    th = bb[3] - bb[1]
+                    bx0 = max(pad + 6, (w - tw) // 2 - pill_pad_x)
+                    bx1 = min(w - pad - 6, bx0 + tw + 2 * pill_pad_x)
+                    by1 = h - pad - 8
+                    by0 = max(pad + 6, by1 - th - 2 * pill_pad_y)
                     draw.rectangle((bx0, by0, bx1, by1), fill=bg_rgb, outline=hi_rgb, width=1)
-                    draw.text(((w - tw) // 2, by0 + 6), active, fill=peak_rgb, font=font_obj)
+                    tx = (bx0 + bx1 - tw) // 2 - bb[0]
+                    ty = (by0 + by1 - th) // 2 - bb[1]
+                    if "\n" in cap_text:
+                        draw.multiline_text((tx, ty), cap_text, fill=peak_rgb, font=cap_font, align="center")
+                    else:
+                        draw.text((tx, ty), cap_text, fill=peak_rgb, font=cap_font)
 
             out_img.save(frames_dir / f"out_{k:04d}.png")
 
-        out_gif = Path(a.output).resolve()
-        out_gif.parent.mkdir(parents=True, exist_ok=True)
+        staged_gif = Path(tmp) / "staged.gif"
         palette_png = Path(tmp) / "palette.png"
         pattern = str(frames_dir / "out_%04d.png")
         ff("-framerate", str(fps), "-i", pattern, "-vf", "palettegen=stats_mode=diff", str(palette_png))
@@ -320,12 +372,16 @@ def main():
             "-i", str(palette_png),
             "-lavfi", "paletteuse=dither=bayer:bayer_scale=3",
             "-loop", "0",
-            str(out_gif),
+            str(staged_gif),
         )
 
-        size_mb = out_gif.stat().st_size / (1024 * 1024)
-        if a.max_mb > 0 and size_mb > a.max_mb:
-            die(f"GIF size {size_mb:.2f} MB exceeds --max-mb {a.max_mb:.2f} (lower size, fps, or seconds)")
+        size_mb = staged_gif.stat().st_size / (1024 * 1024)
+        if max_mb > 0 and size_mb > max_mb:
+            die(f"GIF size {size_mb:.2f} MB exceeds --max-mb {max_mb:.2f} (lower size, fps, or seconds)")
+
+        out_gif = Path(a.output).resolve()
+        out_gif.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(staged_gif), str(out_gif))
 
         mp4_path = None
         if a.mp4:
@@ -351,11 +407,12 @@ def main():
         if a.preview:
             preview_path = Path(a.preview).resolve()
             preview_path.parent.mkdir(parents=True, exist_ok=True)
-            step = max(1, total_frames // 8)
+            indices = [int(round(i * (total_frames - 1) / 7)) for i in range(8)]
+            select_expr = "+".join(f"eq(n\\,{idx})" for idx in sorted(set(indices)))
             ff(
                 "-framerate", str(fps),
                 "-i", pattern,
-                "-vf", f"select='not(mod(n\\,{step}))',scale=360:-2,tile=4x2",
+                "-vf", f"select='{select_expr}',scale=360:-2,tile=4x2",
                 "-frames:v", "1",
                 "-q:v", "2",
                 str(preview_path),
