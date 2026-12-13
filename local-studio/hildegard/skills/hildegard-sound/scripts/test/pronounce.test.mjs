@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { auditPronunciation, normalizeAmericanNarration } from '../pronounce.mjs';
 import * as voice from '../voice.mjs';
 
@@ -112,5 +117,29 @@ describe('General American English pronunciation engine', () => {
     });
     assert.equal(r3.code, 2);
     assert.equal(r3.out.ok, false);
+  });
+
+  test('voice.mjs and sfx.mjs execute when invoked through symlinks', () => {
+    const scriptsDir = dirname(dirname(fileURLToPath(import.meta.url)));
+    const td = mkdtempSync(join(tmpdir(), 'hg-symlink-'));
+    try {
+      const linkDir = join(td, 'sound-link');
+      symlinkSync(scriptsDir, linkDir, 'dir');
+      const vOut = execFileSync(
+        process.execPath,
+        [join(linkDir, 'voice.mjs'), '--text', 'Euler at 60 fps.', '--audit-pronunciation'],
+        { encoding: 'utf8' },
+      );
+      const parsed = JSON.parse(vOut);
+      assert.equal(parsed.ok, true);
+      assert.match(parsed.text, /oy-ler/);
+      const sRes = spawnSync(process.execPath, [join(linkDir, 'sfx.mjs'), '--help'], {
+        encoding: 'utf8',
+      });
+      assert.equal(sRes.status, 0);
+      assert.match(`${sRes.stdout}${sRes.stderr}`, /--prompt/);
+    } finally {
+      rmSync(td, { recursive: true, force: true });
+    }
   });
 });
