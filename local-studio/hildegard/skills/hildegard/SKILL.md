@@ -51,7 +51,10 @@ image and video model.
 | A whole book | `references/books.md` here |
 | Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/method.md` |
 
-When a row names a skill, read only that skill unless it sends you elsewhere. Steps 3 and 6 below hold everywhere.
+For iterative work, combine the medium’s skill with **hildegard-loop**. Start with `--research`, record the
+source and observation behind each change, then check the render against both the brief and the reference.
+After a restart, use the saved `resume` command. Keep improving the best round until the goal is met or report
+the remaining constraint and failed checks. Steps 3 and 6 below hold everywhere.
 
 ## Quick path
 

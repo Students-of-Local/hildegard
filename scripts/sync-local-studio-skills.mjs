@@ -257,7 +257,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-loop': [
-    'First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start` from your working folder and follow the Quick path below, one change per round.',
+    'First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start --research` with the brief in the Quick path. Record a source before each change.',
     folder,
   ],
   'hildegard-design': [
