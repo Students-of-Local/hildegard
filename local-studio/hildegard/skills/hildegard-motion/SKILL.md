@@ -71,6 +71,7 @@ spec changes and the commands in order, and say it is unrendered.
 | photos with slow moves and captions, a memory reel | `slideshow.json` | 16 s |
 | an announcement in big type, a lyric, one phrase per beat | `kinetic.json` | 13 s |
 | custom motion, physics, data-driven batches, in Rust | `templates/fframes-title/src/main.rs`, with `references/fframes.md` | any |
+| launch film, 60 fps canvas/WebGL/CSS UI motion, mixed-media reel | `scripts/render_web.mjs`, with `references/launch-film.md` | any |
 
 `templates/README.md` says which words, colors and numbers each one takes. The photos in the slideshow, promo and title
 card are `sample:` placeholders drawn in code. **Replace them with the user's photos** (`"file": "photos/one.jpg"`,
