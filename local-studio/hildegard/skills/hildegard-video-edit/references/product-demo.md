@@ -44,3 +44,15 @@ Over 2% of box pixels must change by 32 levels on any RGB channel. At most a qua
 drift that far from the result in any picture during the hold. These are editing heuristics. A stable error
 message can pass. Check the exact words and the action yourself. For scrolling or live output, choose a
 stationary result such as the final test count, or inspect the moving passage frame by frame.
+
+## Launch-grade staging and dynamic zoom
+
+Raw full-screen recordings look flat and unreadable at social sizes. Use `scripts/stage_demo.py` to stage recordings onto a clean dark backdrop, ease smoothly (`3u^2 - 2u^3`) into the exact control or diff before the click, hold steady while the result settles, intercut triptych comparisons or reaction shots, and finish on a clean minimal end-card:
+
+```sh
+python3 -B <folder>/scripts/stage_demo.py timeline.json final.mp4 --preview sheet.jpg
+python3 -B <folder>/scripts/check_video.py final.mp4 --size 1920x1080 --fps 30 --lufs -14
+python3 -B <folder>/scripts/check_demo.py final.mp4 beats.json proof.png
+```
+
+Finish every zoom move before `result` in `beats.json` so the result box stays stationary during the 0.8 s hold. See `references/editing-craft.md` for J/L-cut overlaps, hook pacing, and SFX hit alignment.

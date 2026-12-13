@@ -22,7 +22,8 @@ If you read nothing else, do these steps.
 2. **Set the numbers.** Copy every number in the request: total length, size and aspect, frame rate, number of cuts,
    loudness. Defaults: 1920x1080 at the source frame rate, -14 LUFS for online video with music, -16 LUFS for speech,
    true peak under -1 dBTP.
-3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take.
+3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take, and use
+   `scripts/stage_demo.py` + `references/editing-craft.md` for smooth camera zooms, triptychs, J/L cuts, SFX hits, and clean end-cards.
    Long recordings (a screen, a talk, several cameras, an interview) to a short film:
    `references/long-recordings.md`. Clips into a reel with titles and music: `scripts/cut_reel.py` (below), or Recipe D in `references/recipes.md`
    when you can deliver only one bash script.
