@@ -69,10 +69,9 @@ describe('General American English pronunciation engine', () => {
     };
     let code;
     try {
-      code = await voice.main(
-        ['--text', 'Euler studied Thermopylae at 60 fps.', '--audit-pronunciation'],
-        { log: () => {} },
-      );
+      code = await voice.main(['--text', 'Euler studied Thermopylae at 60 fps.', '--audit-pronunciation'], {
+        log: () => {},
+      });
     } finally {
       process.stdout.write = orig;
     }

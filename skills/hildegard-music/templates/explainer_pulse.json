@@ -1,11 +1,7 @@
 {
   "name": "explainer_pulse",
   "note": "Crisp science and tech explainer bed (Kurzgesagt, Rational Animations, CGP Grey feel): bright plucked synth arpeggios, electric piano comping, round sub bass, and light pop percussion with clear midrange space for narration.",
-  "vary": [
-    "tempo 108 to 122",
-    "key C major, F major, or G major",
-    "mute drums during dense explanations"
-  ],
+  "vary": ["tempo 108 to 122", "key C major, F major, or G major", "mute drums during dense explanations"],
   "seed": 101,
   "tempo": 114,
   "key": "C major",

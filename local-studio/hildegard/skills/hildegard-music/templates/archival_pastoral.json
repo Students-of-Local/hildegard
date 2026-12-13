@@ -1,11 +1,7 @@
 {
   "name": "archival_pastoral",
   "note": "Unhurried archival documentary score (Ken Burns feel): fingerpicked nylon guitar, warm bowed strings, woody upright bass, and a lyrical solo violin over generous space for letters and narration.",
-  "vary": [
-    "tempo 62 to 76",
-    "key G major, D major, or F major",
-    "drop violin during voice-over letters"
-  ],
+  "vary": ["tempo 62 to 76", "key G major, D major, or F major", "drop violin during voice-over letters"],
   "seed": 1863,
   "tempo": 70,
   "key": "G major",

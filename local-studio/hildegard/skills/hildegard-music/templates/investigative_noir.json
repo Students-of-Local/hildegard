@@ -1,11 +1,7 @@
 {
   "name": "investigative_noir",
   "note": "Moody investigative documentary bed (Fern, Chuppl feel): dark strings, deep sub-bass pulse, sparse high bell pings, and restrained halftime drums for tension and mystery.",
-  "vary": [
-    "tempo 60 to 76",
-    "key E minor, D minor, or A minor",
-    "mute drums for quiet dossier reveals"
-  ],
+  "vary": ["tempo 60 to 76", "key E minor, D minor, or A minor", "mute drums for quiet dossier reveals"],
   "seed": 404,
   "tempo": 68,
   "key": "E minor",

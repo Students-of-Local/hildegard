@@ -22,7 +22,13 @@ export const DEMO_BATTLE_SPEC = {
   rivers: [
     {
       name: 'Aufidus River',
-      points: [[120, 260], [580, 210], [1080, 270], [1640, 200], [1900, 170]],
+      points: [
+        [120, 260],
+        [580, 210],
+        [1080, 270],
+        [1640, 200],
+        [1900, 170],
+      ],
     },
   ],
   landmarks: [
@@ -92,19 +98,31 @@ export const DEMO_BATTLE_SPEC = {
       faction: 'carthage',
       start_t: 3.0,
       end_t: 8.0,
-      points: [[650, 460], [670, 560], [790, 540]],
+      points: [
+        [650, 460],
+        [670, 560],
+        [790, 540],
+      ],
     },
     {
       faction: 'carthage',
       start_t: 3.0,
       end_t: 8.0,
-      points: [[1270, 460], [1250, 560], [1130, 540]],
+      points: [
+        [1270, 460],
+        [1250, 560],
+        [1130, 540],
+      ],
     },
     {
       faction: 'carthage',
       start_t: 4.0,
       end_t: 9.5,
-      points: [[450, 780], [720, 860], [960, 680]],
+      points: [
+        [450, 780],
+        [720, 860],
+        [960, 680],
+      ],
     },
   ],
   clashes: [
@@ -114,9 +132,13 @@ export const DEMO_BATTLE_SPEC = {
     { x: 960, y: 590, start_t: 8.8, end_t: 11.5 },
   ],
   phases: [
-    { start_t: 0, end_t: 4.0, caption: 'Phase 1: Roman legions drive into Hannibal\'s bowed center' },
+    { start_t: 0, end_t: 4.0, caption: "Phase 1: Roman legions drive into Hannibal's bowed center" },
     { start_t: 4.0, end_t: 8.0, caption: 'Phase 2: African columns wheel inward onto the Roman flanks' },
-    { start_t: 8.0, end_t: 12.0, caption: 'Phase 3: Hasdrubal\'s cavalry seals the rear — double envelopment' },
+    {
+      start_t: 8.0,
+      end_t: 12.0,
+      caption: "Phase 3: Hasdrubal's cavalry seals the rear — double envelopment",
+    },
   ],
 };
 
@@ -487,7 +509,9 @@ function cliMain(argv) {
   const spec = argv[0] === '--demo' ? DEMO_BATTLE_SPEC : JSON.parse(readFileSync(argv[0], 'utf8'));
   const html = buildBattleMapHtml(spec);
   writeFileSync(argv[1], html, 'utf8');
-  process.stdout.write(`${JSON.stringify({ ok: true, out: argv[1], title: spec.title, duration_s: spec.duration_s })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ ok: true, out: argv[1], title: spec.title, duration_s: spec.duration_s })}\n`,
+  );
   return 0;
 }
 

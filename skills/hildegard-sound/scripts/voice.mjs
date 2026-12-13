@@ -560,7 +560,9 @@ export async function main(argv, deps = {}) {
       const prep = prepareText(opts.text ?? read(opts.file));
       const text = prep.text;
       if (prep.warnings.length > 0) {
-        log(`pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`);
+        log(
+          `pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`,
+        );
       }
       let winner = null;
       for (const candidate of AUTO_ORDER) {
@@ -611,7 +613,9 @@ export async function main(argv, deps = {}) {
     const prep = prepareText(opts.text ?? read(opts.file));
     const text = prep.text;
     if (prep.warnings.length > 0) {
-      log(`pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`);
+      log(
+        `pronunciation audit: ${prep.warnings.length} warning(s): ${prep.warnings.map((w) => w.token).join(', ')}`,
+      );
     }
     const chunks = splitText(text, spec.maxChars);
     if (chunks.length === 0) throw new CliError(EXIT.ARGS, 'the text is empty');

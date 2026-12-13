@@ -34,8 +34,18 @@ export const DEMO_PROOF_SPEC = {
   },
   steps: [
     { start_t: 0, end_t: 2.0, equation: 'T(x) = A x', note: 'Start with the standard orthonormal grid' },
-    { start_t: 2.0, end_t: 6.5, equation: 'A = [[1.6, 0.7], [0.0, 1.1]]', note: 'Apply the linear shear smoothly across the plane' },
-    { start_t: 6.5, end_t: 10.0, equation: 'A v = lambda v', note: 'Vectors along the horizontal axis scale cleanly without rotating' },
+    {
+      start_t: 2.0,
+      end_t: 6.5,
+      equation: 'A = [[1.6, 0.7], [0.0, 1.1]]',
+      note: 'Apply the linear shear smoothly across the plane',
+    },
+    {
+      start_t: 6.5,
+      end_t: 10.0,
+      equation: 'A v = lambda v',
+      note: 'Vectors along the horizontal axis scale cleanly without rotating',
+    },
   ],
 };
 
@@ -50,7 +60,10 @@ export function buildMathProofHtml(rawSpec) {
     duration_s: Number(rawSpec.duration_s ?? 10),
     width: Number(rawSpec.width ?? 1920),
     height: Number(rawSpec.height ?? 1080),
-    matrix: rawSpec.matrix ?? [[1.5, 0.5], [0, 1]],
+    matrix: rawSpec.matrix ?? [
+      [1.5, 0.5],
+      [0, 1],
+    ],
     transform_start_t: Number(rawSpec.transform_start_t ?? 1.5),
     transform_end_t: Number(rawSpec.transform_end_t ?? 6.0),
     vectors: rawSpec.vectors ?? [],
@@ -280,7 +293,9 @@ function cliMain(argv) {
   const spec = argv[0] === '--demo' ? DEMO_PROOF_SPEC : JSON.parse(readFileSync(argv[0], 'utf8'));
   const html = buildMathProofHtml(spec);
   writeFileSync(argv[1], html, 'utf8');
-  process.stdout.write(`${JSON.stringify({ ok: true, out: argv[1], title: spec.title, duration_s: spec.duration_s })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({ ok: true, out: argv[1], title: spec.title, duration_s: spec.duration_s })}\n`,
+  );
   return 0;
 }
 

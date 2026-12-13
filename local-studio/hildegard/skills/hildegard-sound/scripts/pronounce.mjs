@@ -317,26 +317,113 @@ const UNITS = [
 ];
 
 const EXP_ORDINAL = {
-  '2': 'squared',
-  '3': 'cubed',
-  '4': 'to the fourth',
-  '5': 'to the fifth',
-  '6': 'to the sixth',
-  '7': 'to the seventh',
-  '8': 'to the eighth',
-  '9': 'to the ninth',
-  '10': 'to the tenth',
-  '12': 'to the twelfth',
+  2: 'squared',
+  3: 'cubed',
+  4: 'to the fourth',
+  5: 'to the fifth',
+  6: 'to the sixth',
+  7: 'to the seventh',
+  8: 'to the eighth',
+  9: 'to the ninth',
+  10: 'to the tenth',
+  12: 'to the twelfth',
 };
 
 const KNOWN_SAFE_CAPS = new Set([
-  'I', 'A', 'US', 'UK', 'AI', 'UI', 'UX', 'TV', 'ID', 'OK', 'AM', 'PM', 'DC', 'NY', 'PA', 'CA', 'TX',
-  'NASA', 'DARPA', 'MIT', 'FBI', 'CIA', 'NSA', 'IRS', 'SEC', 'FDA', 'EPA', 'CPU', 'GPU', 'TPU', 'RAM',
-  'ROM', 'SSD', 'HDD', 'USB', 'LED', 'LCD', 'OLED', 'HDMI', 'HTTP', 'HTTPS', 'HTML', 'CSS', 'JSON',
-  'YAML', 'TOML', 'SQL', 'API', 'SDK', 'CLI', 'GUI', 'MCP', 'LLM', 'LLMS', 'VLM', 'OCR', 'TTS', 'SFX',
-  'FPS', 'BPM', 'PCM', 'WAV', 'MP3', 'AAC', 'SVG', 'PNG', 'JPG', 'PDF', 'STL', 'CAD', 'PCB', 'DFM',
-  'RTL', 'FPGA', 'ASIC', 'CUDA', 'VRAM', 'DRAM', 'SRAM', 'NVME', 'PCIE', 'NATO', 'GDP', 'WWI', 'WWII',
-  'BC', 'BCE', 'AD', 'CE', 'UN', 'EU', 'LUFS', 'DB', 'DBTP',
+  'I',
+  'A',
+  'US',
+  'UK',
+  'AI',
+  'UI',
+  'UX',
+  'TV',
+  'ID',
+  'OK',
+  'AM',
+  'PM',
+  'DC',
+  'NY',
+  'PA',
+  'CA',
+  'TX',
+  'NASA',
+  'DARPA',
+  'MIT',
+  'FBI',
+  'CIA',
+  'NSA',
+  'IRS',
+  'SEC',
+  'FDA',
+  'EPA',
+  'CPU',
+  'GPU',
+  'TPU',
+  'RAM',
+  'ROM',
+  'SSD',
+  'HDD',
+  'USB',
+  'LED',
+  'LCD',
+  'OLED',
+  'HDMI',
+  'HTTP',
+  'HTTPS',
+  'HTML',
+  'CSS',
+  'JSON',
+  'YAML',
+  'TOML',
+  'SQL',
+  'API',
+  'SDK',
+  'CLI',
+  'GUI',
+  'MCP',
+  'LLM',
+  'LLMS',
+  'VLM',
+  'OCR',
+  'TTS',
+  'SFX',
+  'FPS',
+  'BPM',
+  'PCM',
+  'WAV',
+  'MP3',
+  'AAC',
+  'SVG',
+  'PNG',
+  'JPG',
+  'PDF',
+  'STL',
+  'CAD',
+  'PCB',
+  'DFM',
+  'RTL',
+  'FPGA',
+  'ASIC',
+  'CUDA',
+  'VRAM',
+  'DRAM',
+  'SRAM',
+  'NVME',
+  'PCIE',
+  'NATO',
+  'GDP',
+  'WWI',
+  'WWII',
+  'BC',
+  'BCE',
+  'AD',
+  'CE',
+  'UN',
+  'EU',
+  'LUFS',
+  'DB',
+  'DBTP',
 ]);
 
 function expandScientificAndCurrency(text) {
@@ -442,7 +529,10 @@ export function normalizeAmericanNarration(input, opts = {}) {
   });
 
   // 5. Collapse extra whitespace while keeping paragraph pauses clean
-  text = text.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.;:!?])/g, '$1').trim();
+  text = text
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([,.;:!?])/g, '$1')
+    .trim();
 
   // 6. Audit for remaining high-risk tokens that neural TTS may mispronounce
   const warnings = auditPronunciation(text, merged);
@@ -517,7 +607,9 @@ function cliMain(argv) {
   const raw = text ?? readFileSync(file, 'utf8');
   const lexicon = lexiconPath ? JSON.parse(readFileSync(lexiconPath, 'utf8')) : {};
   const result = normalizeAmericanNarration(raw, { accent, lexicon });
-  process.stdout.write(`${JSON.stringify(auditOnly ? { ok: true, accent: result.accent, warnings: result.warnings, replacementCount: result.replacements.length } : { ok: true, ...result }, null, 2)}\n`);
+  process.stdout.write(
+    `${JSON.stringify(auditOnly ? { ok: true, accent: result.accent, warnings: result.warnings, replacementCount: result.replacements.length } : { ok: true, ...result }, null, 2)}\n`,
+  );
   return 0;
 }
 

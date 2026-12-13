@@ -28,4 +28,4 @@ Every site built with **hildegard-web** must win on four fronts simultaneously: 
 
 - **Three widths x two schemes:** capture and visually inspect Playwright screenshots at **390px (phone)**, **820px (tablet)**, and **1440px (desktop)** in both **light and dark** color schemes before shipping.
 - **Zero horizontal overflow:** enforce `overflow-x: clip` on `html, body` (never `100vw`, never `overflow-x: hidden`), `>= 44x44px` tap targets on mobile, `>= 16px` readable body text, and WCAG AA contrast (`4.5:1` body, `3:1` large) across every state.
-- **Unified web + poster token contract:** share one `:root` token set (`--bg`, `--surface`, `--ink`, `--muted`, `--accent`, `--font-head`, `--font-body`) between **hildegard-web** landing pages and **hildegard-design** posters/social cards (`scripts/build_editorial.mjs`) so print, social, and web look built by one studio.
+- **Unified web + poster token contract:** share one `:root` token set (`--bg`, `--surface`, `--ink`, `--muted`, `--accent`, `--font-head`, `--font-body`) between **hildegard-web** landing pages and **hildegard-design** posters/social cards so print, social, and web look built by one studio.
