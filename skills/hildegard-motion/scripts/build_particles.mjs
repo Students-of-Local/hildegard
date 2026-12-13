@@ -7,6 +7,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const SHAPES = new Set(['jellyfish', 'manta', 'nautilus', 'seahorse', 'galaxy', 'lotus', 'torus']);
@@ -478,7 +479,7 @@ export function renderHtml(spec) {
 `;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args.includes('--help') || args.includes('-h')) {
     process.stderr.write('usage: node build_particles.mjs spec.json out.html\n');

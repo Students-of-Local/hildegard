@@ -140,6 +140,7 @@ function startChromium(browser, width, height, userDataDir) {
   const args = [
     '--headless=new',
     '--disable-gpu',
+    '--enable-unsafe-swiftshader',
     '--disable-dev-shm-usage',
     '--remote-debugging-port=0',
     '--remote-debugging-address=127.0.0.1',
@@ -364,7 +365,7 @@ async function main() {
         const ev = await cdp.send(
           'Runtime.evaluate',
           {
-            expression: `Promise.resolve(window.renderAt(${t.toFixed(9)}, ${k}, ${cfg.fps})).then(() => window.__hildegardCanvas.toDataURL('image/png').slice(22))`,
+            expression: `Promise.resolve(window.renderAt(${t.toFixed(9)}, ${k}, ${cfg.fps})).then(() => window.__hildegardCanvas.toDataURL('image/png'))`,
             awaitPromise: true,
             returnByValue: true,
           },
@@ -374,7 +375,11 @@ async function main() {
           const desc = ev.exceptionDetails.exception?.description || ev.exceptionDetails.text;
           throw new Error(`window.renderAt(${t.toFixed(4)}, ${k}) threw: ${desc}`);
         }
-        return Buffer.from(ev.result.value, 'base64');
+        const dataUrl = ev.result?.value;
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
+          throw new Error(`window.__hildegardCanvas.toDataURL() did not return a PNG at frame ${k}`);
+        }
+        return Buffer.from(dataUrl.slice(22), 'base64');
       }
       const ev = await cdp.send(
         'Runtime.evaluate',

@@ -20,7 +20,11 @@ import tempfile
 import wave
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    sys.stderr.write("cinema_mix.py: numpy is required (pip install numpy)\n")
+    sys.exit(1)
 
 SR = 48000
 FFMPEG = shutil.which("ffmpeg")
@@ -112,10 +116,6 @@ def write_stereo_wav(path, stereo):
 
 
 def one_pole_lp(x, cutoff_hz):
-    rc = 1.0 / (2.0 * math.pi * max(20.0, cutoff_hz))
-    dt = 1.0 / SR
-    a = dt / (rc + dt)
-    # Vectorized chunked smoothing via FFT Gaussian/Butterworth-style rolloff for speed & zero scipy dep
     n = len(x)
     freqs = np.fft.rfftfreq(n, d=1.0 / SR)
     H = 1.0 / np.sqrt(1.0 + (freqs / max(20.0, cutoff_hz)) ** 4)
@@ -277,6 +277,8 @@ def main():
         video_path = Path(a.video).resolve()
         if not video_path.is_file():
             die(f"video file not found: {video_path}")
+        if video_path == out_path:
+            die("--video and output path must not be the same file")
 
     lufs = num(spec.get("lufs", -14.0), "lufs", -30.0, -5.0)
     peak = num(spec.get("peak", -1.5), "peak", -6.0, 0.0)

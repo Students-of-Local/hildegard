@@ -8,6 +8,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const KINDS = new Set(['stat', 'spike', 'compare', 'quote']);
@@ -70,6 +71,7 @@ export function validateSpec(raw) {
     const source = str(b.source ?? '', `beats[${i}].source`, 90);
     const unit = str(b.unit ?? '', `beats[${i}].unit`, 24);
     const date = str(b.date ?? '', `beats[${i}].date`, 40);
+    const quote = str(b.quote ?? '', `beats[${i}].quote`, 240);
     const value = b.value !== undefined ? num(b.value, `beats[${i}].value`, -1e9, 1e9) : null;
     const fromValue = b.from_value !== undefined ? num(b.from_value, `beats[${i}].from_value`, -1e9, 1e9) : 0;
 
@@ -106,6 +108,7 @@ export function validateSpec(raw) {
       source,
       unit,
       date,
+      quote,
       value,
       fromValue,
       series,
@@ -634,7 +637,7 @@ export function renderHtml(spec) {
     ctx.fillStyle = ACCENT;
     ctx.fillRect(PAD_X, vizTop + 10, 6, Math.round(vizH * 0.72 * settle));
     const qFit = fitTextBlock(
-      beat.date || beat.headline,
+      beat.quote || beat.date || beat.headline,
       CONTENT_W - 44,
       5,
       Math.round(H * 0.036),
@@ -681,7 +684,7 @@ export function renderHtml(spec) {
 `;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args.includes('--help') || args.includes('-h')) {
     process.stderr.write('usage: node build_explainer.mjs spec.json out.html\n');

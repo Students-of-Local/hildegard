@@ -8,6 +8,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const MODES = new Set(['site', 'poster']);
@@ -102,9 +103,10 @@ export function renderHtml(spec) {
         .join('')}</dl>`
     : '';
 
+  const primaryHref = spec.storyTitle || spec.storyBody ? '#story' : '#meta';
   const ctaHtml =
     spec.cta || spec.secondaryCta
-      ? `<div class="actions">${spec.cta ? `<a class="btn btn-primary" href="#story">${esc(spec.cta)}</a>` : ''}${
+      ? `<div class="actions">${spec.cta ? `<a class="btn btn-primary" href="${primaryHref}">${esc(spec.cta)}</a>` : ''}${
           spec.secondaryCta ? `<a class="btn btn-ghost" href="#meta">${esc(spec.secondaryCta)}</a>` : ''
         }</div>`
       : '';
@@ -414,8 +416,11 @@ h1 {
       ctx.strokeStyle = hexRgba(accent, 0.18 + (k % 3 === 0 ? 0.55 : 0.15));
       ctx.lineWidth = k % 3 === 0 ? 2 : 1;
       ctx.stroke();
-      const px = cx + Math.cos(k * 1.3) * r * 1.35;
-      const py = cy + Math.sin(k * 1.3) * r * 0.62;
+      const rot = -0.18;
+      const lx = Math.cos(k * 1.3) * r * 1.35;
+      const ly = Math.sin(k * 1.3) * r * 0.62;
+      const px = cx + lx * Math.cos(rot) - ly * Math.sin(rot);
+      const py = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
       ctx.fillStyle = accent;
       ctx.beginPath();
       ctx.arc(px, py, k % 3 === 0 ? 4 : 2.2, 0, Math.PI * 2);
@@ -455,7 +460,7 @@ h1 {
 `;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   if (args.length !== 2 || args.includes('--help') || args.includes('-h')) {
     process.stderr.write('usage: node build_editorial.mjs spec.json out.html\n');

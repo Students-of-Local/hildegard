@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -10,9 +18,17 @@ const py = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'pyth
 const buildExplainer = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/build_explainer.mjs');
 const buildParticles = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/build_particles.mjs');
 const buildEditorial = resolve(import.meta.dirname, '../skills/hildegard-design/scripts/build_editorial.mjs');
+const renderWeb = resolve(import.meta.dirname, '../skills/hildegard-motion/scripts/render_web.mjs');
 const checkDesign = resolve(import.meta.dirname, '../skills/hildegard-design/scripts/check_design.py');
 const cinemaMix = resolve(import.meta.dirname, '../skills/hildegard-sound/scripts/cinema_mix.py');
 const measureAudio = resolve(import.meta.dirname, '../skills/hildegard-sound/scripts/measure.py');
+
+function hasChromium(): boolean {
+  for (const b of ['chromium', 'chromium-browser', 'google-chrome', 'chrome']) {
+    if (spawnSync(b, ['--version'], { encoding: 'utf8' }).status === 0) return true;
+  }
+  return false;
+}
 
 function hasFfmpeg(): boolean {
   return spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
@@ -242,6 +258,60 @@ test('cinema_mix.py builds a 4-layer mastered soundtrack with voice, room tone, 
       encoding: 'utf8',
     });
     assert.equal(meas.status, 0, meas.stdout + meas.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('builder CLI guards work from paths containing spaces and render_web.mjs supports WebGL + canvasFast', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'hg-space-'));
+  try {
+    const spaced = join(dir, 'Application Support');
+    mkdirSync(spaced, { recursive: true });
+    const copied = join(spaced, 'build_editorial.mjs');
+    copyFileSync(buildEditorial, copied);
+    const spec = join(spaced, 'ed.json');
+    const out = join(spaced, 'ed.html');
+    writeFileSync(spec, JSON.stringify({ brand: 'SPACE', title: 'Path Safety Test' }));
+    const res = spawnSync(process.execPath, [copied, spec, out], { encoding: 'utf8' });
+    assert.equal(res.status, 0, res.stderr);
+    assert.ok(existsSync(out));
+    assert.equal(JSON.parse(res.stdout).ok, true);
+
+    if (!hasFfmpeg() || !hasChromium()) {
+      t.skip('ffmpeg or chromium not available');
+      return;
+    }
+    const webglHtml = join(dir, 'gl.html');
+    const webglMp4 = join(dir, 'gl.mp4');
+    writeFileSync(
+      webglHtml,
+      `<!doctype html><html><body style="margin:0"><canvas id="c" width="160" height="90"></canvas><script>
+      const c = document.getElementById('c');
+      const gl = c.getContext('webgl2', { preserveDrawingBuffer: true }) || c.getContext('webgl', { preserveDrawingBuffer: true });
+      if (!gl) throw new Error('NO_WEBGL_CONTEXT');
+      window.__hildegardCanvas = c;
+      window.renderAt = (t) => { gl.clearColor(0.1 + t * 0.4, 0.25, 0.45, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
+      </script></body></html>`,
+    );
+    const rw = spawnSync(
+      process.execPath,
+      [
+        renderWeb,
+        webglHtml,
+        webglMp4,
+        '--seconds',
+        '0.2',
+        '--fps',
+        '10',
+        '--size',
+        '160x90',
+        '--verify-determinism',
+      ],
+      { encoding: 'utf8', timeout: 60000 },
+    );
+    assert.equal(rw.status, 0, rw.stderr);
+    assert.equal(JSON.parse(rw.stdout).ok, true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
