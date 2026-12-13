@@ -7,9 +7,9 @@
 
 </div>
 
-Hildegard is a collection of creative-craft skills and scripts for AI agents: Claude, Gemini Neon, Codex and smaller
-local models. Each skill tells an agent how to do one kind of creative work well, and its scripts measure the result
-(size, loudness, contrast, fit) so the agent checks the piece before you see it.
+Hildegard is a collection of creative-craft skills and scripts for AI agents: Gemini Neon, Codex, DeepSeek, Qwen, LFM
+and other local or frontier models. Each skill tells an agent how to do one kind of creative work well, and its scripts
+measure the result (size, loudness, contrast, fit) so the agent checks the piece before you see it.
 
 > [!NOTE]
 > **The Hildegard app is retired.** The app (its server, studio, desktop shell, voice engine and ComfyUI nodes) was
@@ -55,40 +55,16 @@ and Pillow. Each skill names what it needs.
 
 ## Install
 
-**Claude Code.** Add this repository as a plugin marketplace, then install the plugin:
-
-```text
-/plugin marketplace add Students-of-Local/hildegard
-/plugin install hildegard@hildegard
-```
-
-**Gemini and Antigravity.** Copy the skill folders into the Antigravity CLI's skills folder, or link each one into
-the Gemini CLI. [GEMINI.md](GEMINI.md) has the answer rules for Gemini 4 Neon; copy it to `~/.gemini/GEMINI.md` or
-keep it at a project's root:
+Install all Hildegard skills with one command:
 
 ```sh
-git clone https://github.com/Students-of-Local/hildegard
-mkdir -p ~/.gemini/config/skills
-cp -r hildegard/skills/* ~/.gemini/config/skills/            # agy
-for d in hildegard/skills/*/; do gemini skills link "$d"; done  # Gemini CLI
+npx skills add Students-of-Local/hildegard
 ```
-
-**Local Studio.** Install the plugin in [`local-studio/hildegard`](local-studio/hildegard/), a copy of the craft
-skills with Local Studio commands (`/hildegard`, `/film`, `/art`, `/sound` and others):
-
-```sh
-local-studio plugin install hildegard/local-studio/hildegard
-```
-
-**Any other agent.** Copy the folders in `skills/` to wherever your agent reads skills, or point it at one
-`SKILL.md`. Each skill works on its own: `node scripts/pack-skills.mjs` writes one zip per skill for claude.ai and
-ChatGPT, which take one skill folder at a time.
 
 ## How to use
 
 Ask for the work in plain words ("cut these three clips into a 30-second reel", "a poster for Saturday's bake sale").
-The agent loads the matching skill, follows it, runs its checks and tells you what passed. In Claude Code you can
-also start with `/hildegard`.
+The agent loads the matching skill, follows it, runs its checks and tells you what passed.
 
 ## Scripts
 
