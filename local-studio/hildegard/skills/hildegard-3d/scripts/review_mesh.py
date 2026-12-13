@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Checks a 3D model for the faults that sink a print or a viewing model, and draws a turntable sheet to look at.
 
-    python review_mesh.py SPEC.json
+    python review_mesh.py SPEC.json [--strict]
+
+Use passed for the artifact verdict. The failed list names each failed check.
+With --strict a failed check exits 1. Warnings still need inspection.
 
 SPEC is {"path": str, "sheet": str or null, "print": bool, "size_mm": [x, y, z] or null, "bed_mm": [x, y, z] or
 null, "max_triangles": int or null, "up": "z" or "y" or null}, and for a print, optionally:
@@ -962,8 +965,12 @@ def draw_sheet(m, path, printing=False, panels=()):
 
 
 def main():
+    strict = "--strict" in sys.argv[1:]
     try:
-        with open(sys.argv[1], encoding="utf-8") as f:
+        args = [a for a in sys.argv[1:] if a != "--strict"]
+        if len(args) != 1:
+            raise ValueError("usage: review_mesh.py SPEC.json [--strict]")
+        with open(args[0], encoding="utf-8") as f:
             spec = json.load(f)
         fmt, v, f, labels, names = read_model(spec["path"])
         m = measure(v, f, spec, fmt, labels, names)
@@ -993,9 +1000,15 @@ def main():
         if spec.get("sheet"):
             draw_sheet(m, spec["sheet"], bool(spec.get("print")), panels)
             info["sheet"] = spec["sheet"]
-        print(json.dumps({"ok": True, "kind": "mesh", "info": info, "checks": checks}))
+        failed = [c["id"] for c in checks if c["status"] == "fail"]
+        print(json.dumps({"passed": not failed, "failed": failed, "ok": True,
+                          "kind": "mesh", "info": info, "checks": checks}))
+        if failed and strict:
+            sys.exit(1)
     except Exception as e:  # noqa: BLE001 — every failure becomes an answer the caller can show
-        print(json.dumps({"ok": False, "error": str(e) or type(e).__name__}))
+        print(json.dumps({"ok": False, "passed": False, "error": str(e) or type(e).__name__}))
+        if strict:
+            sys.exit(1)
 
 
 if __name__ == "__main__":
