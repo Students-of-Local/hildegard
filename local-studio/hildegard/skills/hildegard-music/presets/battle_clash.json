@@ -1,6 +1,6 @@
 {
   "name": "battle_clash",
-  "note": "Tactical engagement impact combining a low war-drum thump with a crisp metallic clash for animated battle maps (Kings and Generals, Epic History TV feel).",
+  "note": "Tactical engagement impact combining a low war-drum thump with a crisp metallic clash for animated battle maps (Kings and Generals, Epic History TV feel). Vary: layers[0].freq (95 to 140 Hz) and layers[1].gain_db (-14 to -5).",
   "seed": 216,
   "layers": [
     {

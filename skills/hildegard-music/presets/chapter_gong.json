@@ -1,6 +1,6 @@
 {
   "name": "chapter_gong",
-  "note": "Deep resonant harmonic swell for documentary chapter cards and act transitions (Fern, Epic History TV, Ken Burns feel).",
+  "note": "Deep resonant harmonic swell for documentary chapter cards and act transitions (Fern, Epic History TV, Ken Burns feel). Vary: layers[0].freq (75 to 130 Hz) and master.reverb.room (0.5 to 0.95).",
   "seed": 42,
   "layers": [
     {
