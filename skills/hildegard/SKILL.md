@@ -44,6 +44,7 @@ image and video model.
 | Nonfiction, research writing, an academic paper (APA, Chicago, MLA) | `references/nonfiction-academic.md` here |
 | A whole book | `references/books.md` here |
 | Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/method.md` |
+| Choosing the right workflow for Small (1B-9B), Medium (14B-35B), or Frontier models, or wiring Hildegard's pre/post enforcement hooks | `references/model-tiers.md` here |
 
 For iterative work, combine the medium’s skill with **hildegard-loop**. Start with `--research`, record the
 source and observation behind each change, then check the render against both the brief and the reference.
