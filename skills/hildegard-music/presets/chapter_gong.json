@@ -1,0 +1,38 @@
+{
+  "name": "chapter_gong",
+  "note": "Deep resonant harmonic swell for documentary chapter cards and act transitions (Fern, Epic History TV, Ken Burns feel).",
+  "seed": 42,
+  "layers": [
+    {
+      "source": "sine",
+      "freq": 98,
+      "dur": 2.4,
+      "env": { "points": [[0, 0], [0.03, 1], [0.4, 0.65], [2.4, 0]], "curve": "exp" }
+    },
+    {
+      "source": "sine",
+      "freq": 196,
+      "dur": 2.0,
+      "env": { "points": [[0, 0], [0.04, 0.8], [2.0, 0]], "curve": "exp" },
+      "gain_db": -7
+    },
+    {
+      "source": "sine",
+      "freq": 294,
+      "dur": 1.6,
+      "env": { "points": [[0, 0], [0.05, 0.6], [1.6, 0]], "curve": "exp" },
+      "gain_db": -12
+    },
+    {
+      "source": "pink",
+      "dur": 0.35,
+      "filter": { "type": "bandpass", "cutoff": 650, "q": 1.2 },
+      "env": { "points": [[0, 0], [0.02, 1], [0.35, 0]] },
+      "gain_db": -14
+    }
+  ],
+  "master": {
+    "reverb": { "mix": 0.35, "room": 0.85, "damp": 0.4 },
+    "loudness": { "lufs": -20, "true_peak": -1 }
+  }
+}

@@ -64,7 +64,7 @@ The same recipe and seed always give the same file.
 |---|---|
 | a UI click, toggle, pop, notification, alert, error, success | `ui_click`, `ui_toggle`, `bubble_pop`, `notification_chime`, `alarm_beeps`, `error_buzz`, `success_jingle` |
 | a game sound: coin, laser, sparkle | `coin`, `laser`, `magic_sparkle` |
-| a transition: pass-by, rise, hit, scene change | `whoosh`, `riser`, `impact_hit`, `swell`, `thunder` |
+| a transition: pass-by, rise, hit, scene change, map glide, data tick, battle clash, chapter gong | `whoosh`, `riser`, `impact_hit`, `swell`, `thunder`, `map_slide`, `data_tick`, `battle_clash`, `chapter_gong` |
 | footsteps, a knock, typing, a camera, a page, a heartbeat | `footsteps_wood`, `door_knock`, `typewriter`, `camera_shutter`, `page_turn`, `heartbeat` |
 | ambience: rain, wind, fire | `rain_bed`, `wind`, `fire_crackle` |
 | a quiet bed under a spoken announcement, a church or school video | `church_announcement` |
@@ -76,6 +76,11 @@ The same recipe and seed always give the same file.
 | a hymn, a worship or memorial piece in four parts | `hymn_chorale` |
 | a 15 second radio or ad bed | `radio_jingle_15s` |
 | a lullaby, a music box, a family video | `waltz_music_box` |
+| science, AI, or tech explainer bed (Kurzgesagt, Rational Animations, CGP Grey feel) | `explainer_pulse` |
+| math or physics derivation bed (3Blue1Brown, Physics and Animation feel) | `math_contemplation` |
+| moody investigative documentary bed (fern, Chuppl feel) | `investigative_noir` |
+| animated historical battle map score (Kings and Generals, HistoryMarche, Epic History TV feel) | `war_room_march` |
+| archival photo and primary-source documentary score (Ken Burns feel) | `archival_pastoral` |
 
 | a long calming bed: ocean, rain, wind, a creek, crickets, a fire, brown or pink noise | `ocean_beach`, `rain_roof_light`, `rain_roof_heavy`, `rain_leaves`, `rain_storm_build`, `wind_gentle`, `wind_strong`, `creek`, `crickets_night`, `campfire`, `brown_noise`, `pink_noise`, `white_noise` in `soundscapes/` |
 | binaural beats (headphones) or isochronic tones (speakers) | `binaural_delta_3hz`, `binaural_theta_6hz`, `binaural_alpha_10hz`, `binaural_beta_14hz`, `binaural_wind_down`, `isochronic_10hz`, `isochronic_wind_down` |

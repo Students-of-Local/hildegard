@@ -1,0 +1,39 @@
+{
+  "name": "map_slide",
+  "note": "Crisp parchment or chart glide for animated historical maps and archival document transitions. Vary: dur (0.35 to 0.9 s) and bandpass cutoff.",
+  "seed": 11,
+  "layers": [
+    {
+      "source": "pink",
+      "stereo": true,
+      "dur": 0.55,
+      "filter": {
+        "type": "bandpass",
+        "cutoff": [[0, 900], [0.22, 2600], [0.55, 1100]],
+        "q": 1.8,
+        "poles": 4
+      },
+      "env": {
+        "points": [[0, 0], [0.12, 1], [0.4, 0.55], [0.55, 0]]
+      }
+    },
+    {
+      "source": "white",
+      "dur": 0.3,
+      "start": 0.04,
+      "filter": {
+        "type": "highpass",
+        "cutoff": 3800,
+        "q": 0.9
+      },
+      "env": {
+        "points": [[0, 0], [0.08, 1], [0.3, 0]]
+      },
+      "gain_db": -14
+    }
+  ],
+  "master": {
+    "reverb": { "mix": 0.08, "room": 0.3 },
+    "loudness": { "lufs": -22, "true_peak": -1 }
+  }
+}
