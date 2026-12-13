@@ -23,8 +23,13 @@ did not get.
 2. **Get the voice.** The user's own recording, cleaned:
    `python3 scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). No recording and no budget:
-   `node scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro offline CPU, Apache-2.0, free for commercial use;
-   or `--engine local --url http://127.0.0.1:8880/v1/audio/speech` for a self-hosted GPU TTS server; label AI voice).
+   `node scripts/voice.mjs --engine auto --file script.txt --out voice.wav` (strict SOTA-first ladder: local loopback
+   neural TTS server running Chatterbox / Qwen3-TTS / Orpheus 3B / F5-TTS / Dia 1.6B on Linux GPU or Apple Silicon Mac
+   -> free Resemble AI Chatterbox -> free natural Edge Multilingual Neural CDN voice `en-US-AndrewMultilingualNeural`;
+   label AI voice). **Never silently downgrade** finished narration to Web Speech API (`speechSynthesis`), `espeak`,
+   macOS `say`, robotic `piper`, or flat default `kokoro`: if no SOTA voice engine is reachable, fail loudly and tell
+   the user how to start a local SOTA server or install `edge-tts`. Only pass `--engine kokoro` if the user explicitly
+   asks for an offline CPU-only draft.
 3. **Get the effects.** Record your own, search zero-key CC0 audio via [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<sound>" --sources sfx --json`), or for Freesound CC0 recordings:
    `FREESOUND_API_KEY=... node scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
    (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.

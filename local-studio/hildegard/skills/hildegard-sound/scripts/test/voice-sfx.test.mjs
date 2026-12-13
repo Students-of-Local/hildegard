@@ -89,7 +89,7 @@ describe('voice parseArgs', () => {
       );
     });
   test('edge gets its own default voice', () => {
-    assert.equal(voice.parseArgs([...ok, '--engine', 'edge']).voice, 'en-US-AriaNeural');
+    assert.equal(voice.parseArgs([...ok, '--engine', 'edge']).voice, 'en-US-AndrewMultilingualNeural');
   });
   test('list voices needs no text', () => {
     assert.deepEqual(voice.parseArgs(['--list-voices']), { listVoices: true, engine: 'kokoro' });
@@ -270,10 +270,57 @@ describe('voice main', () => {
     try {
       const r = await runCli(voice, ['--engine', 'edge', '--text', 'Hi.', '--out', join(dir, 'e.wav')]);
       assert.equal(r.code, EXIT.UNAVAILABLE);
-      assert.equal(r.summary.next, 'kokoro');
+      assert.equal(r.summary.next, 'chatterbox');
     } finally {
       process.env.PATH = save;
     }
+  });
+  test('auto walks local -> chatterbox -> edge and never degrades to kokoro', async () => {
+    const tried = [];
+    let kokoroCalled = false;
+    const engines = {
+      local: async () => {
+        tried.push('local');
+        throw new CliError(EXIT.UNAVAILABLE, 'no local server');
+      },
+      chatterbox: async () => {
+        tried.push('chatterbox');
+        throw new CliError(EXIT.REMOTE, 'space busy');
+      },
+      edge: async (_chunks, opts) => {
+        tried.push(`edge:${opts.voice}`);
+        return { sampleRate: 24000, samples: tone(1) };
+      },
+      kokoro: async () => {
+        kokoroCalled = true;
+        return { sampleRate: 24000, samples: tone(1) };
+      },
+    };
+    const r = await runCli(voice, ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto.wav')], { engines });
+    assert.equal(r.code, EXIT.OK);
+    assert.equal(r.summary.engine, 'edge');
+    assert.equal(r.summary.voice, 'en-US-AndrewMultilingualNeural');
+    assert.deepEqual(tried, ['local', 'chatterbox', 'edge:en-US-AndrewMultilingualNeural']);
+    assert.equal(kokoroCalled, false);
+  });
+  test('auto fails loudly when all SOTA engines are unavailable instead of calling kokoro', async () => {
+    let kokoroCalled = false;
+    const fail = async () => {
+      throw new CliError(EXIT.UNAVAILABLE, 'offline');
+    };
+    const engines = {
+      local: fail,
+      chatterbox: fail,
+      edge: fail,
+      kokoro: async () => {
+        kokoroCalled = true;
+        return { sampleRate: 24000, samples: tone(1) };
+      },
+    };
+    const r = await runCli(voice, ['--engine', 'auto', '--text', 'Hi.', '--out', join(dir, 'auto-fail.wav')], { engines });
+    assert.equal(r.code, EXIT.UNAVAILABLE);
+    assert.match(r.summary.error, /Refusing silent fallback to robotic TTS/);
+    assert.equal(kokoroCalled, false);
   });
 });
 

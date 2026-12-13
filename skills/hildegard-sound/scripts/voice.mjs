@@ -90,8 +90,28 @@ export const KOKORO_VOICES = {
   bm_daniel: 'en-gb male D',
 };
 
+/** Recommended natural multilingual Edge CDN voices (far less robotic than legacy single-locale voices). */
+export const EDGE_NATURAL_VOICES = [
+  'en-US-AndrewMultilingualNeural',
+  'en-US-BrianMultilingualNeural',
+  'en-US-AvaMultilingualNeural',
+  'en-US-EmmaMultilingualNeural',
+];
+
+/** Strict SOTA-first quality ladder used by `--engine auto`. Never degrades silently to kokoro, espeak, or Web Speech. */
+export const AUTO_ORDER = ['local', 'chatterbox', 'edge'];
+
 /** Engine facts. `maxChars` is the chunk size; `next` is what to try when this engine is unavailable. */
 export const ENGINES = {
+  auto: {
+    license: 'Selected SOTA engine (local loopback neural TTS -> chatterbox -> edge multilingual neural)',
+    commercial: false,
+    defaultVoice: 'auto',
+    maxChars: 280,
+    clones: false,
+    speed: true,
+    next: 'local',
+  },
   kokoro: {
     license: 'Apache-2.0 (Kokoro-82M weights and kokoro-js)',
     commercial: true,
@@ -102,13 +122,13 @@ export const ENGINES = {
     next: 'space-kokoro',
   },
   local: {
-    license: 'Self-hosted local OpenAI-compatible TTS endpoint (loopback only)',
+    license: 'Self-hosted local OpenAI-compatible TTS endpoint (loopback only: Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, Dia)',
     commercial: true,
-    defaultVoice: 'af_heart',
+    defaultVoice: 'default',
     maxChars: 450,
     clones: false,
     speed: true,
-    next: 'kokoro',
+    next: 'chatterbox',
   },
   'space-kokoro': {
     // A CPU duplicate first (no ZeroGPU quota), then a ZeroGPU one. The official hexgrad/Kokoro-TTS closes its API.
@@ -133,7 +153,7 @@ export const ENGINES = {
     maxChars: 280,
     clones: true,
     speed: false,
-    next: 'kokoro',
+    next: 'edge',
   },
   f5: {
     space: 'mrfakename/E2-F5-TTS',
@@ -151,11 +171,11 @@ export const ENGINES = {
     license:
       'edge-tts is LGPL-3.0; the voices are Microsoft online service output (terms unclear, see caveat)',
     commercial: false,
-    defaultVoice: 'en-US-AriaNeural',
+    defaultVoice: 'en-US-AndrewMultilingualNeural',
     maxChars: Number.POSITIVE_INFINITY,
     clones: false,
     speed: true,
-    next: 'kokoro',
+    next: 'chatterbox',
   },
 };
 
@@ -474,6 +494,48 @@ export async function main(argv, deps = {}) {
     license: spec.license,
     next: spec.next,
   };
+  if (opts.engine === 'auto') {
+    const errors = [];
+    try {
+      const text = opts.text ?? read(opts.file);
+      for (const candidate of AUTO_ORDER) {
+        const cspec = ENGINES[candidate];
+        const chunks = splitText(text, cspec.maxChars);
+        if (chunks.length === 0) throw new CliError(EXIT.ARGS, 'the text is empty');
+        const cvoice = opts.voice === 'auto' ? cspec.defaultVoice : opts.voice;
+        const copts = { ...opts, engine: candidate, voice: cvoice };
+        try {
+          const { sampleRate, samples } = await engines[candidate](chunks, copts, log);
+          if (!samples?.length) throw new CliError(EXIT.REMOTE, 'the engine returned no audio');
+          write(opts.out, encodeWav(samples, sampleRate));
+          return finish(
+            {
+              ok: true,
+              engine: candidate,
+              voice: cvoice,
+              out: opts.out,
+              seconds: Math.round((samples.length / sampleRate) * 100) / 100,
+              license: cspec.license,
+              commercial: cspec.commercial,
+              chunks: chunks.length,
+              label: 'AI-generated voice: say so in the credits or description.',
+            },
+            EXIT.OK,
+          );
+        } catch (err) {
+          errors.push(`${candidate}: ${err?.message ?? err}`);
+          log(`auto: ${candidate} unavailable (${err?.message ?? err}); trying next SOTA engine`);
+        }
+      }
+      throw new CliError(
+        EXIT.UNAVAILABLE,
+        `no SOTA voice engine succeeded (${errors.join('; ')}). Start a free local SOTA server (Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, or Dia 1.6B) on loopback or install edge-tts. Refusing silent fallback to robotic TTS.`,
+      );
+    } catch (e) {
+      const { code, summary } = failure(e, base);
+      return finish(summary, code);
+    }
+  }
   try {
     const text = opts.text ?? read(opts.file);
     const chunks = splitText(text, spec.maxChars);
