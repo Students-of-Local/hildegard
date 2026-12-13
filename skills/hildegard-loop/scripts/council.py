@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import secrets
 import sqlite3
 import sys
@@ -51,8 +52,11 @@ def frame(data):
 
 
 def pin(entry, axes):
+    require(isinstance(entry, dict) and set(entry) == {'scores', 'blocked', 'box', 'impact', 'fix', 'retest'},
+            'Give scores, blocked, box, impact, fix and retest only')
     scores, area = entry['scores'], entry['box']
-    require(set(scores) == set(axes) and all(type(s) is int and 0 <= s <= 10 for s in scores.values()),
+    require(isinstance(scores, dict) and set(scores) == set(axes)
+            and all(type(s) is int and 0 <= s <= 10 for s in scores.values()),
             'Score every axis with an integer from 0 to 10')
     require(type(entry['blocked']) is bool and all(label(entry[k]) for k in ('impact', 'fix', 'retest')),
             'Mark blocked true or false and give impact, fix and retest')
@@ -64,8 +68,9 @@ def pin(entry, axes):
 
 def draw(im, box, dest):
     x, y, w, h = box
-    coords = (int(x * im.width), int(y * im.height), min(im.width-1, int((x+w)*im.width)),
-              min(im.height-1, int((y+h)*im.height)))
+    x0, y0 = min(im.width - 1, int(x * im.width)), min(im.height - 1, int(y * im.height))
+    coords = (x0, y0, max(x0, min(im.width - 1, int((x + w) * im.width))),
+              max(y0, min(im.height - 1, int((y + h) * im.height))))
     pen = ImageDraw.Draw(im)
     pen.rectangle(coords, outline='black', width=5)
     pen.rectangle(coords, outline='#ffdb35', width=3)
@@ -92,7 +97,9 @@ def command(root, state, op, args):
         sha = digest(data)
         name = sha + ('.png' if image else '.bin')
         if not (root / name).exists():
-            (root / name).write_bytes(data)
+            tmp = root / (name + '.' + secrets.token_hex(8) + '.tmp')
+            tmp.write_bytes(data)
+            os.replace(tmp, root / name)
         require(digest((root / name).read_bytes()) == sha, 'Changed snapshot')
         state['files'][name] = sha
         return sha
@@ -137,13 +144,15 @@ def command(root, state, op, args):
             r['tokens'][seat] = token
             folder = root / token
             folder.mkdir()
-            for key, source in zip(r['order']+'R', (current, im, picture(state['reference']))):
+            for key, source in sorted(zip(r['order']+'R', (current, im, picture(state['reference'])))):
                 p = folder / (key + '.png')
                 source.save(p)
+                os.utime(p, (0, 0))
                 state['files'][str(p.relative_to(root))] = digest(p.read_bytes())
             brief = dict(packet=token, goal=spec['goal'], axes=spec['axes'])
             p = folder / 'brief.json'
             p.write_text(json.dumps(brief), encoding='utf8')
+            os.utime(p, (0, 0))
             state['files'][str(p.relative_to(root))] = digest(p.read_bytes())
     if op in ('vote', 'close', 'pin', 'cancel'):
         number = int(args[0])
@@ -152,6 +161,7 @@ def command(root, state, op, args):
     if op == 'vote':
         _, seat, path = args
         reply = read(path)
+        require(isinstance(reply, dict) and set(reply) == {'packet', 'A', 'B'}, 'Give packet, A and B only')
         require('decision' not in r and seat in r['tokens'] and seat not in r['votes']
                 and reply['packet'] == r['tokens'][seat], 'Closed, duplicate or stale packet')
         for key in 'AB':
@@ -165,15 +175,23 @@ def command(root, state, op, args):
         sha = [r['base'], r['candidate']][r['order'].index(key)]
         out = root / (r['tokens'][seat] + '-' + key + '.png')
         draw(picture(sha), note['box'], out)
-        return dict(image=str(out), sha256=sha, **note)
-    if op in ('close', 'cancel') and 'decision' not in r:
-        if op == 'cancel':
-            require(label(args[1]), 'Explain cancellation')
-            r['decision'] = dict(advance=False, cancelled=args[1])
+        return {**note, 'image': str(out), 'sha256': sha}
+    if op == 'cancel':
+        _, reason = args
+        require(label(reason), 'Explain cancellation')
+        if 'decision' in r:
+            require(r['decision'].get('cancelled') == reason, 'Round already decided')
         else:
-            _, report, evidence = args
+            r['decision'] = dict(advance=False, cancelled=reason, winner=state['best'])
+    if op == 'close':
+        _, report, evidence = args
+        raw = Path(report).read_bytes()
+        ev_sha = digest(Path(evidence).read_bytes())
+        if 'decision' in r:
+            require('cancelled' not in r['decision'] and r.get('report') == digest(raw)
+                    and r.get('evidence') == ev_sha, 'Round already decided differently')
+        else:
             require(set(r['votes']) == set(spec['reviewers']), 'Missing reviewer')
-            raw = Path(report).read_bytes()
             proof = json.loads(raw, object_pairs_hook=unique)
             require(proof['target'] == r['target'] and type(proof['target']['round']) is int,
                     'Wrong job, rubric, round or candidate')
@@ -183,11 +201,12 @@ def command(root, state, op, args):
             require(proof['evidence'] == copy(evidence, False) and proof['evidence'] != r['candidate']
                     and digest(raw) != proof['evidence'], 'Mismatched evidence')
             r['report'] = copy(report, False)
+            r['evidence'] = proof['evidence']
             require(r['report'] == digest(raw), 'Report changed during check')
             r['decision'] = decide(r, spec['axes'], results)
             if r['decision']['advance']:
                 state['best'] = r['candidate']
-        r['decision']['winner'] = state['best']
+            r['decision']['winner'] = state['best']
     result = dict(goal=spec['goal'], best=state['best'] + '.png', rounds=len(rounds))
     if r:
         r['target'] = dict(job=state['job'], rubric=state['rubric'], round=r['number'], candidate=r['candidate'])
@@ -212,7 +231,7 @@ def main():
         state = json.loads(row[0]) if row else {}
         result = command(root, state, a.action, a.args)
         db.execute('INSERT OR REPLACE INTO panel VALUES(1,?)', (json.dumps(state, allow_nan=False),))
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(result))
 
 
 if __name__ == '__main__':

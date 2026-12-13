@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
 const script = resolve(import.meta.dirname, '../skills/hildegard-loop/scripts/council.py');
-const program = String.raw`
+const program = `
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, PngImagePlugin
@@ -38,7 +38,7 @@ def pic(name, color):
 seats = ['one','two','three']
 axes = {'layout':'Hierarchy','clarity':'Text legibility'}
 spec = dict(goal='Read export result at 7.8 s',author='maker',reviewers=seats,axes=axes,checks={'result':'File exists'})
-ref,base,alt = [pic(s+'.png', (x,10,30,255)) for s,x in zip(['ref','first','second'], [32,40,190])]
+ref,base,alt,third = [pic(s+'.png', (x,10,30,255)) for s,x in zip(['ref','first','second','third'], [32,40,190,120])]
 state = {}
 bad = write('bad.json',dict(spec,checks={}))
 rejected(command,root,state,'init',[bad,ref,base])
@@ -52,6 +52,7 @@ def race(_):
 with ThreadPoolExecutor(2) as pool: assert sorted(pool.map(race,range(2))) == [0,2]
 s = call('status')
 ev = write('evidence.txt',{'result':'file present'})
+ev2 = write('evidence2.txt',{'result':'different evidence'})
 proof = dict(target=s['target'],results={'result':True},evidence=hashlib.sha256(Path(ev).read_bytes()).hexdigest())
 report = write('report.json',proof)
 call('close',1,report,ev,fail=True)
@@ -59,6 +60,7 @@ def entry(a,b,blocked=False):
     return dict(scores=dict(layout=a,clarity=b),blocked=blocked,box=[.1,.1,.3,.4],impact='Result visibility',fix='Keep the text',retest='Read at phone size')
 for box in [[.8,0,.4,.5],[0,0,0,.2],[0,0,float('nan'),.1]]:
     rejected(pin,dict(entry(6,6),box=box),axes)
+rejected(pin,dict(entry(6,6),image='A.png'),axes)
 for order in ['AB','BA']:
     def panel(points,x=False,y=False):
         votes = {i:{order[0]:entry(6,6,x),order[1]:entry(a,b,y)} for i,(a,b) in enumerate(points)}
@@ -76,6 +78,8 @@ other_s = command(other,other_state,'stage',[alt])
 for seat,token in s['packets'].items():
     folder=root/'job'/token
     assert set(p.name for p in folder.iterdir()) == {'A.png','B.png','R.png','brief.json'}
+    mtimes = { (folder/n).stat().st_mtime_ns for n in ('A.png','B.png','R.png','brief.json') }
+    assert len(mtimes) == 1, mtimes
     reply = dict(packet=token)
     for key in 'AB':
         with Image.open(folder/(key+'.png')) as im:
@@ -83,6 +87,9 @@ for seat,token in s['packets'].items():
             value = im.getpixel((0,0))[0]
             assert value in (40,190)
             reply[key] = entry(8 if value==190 else 5,7)
+    if seat == 'one':
+        extra_vote = write('extra.json', dict(reply, A=dict(reply['A'], image='leak.png')))
+        call('vote',1,seat,extra_vote,fail=True)
     vote = write(seat+'.json',reply)
     if seat == 'one':
         rejected(command,other,other_state,'vote',['1',seat,vote])
@@ -93,9 +100,19 @@ for invalid in [dict(proof,target=other_s['target']),dict(proof,results={}),dict
 with ThreadPoolExecutor(2) as pool:
     a,b=pool.map(lambda _:call('close',1,report,ev),range(2))
 assert a==b and a['decision']['advance'] and a['best']==hashlib.sha256(Path(alt).read_bytes()).hexdigest()+'.png'
+call('cancel',1,'too late',fail=True)
+call('close',1,report,ev2,fail=True)
+call('close',1,fail=True)
 mark=call('pin',1,seat,'A')
 assert Image.open(mark['image']).getpixel((3,2))==(255,219,53)
 call('stage',alt,fail=True)
+s2 = call('stage',third)
+assert s2['rounds'] == 2
+call('cancel',2,'',fail=True)
+c2 = call('cancel',2,'wrong lighting')
+assert c2['decision']['cancelled'] == 'wrong lighting' and not c2['decision']['advance']
+call('cancel',2,'different reason',fail=True)
+call('close',2,report,ev,fail=True)
 (root/'job'/(proof['evidence']+'.bin')).write_text('modified')
 call('status',fail=True)
 `;
