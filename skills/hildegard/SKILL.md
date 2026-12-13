@@ -24,6 +24,7 @@ image and video model.
 | A web page or site, landing page, app screen mockup | **hildegard-web** |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
+| Software or tech demo, app walkthrough, CLI screencast, product launch clip | **hildegard-video-edit**, product demo guide |
 | Edit footage you have: cut, trim, caption, reframe, color, export | **hildegard-video-edit** |
 | Instrumental music, a jingle, a bed, a score, a soundscape made by script | **hildegard-music** |
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |
