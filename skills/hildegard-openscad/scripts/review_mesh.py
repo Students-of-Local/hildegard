@@ -965,8 +965,12 @@ def draw_sheet(m, path, printing=False, panels=()):
 
 
 def main():
+    strict = "--strict" in sys.argv[1:]
     try:
-        with open(sys.argv[1], encoding="utf-8") as f:
+        args = [a for a in sys.argv[1:] if a != "--strict"]
+        if len(args) != 1:
+            raise ValueError("usage: review_mesh.py SPEC.json [--strict]")
+        with open(args[0], encoding="utf-8") as f:
             spec = json.load(f)
         fmt, v, f, labels, names = read_model(spec["path"])
         m = measure(v, f, spec, fmt, labels, names)
@@ -999,11 +1003,11 @@ def main():
         failed = [c["id"] for c in checks if c["status"] == "fail"]
         print(json.dumps({"passed": not failed, "failed": failed, "ok": True,
                           "kind": "mesh", "info": info, "checks": checks}))
-        if failed and "--strict" in sys.argv[2:]:
+        if failed and strict:
             sys.exit(1)
     except Exception as e:  # noqa: BLE001 — every failure becomes an answer the caller can show
         print(json.dumps({"ok": False, "passed": False, "error": str(e) or type(e).__name__}))
-        if "--strict" in sys.argv[2:]:
+        if strict:
             sys.exit(1)
 
 
