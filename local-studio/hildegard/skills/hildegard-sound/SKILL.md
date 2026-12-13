@@ -72,6 +72,7 @@ least as long as the piece. Tested: 20.0 s, -15.6 LUFS, peak -4 dBFS. For an exa
 | Free narration (Kokoro and others) and sound effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
 | Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
 | A 3D spatial scene or a frame-clocked demo mix | `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
+| 4-layer cinema mix (studio-EQ voice + room tone + ducked lush ambient bed + cue-locked risers/sub-hits/whooshes/ticks/shimmers, two-pass `-14 LUFS`, optional `--video` mux) | `python3 -B <folder>/scripts/cinema_mix.py mix.json out.mp4 --video silent.mp4` |
 | Measure loudness, true peak, hum and clipping | `python3 -B <folder>/scripts/measure.py out.wav` (it reads a video's sound too) |
 | Cut clips into a reel with titles and music | **hildegard-video-edit** |
 

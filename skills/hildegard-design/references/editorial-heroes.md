@@ -22,7 +22,7 @@ Pick **one** archetype that matches the subject and obey the anti-slop Floor (`c
 
 - **One commanding focal piece, never bento-box clutter:** Replace three generic icon cards with one real procedural visual, live product frame, or bespoke illustration.
 - **Protect the text backdrop:** Never drop display type onto busy mid-tone photo texture. Either compose calm negative space behind the words or separate text into a dedicated clean column.
-- **All colors and fonts live in `:root` tokens:** Keep every literal hex color and `font-family` inside `:root { ... }` so `check_design.py` passes cleanly. Never wrap one word in `<em>` inside `<h1>` as a cheap emphasis trick; use intentional type scale and weight contrast instead.
+- **All colors and fonts live in `:root` tokens:** Keep every literal hex color and `font-family` inside `:root { ... }` so `check_design.py` passes cleanly. Set `color-scheme: dark` (or `light`) on `:root` and style thin theme-matched scrollbars (`scrollbar-width: thin; scrollbar-color: var(--line) var(--bg);` plus `::-webkit-scrollbar`) so a dark site never shows a jarring default white browser scrollbar. Never wrap one word in `<em>` inside `<h1>` as a cheap emphasis trick; use intentional type scale and weight contrast instead.
 - **Check real pixels at 390 px and 1440 px:** Render both mobile and desktop PNGs with headless Chromium (zero npm installs) or Playwright and read every line back before shipping.
 
 ## 3. Site-design hillclimbing loop (for any model)

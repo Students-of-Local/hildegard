@@ -83,7 +83,7 @@ over a design you haven't rendered and read.
 - **Numbers that matter, big.** A sale's "20%" or an event's date can be the headline if it is the reason to come.
 - **Print and screen.** For print, keep 0.125 in bleed past the trim if asked and no text near it; for screen, check
   the design still reads at phone size.
-- **Editorial heroes and visual hillclimbing.** For high-craft landing heroes, procedural focal visuals, and blind pairwise iteration rounds, see `references/editorial-heroes.md`.
+- **Editorial heroes, posters, and visual hillclimbing.** For high-craft landing heroes, procedural focal visuals, and blind pairwise iteration rounds, see `references/editorial-heroes.md`. Small and fast models can generate a `:root`-tokenized, grain-textured obsidian or vellum editorial poster/hero site directly from a compact JSON spec with `node scripts/build_editorial.mjs spec.json out.html`, then verify with `python3 scripts/check_design.py --html out.html`.
 
 ## Pictures
 

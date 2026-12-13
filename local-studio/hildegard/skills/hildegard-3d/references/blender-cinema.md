@@ -30,6 +30,12 @@ For architectural history, engineering evolution, or documentary reconstructions
 2. **Modular era collections:** Organize geometry into additive Blender collections by date (`stage_01_foundation`, `stage_02_crypt`, `stage_03_scaffolding`, `stage_04_towers`, etc.) plus matching surrounding context (evolving roads, farmland, or urban city blocks across decades).
 3. **Consistent documentary framing:** Hold a crisp top-left monospace year and milestone stamp (`1882 / BARCELONA`) across cuts, alternate wide aerial crane orbits with grounded macro story beats (cornerstone pulley, timber scaffolding, workshop plaster model), and add distant aerial mist so scale reads authentically.
 
+### D. Miniature museum dioramas and living terrarium cutaways
+For tactile miniature worlds (sealed rainforest vitrine, waterfall, macro dew droplets, fauna, and cutaway subterranean cross-section):
+1. **Museum vitrine anchor:** Open wide on a glass display tank resting on a dark obsidian plinth with a small engraved brass plaque so scale reads instantly.
+2. **Physical refractive micro-detail:** Use `Principled BSDF` (`Transmission Weight = 1.0`, `IOR = 1.333`, `Roughness = 0.03`) for water droplets on veined leaves, paired with volumetric diagonal canopy sunbeams and shallow macro depth of field (`f/2.8`).
+3. **Macro-to-wide tour:** Cut across scales from the wide museum vitrine -> interior waterfall -> macro refractive droplets -> hero fauna -> cutaway soil tunnel cross-section.
+
 ## 3. Verification before handoff
 
 - For standalone meshes/props, export GLB/STL and pass `python3 -B <folder>/scripts/review_mesh.py --strict spec.json`.

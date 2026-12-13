@@ -64,7 +64,8 @@ spec changes and the commands in order, and say it is unrendered.
 | an announcement in big type, a lyric, one phrase per beat | `kinetic.json` | 13 s |
 | custom motion, physics, data-driven batches, in Rust | `templates/fframes-title/src/main.rs`, with `references/fframes.md` | any |
 | launch film, 60 fps canvas/WebGL/CSS UI motion, mixed-media reel | `scripts/render_web.mjs`, with `references/launch-film.md` and `references/threejs-webgl.md` | any |
-| editorial data explainer, map animation, documentary vertical reel | `scripts/render_web.mjs`, with `references/data-explainers.md` | any |
+| bioluminescent 3D particle-morphing showcase (from JSON spec) | `scripts/build_particles.mjs` -> `scripts/render_web.mjs`, with `references/threejs-webgl.md` | any |
+| editorial data explainer, map/chart animation, documentary vertical reel | `scripts/build_explainer.mjs` -> `scripts/render_web.mjs`, with `references/data-explainers.md` | any |
 | Bayer-dithered CRT/kinetic looping GIF (and matching MP4) | `scripts/make_gif.py` | 1 to 6 s |
 
 `templates/README.md` says which words, colors and numbers each one takes. The photos in the slideshow, promo and title

@@ -181,7 +181,7 @@ window.renderAt = (t) => {
 
     // Missing window.renderAt cleans up temp profile dir without leaking.
     writeFileSync(noFnHtml, '<!doctype html><meta charset="utf-8"><p>no renderAt</p>');
-    const beforeTmp = new Set(readdirSync(tmpdir()).filter((n) => n.startsWith('hg-render-web-')));
+    const isolatedEnv = { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir };
     const noFnRes = spawnSync(
       process.execPath,
       [
@@ -197,13 +197,11 @@ window.renderAt = (t) => {
         '--browser',
         browser,
       ],
-      { encoding: 'utf8', timeout: 60000 },
+      { encoding: 'utf8', timeout: 60000, env: isolatedEnv },
     );
     assert.notEqual(noFnRes.status, 0);
     assert.match(noFnRes.stderr, /window\.renderAt/);
-    const afterNoFnTmp = readdirSync(tmpdir()).filter(
-      (n) => n.startsWith('hg-render-web-') && !beforeTmp.has(n),
-    );
+    const afterNoFnTmp = readdirSync(dir).filter((n) => n.startsWith('hg-render-web-'));
     assert.deepEqual(afterNoFnTmp, []);
 
     // Corrupt --audio exits cleanly without unhandled rejection or leaked temp profile dir.
@@ -224,13 +222,11 @@ window.renderAt = (t) => {
         '--browser',
         browser,
       ],
-      { encoding: 'utf8', timeout: 60000 },
+      { encoding: 'utf8', timeout: 60000, env: isolatedEnv },
     );
     assert.notEqual(badAudioRes.status, 0);
     assert.doesNotMatch(badAudioRes.stderr, /UnhandledPromiseRejection/);
-    const afterBadAudioTmp = readdirSync(tmpdir()).filter(
-      (n) => n.startsWith('hg-render-web-') && !beforeTmp.has(n),
-    );
+    const afterBadAudioTmp = readdirSync(dir).filter((n) => n.startsWith('hg-render-web-'));
     assert.deepEqual(afterBadAudioTmp, []);
 
     // Non-determinism fails cleanly under --verify-determinism.
