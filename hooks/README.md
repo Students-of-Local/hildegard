@@ -16,6 +16,6 @@
 ## Standalone usage
 
 ```sh
-HILDEGARD_TIER=small python3 hooks/hildegard_hook.py --check path/to/out.html
-python3 hooks/hildegard_hook.py --check-bash "ffmpeg -f lavfi -i color=c=white:s=1920x1080 out.mp4"
+HILDEGARD_TIER=small python3 -B hooks/hildegard_hook.py --check path/to/out.html
+python3 -B hooks/hildegard_hook.py --check-bash "ffmpeg -f lavfi -i color=c=white:s=1920x1080 out.mp4"
 ```

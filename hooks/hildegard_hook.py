@@ -4,8 +4,8 @@
 
 Supports standard agent hook JSON on stdin (Claude Code / OpenCode / Local Studio / Antigravity):
   PreToolUse (Bash):
-    - Infinite-FFmpeg-Guard: blocks unbounded lavfi sources (color=, anullsrc=, sine=, anoisesrc=)
-      that lack a duration cap (:d=, duration=, -t, or -shortest) before ffmpeg burns gigabytes.
+    - Infinite-FFmpeg-Guard: blocks unbounded lavfi sources (color, anullsrc, sine, anoisesrc, etc.)
+      that lack a duration cap (d=/duration=, input/output -t/-to/-frames, or -shortest with a finite input).
     - Retired-App-Guard: blocks invocations of the removed hildegard CLI app commands.
   PostToolUse (Write / Edit / Bash):
     - Automatically runs check_design.py --html on written .html files and feeds exact FIX lines back.
@@ -15,7 +15,7 @@ Supports standard agent hook JSON on stdin (Claude Code / OpenCode / Local Studi
     - Reminds agents to run check_video.py / measure.py on newly encoded .mp4 / .wav files.
 
 Standalone CLI check:
-  python3 hooks/hildegard_hook.py --check path/to/file.html [--tier small|medium|frontier]
+  python3 -B hooks/hildegard_hook.py --check path/to/file.html [--tier small|medium|frontier]
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -33,19 +34,38 @@ CHECK_DESIGN = ROOT / "skills" / "hildegard-design" / "scripts" / "check_design.
 PROSE_LINT = ROOT / "skills" / "hildegard" / "scripts" / "prose_lint.py"
 
 VALID_TIERS = ("small", "medium", "frontier")
-UNBOUNDED_LAVFI_RE = re.compile(
-    r"-f\s+lavfi\b[^;|&]*?-i\s+['\"]?(?:color|anullsrc|sine|anoisesrc|testsrc2?)=",
+MAX_SMALL_HTML_BYTES = 2 * 1024 * 1024
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+UNBOUNDED_LAVFI_SOURCES = frozenset(
+    {
+        "color",
+        "anullsrc",
+        "sine",
+        "anoisesrc",
+        "testsrc",
+        "testsrc2",
+        "smptebars",
+        "smptehdbars",
+        "rgbtestsrc",
+        "nullsrc",
+        "aevalsrc",
+        "yuvtestsrc",
+    }
+)
+UNBOUNDED_LAVFI_SOURCE_RE = re.compile(
+    r"(?:^|[;,\[\]])\s*(?:" + "|".join(sorted(UNBOUNDED_LAVFI_SOURCES)) + r")(?:$|[=:,])",
     re.IGNORECASE,
 )
-LAVFI_DURATION_RE = re.compile(
-    r"(?::d(?:uration)?=\s*[0-9.]+|\b-t\s+[0-9.]+|\b-to\s+[0-9.]+|\b-frames(?::v)?\s+\d+|\b-shortest\b)",
+LAVFI_SPEC_DURATION_RE = re.compile(
+    r"(?:^|[=:,])(?:d|duration)\s*=\s*(?:[0-9]+(?:\.[0-9]+)?|[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?)",
     re.IGNORECASE,
 )
-RETIRED_CLI_RE = re.compile(
-    r"(?:^|[;&|]\s*)hildegard\s+(?:cloud|studio|serve|desktop|voice|render)\b",
-    re.IGNORECASE,
-)
-MEDIA_OUT_RE = re.compile(r"\b([^\s'\"|;&]+\.(?:mp4|mov|mkv|wav|mp3|m4a))\b", re.IGNORECASE)
+DURATION_VALUE_FLAGS = frozenset({"-t", "-to", "-frames", "-frames:v", "-frames:a", "-vframes", "-aframes"})
+RETIRED_SUBCOMMANDS = frozenset({"cloud", "studio", "serve", "desktop", "voice", "render"})
+CMD_WRAPPERS = frozenset({"env", "command", "exec", "nice", "time", "nohup"})
+SEP_TOKENS = frozenset({"&&", "||", ";", "|", "\n"})
+VIDEO_EXTS = (".mp4", ".mov", ".mkv")
+AUDIO_EXTS = (".wav", ".mp3", ".m4a")
 SMALL_MODEL_HINT = (
     "[Hildegard Tier: small] You wrote a large raw HTML/Canvas file ({lines} lines). "
     "Small models get far higher reliability and visual polish by emitting a 10-20 line JSON spec "
@@ -63,29 +83,139 @@ def current_tier(override: str | None = None) -> str:
     return raw if raw in VALID_TIERS else "medium"
 
 
+def _split_commands(command: str) -> list[list[str]]:
+    """Tokenize a shell command into quote-aware sub-commands split only on unquoted separators."""
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|\n")
+        lexer.whitespace = " \t\r"
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        # Unbalanced quotes: fall back to safe whitespace splitting per newline/operator.
+        chunks = re.split(r"(?:&&|\|\||;|\||\n)", command)
+        return [c.split() for c in chunks if c.strip()]
+
+    cmds: list[list[str]] = []
+    cur: list[str] = []
+    for tok in tokens:
+        if tok in SEP_TOKENS or (tok and all(ch in ";|&\n" for ch in tok)):
+            if cur:
+                cmds.append(cur)
+                cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        cmds.append(cur)
+    return cmds
+
+
+def _unwrap_executable(argv: list[str]) -> tuple[str, list[str]]:
+    """Skip leading VAR=val assignments and common wrapper commands, returning (exe_basename, rest)."""
+    i = 0
+    n = len(argv)
+    while i < n:
+        tok = argv[i]
+        if ENV_ASSIGN_RE.match(tok):
+            i += 1
+            continue
+        base = Path(tok).name.lower()
+        if base in CMD_WRAPPERS:
+            i += 1
+            while i < n and argv[i].startswith("-"):
+                flag = argv[i]
+                i += 1
+                if base == "env" and flag in ("-u", "--unset", "-C", "--chdir") and i < n:
+                    i += 1
+                elif base == "nice" and flag == "-n" and i < n:
+                    i += 1
+            continue
+        return base, argv[i + 1 :]
+    return "", []
+
+
+def _has_duration_flag(opts: list[str]) -> bool:
+    for i, tok in enumerate(opts):
+        low = tok.lower()
+        if low in DURATION_VALUE_FLAGS and i + 1 < len(opts):
+            return True
+        if "=" in low and low.split("=", 1)[0] in DURATION_VALUE_FLAGS:
+            return True
+    return False
+
+
+def _is_lavfi_input(opts: list[str]) -> bool:
+    for i, tok in enumerate(opts):
+        low = tok.lower()
+        if low == "-f" and i + 1 < len(opts) and opts[i + 1].lower() == "lavfi":
+            return True
+        if low == "-f=lavfi":
+            return True
+    return False
+
+
+def _check_ffmpeg_subcommand(args: list[str]) -> str | None:
+    inputs: list[tuple[list[str], str]] = []
+    cur_opts: list[str] = []
+    i = 0
+    while i < len(args):
+        tok = args[i]
+        if tok == "-i" and i + 1 < len(args):
+            inputs.append((cur_opts, args[i + 1]))
+            cur_opts = []
+            i += 2
+            continue
+        cur_opts.append(tok)
+        i += 1
+    output_opts = cur_opts
+
+    if not inputs:
+        return None
+
+    has_output_duration = _has_duration_flag(output_opts)
+    has_shortest = any(tok.lower() == "-shortest" for tok in output_opts)
+
+    parsed: list[tuple[bool, bool]] = []  # (is_unbounded_lavfi_kind, is_input_finite)
+    for in_opts, in_arg in inputs:
+        if _is_lavfi_input(in_opts) and UNBOUNDED_LAVFI_SOURCE_RE.search(in_arg.strip()):
+            in_finite = bool(LAVFI_SPEC_DURATION_RE.search(in_arg) or _has_duration_flag(in_opts))
+            parsed.append((True, in_finite))
+        else:
+            parsed.append((False, True))
+
+    any_finite_input = any(is_finite for _, is_finite in parsed)
+    output_capped = has_output_duration or (has_shortest and any_finite_input)
+
+    for is_lavfi, is_finite in parsed:
+        if is_lavfi and not is_finite and not output_capped:
+            return (
+                "Blocked by Hildegard Infinite-FFmpeg-Guard: synthetic lavfi input "
+                "(color/anullsrc/sine/anoisesrc/testsrc) has no duration cap "
+                "(d=<sec>/duration=<sec> on that input, output -t/-to/-frames:v, or -shortest with a finite input) "
+                "and will encode infinitely. Add :d=<seconds> on the lavfi source AND -t <total_seconds> on the "
+                "output, or use montage.py 'flash': true."
+            )
+    return None
+
+
 def check_bash_command(command: str) -> tuple[str | None, str]:
     """Return (decision, reason) where decision is 'deny' or None."""
     if not command or not isinstance(command, str):
         return None, ""
 
-    if RETIRED_CLI_RE.search(command):
-        return (
-            "deny",
-            "Blocked by Hildegard Retired-App-Guard: the standalone hildegard app CLI was retired in 0.2.0. "
-            "Use the scripts inside skills/ (motion.py, render_web.mjs, montage.py, voice.mjs, cinema_mix.py, build_*.mjs).",
-        )
-
-    # Infinite-FFmpeg-Guard: inspect each ffmpeg command segment separated by &&, ||, ;, or newline.
-    for seg in re.split(r"(?:&&|\|\||;|\n)", command):
-        if "ffmpeg" not in seg.lower():
+    for argv in _split_commands(command):
+        exe, rest = _unwrap_executable(argv)
+        if not exe:
             continue
-        if UNBOUNDED_LAVFI_RE.search(seg) and not LAVFI_DURATION_RE.search(seg):
+        if exe in ("hildegard", "hildegard.exe") and rest and rest[0].lower() in RETIRED_SUBCOMMANDS:
             return (
                 "deny",
-                "Blocked by Hildegard Infinite-FFmpeg-Guard: synthetic lavfi input (color=/anullsrc=/sine=/anoisesrc=) "
-                "has no duration cap (:d=<sec>, -t <sec>, -frames:v N, or -shortest) and will encode infinitely. "
-                "Add :d=<seconds> on the lavfi source AND -t <total_seconds> on the output, or use montage.py 'flash': true.",
+                "Blocked by Hildegard Retired-App-Guard: the standalone hildegard app CLI was retired in 0.2.0. "
+                "Use the scripts inside skills/ (motion.py, render_web.mjs, montage.py, voice.mjs, cinema_mix.py, build_*.mjs).",
             )
+        if exe in ("ffmpeg", "ffmpeg.exe"):
+            reason = _check_ffmpeg_subcommand(rest)
+            if reason:
+                return "deny", reason
 
     return None, ""
 
@@ -93,54 +223,124 @@ def check_bash_command(command: str) -> tuple[str | None, str]:
 def _run_py(script: Path, *args: str) -> tuple[int, str]:
     if not script.is_file():
         return 0, ""
-    proc = subprocess.run(
-        [sys.executable, "-B", str(script), *args],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=20,
-    )
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-B", str(script), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return 0, ""
     return proc.returncode, (proc.stdout + "\n" + proc.stderr).strip()
+
+
+def _safe_regular_file(path_str: str) -> Path | None:
+    """Resolve a regular non-symlink file, rejecting symlinked subdirectories."""
+    if not path_str or "\x00" in path_str:
+        return None
+    try:
+        p = Path(path_str)
+        if p.is_symlink():
+            return None
+        if not p.is_absolute():
+            cur = Path()
+            for part in p.parts:
+                cur = cur / part
+                if cur.is_symlink():
+                    return None
+            resolved = p.resolve()
+            if not resolved.is_relative_to(Path.cwd().resolve()):
+                return None
+        else:
+            # Reject symlinks in nested path components while tolerating top-level OS aliases like macOS /var -> /private/var.
+            for anc in (p, *p.parents):
+                if len(anc.parts) <= 2:
+                    break
+                if anc.is_symlink():
+                    return None
+            resolved = p.resolve()
+        if not resolved.is_file():
+            return None
+        return resolved
+    except (OSError, ValueError):
+        return None
 
 
 def inspect_written_file(path_str: str, tier: str) -> list[str]:
     notes: list[str] = []
-    if not path_str:
-        return notes
-    p = Path(path_str)
-    if not p.is_file() or p.is_symlink():
+    resolved = _safe_regular_file(path_str)
+    if resolved is None:
         return notes
 
-    ext = p.suffix.lower()
+    ext = resolved.suffix.lower()
     if ext in (".html", ".htm"):
-        rc, out = _run_py(CHECK_DESIGN, "--html", str(p))
+        rc, out = _run_py(CHECK_DESIGN, "--html", str(resolved))
         if rc != 0:
-            notes.append(f"[Hildegard design-hook] {p.name} failed check_design.py --html:\n{out[:1200]}")
+            notes.append(f"[Hildegard design-hook] {resolved.name} failed check_design.py --html:\n{out[:1200]}")
         if tier == "small":
             try:
-                text = p.read_text(encoding="utf-8", errors="replace")
+                if resolved.stat().st_size <= MAX_SMALL_HTML_BYTES:
+                    text = resolved.read_text(encoding="utf-8", errors="replace")
+                else:
+                    text = ""
             except OSError:
                 text = ""
-            lines = text.count("\n") + 1
-            generated_marker = (
-                "window.__hildegardCanvas" in text
-                or "Procedural editorial focal artwork" in text
-                or "FIELD SHOWCASE" in text
-            )
-            if lines > 120 and not generated_marker:
-                notes.append(SMALL_MODEL_HINT.format(lines=lines))
+            if text:
+                lines = text.count("\n") + 1
+                generated_marker = (
+                    "window.__hildegardCanvas" in text
+                    or "Procedural editorial focal artwork" in text
+                    or "FIELD SHOWCASE" in text
+                )
+                if lines > 120 and not generated_marker:
+                    notes.append(SMALL_MODEL_HINT.format(lines=lines))
     elif ext == ".svg":
-        name_low = p.name.lower()
+        name_low = resolved.name.lower()
         if any(k in name_low for k in ("logo", "mark", "icon", "favicon", "monogram")):
-            rc, out = _run_py(CHECK_DESIGN, "--logo", str(p))
+            rc, out = _run_py(CHECK_DESIGN, "--logo", str(resolved))
             if rc != 0:
-                notes.append(f"[Hildegard logo-hook] {p.name} failed check_design.py --logo:\n{out[:1200]}")
+                notes.append(f"[Hildegard logo-hook] {resolved.name} failed check_design.py --logo:\n{out[:1200]}")
     elif ext in (".md", ".txt") and os.environ.get("HILDEGARD_LINT_PROSE") == "1":
-        rc, out = _run_py(PROSE_LINT, str(p))
+        rc, out = _run_py(PROSE_LINT, str(resolved))
         if rc != 0 and out:
-            notes.append(f"[Hildegard prose-hook] {p.name} prose_lint findings:\n{out[:1000]}")
+            notes.append(f"[Hildegard prose-hook] {resolved.name} prose_lint findings:\n{out[:1000]}")
     return notes
+
+
+def _extract_media_outputs(command: str) -> tuple[list[str], list[str]]:
+    video_outs: list[str] = []
+    audio_outs: list[str] = []
+    for argv in _split_commands(command):
+        exe, rest = _unwrap_executable(argv)
+        joined = " ".join(argv).lower()
+        if exe in ("ffmpeg", "ffmpeg.exe"):
+            # Skip tokens immediately after -i (inputs) and flag values for -f/-filter_complex_script.
+            i = 0
+            while i < len(rest):
+                tok = rest[i]
+                if tok in ("-i", "-f", "-filter_complex_script"):
+                    i += 2
+                    continue
+                if not tok.startswith("-"):
+                    low = tok.lower()
+                    if low.endswith(VIDEO_EXTS):
+                        video_outs.append(tok)
+                    elif low.endswith(AUDIO_EXTS):
+                        audio_outs.append(tok)
+                i += 1
+        elif any(k in joined for k in ("montage.py", "render_web.mjs", "cinema_mix.py")):
+            for tok in rest:
+                if tok.startswith("-"):
+                    continue
+                low = tok.lower()
+                if low.endswith(VIDEO_EXTS):
+                    video_outs.append(tok)
+                elif low.endswith(AUDIO_EXTS):
+                    audio_outs.append(tok)
+    return video_outs, audio_outs
 
 
 def inspect_bash_output(command: str, tier: str) -> list[str]:
@@ -151,22 +351,22 @@ def inspect_bash_output(command: str, tier: str) -> list[str]:
     if "ffmpeg" in low or "montage.py" in low or "render_web.mjs" in low or "cinema_mix.py" in low:
         has_check = any(k in low for k in ("check_video.py", "measure.py", "check_sync.py", "contact_sheet.py"))
         if not has_check:
-            outs = MEDIA_OUT_RE.findall(command)
-            video_outs = [o for o in outs if o.lower().endswith((".mp4", ".mov", ".mkv"))]
-            audio_outs = [o for o in outs if o.lower().endswith((".wav", ".mp3", ".m4a"))]
+            video_outs, audio_outs = _extract_media_outputs(command)
             if video_outs:
                 target = video_outs[-1]
+                qtarget = shlex.quote(target)
                 notes.append(
                     f"[Hildegard verify-hook ({tier})] Before delivering {target}, run:\n"
-                    f"  python3 skills/hildegard-video-edit/scripts/check_video.py {target} --lufs -14\n"
-                    f"  python3 skills/hildegard-video-edit/scripts/contact_sheet.py sheet.jpg --video {target} --every 2\n"
+                    f"  python3 -B skills/hildegard-video-edit/scripts/check_video.py {qtarget} --lufs -14\n"
+                    f"  python3 -B skills/hildegard-video-edit/scripts/contact_sheet.py sheet.jpg --video {qtarget} --every 2\n"
                     "and visually inspect sheet.jpg."
                 )
             elif audio_outs:
                 target = audio_outs[-1]
+                qtarget = shlex.quote(target)
                 notes.append(
                     f"[Hildegard verify-hook ({tier})] Before delivering {target}, measure loudness and peak:\n"
-                    f"  python3 skills/hildegard-sound/scripts/measure.py {target} --lufs -14 --peak -1"
+                    f"  python3 -B skills/hildegard-sound/scripts/measure.py {qtarget} --lufs -14 --peak -1"
                 )
     return notes
 
@@ -231,7 +431,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": len(notes) == 0, "tier": tier, "notes": notes}))
         return 0 if not notes else 1
 
-    raw = sys.stdin.read().strip()
+    try:
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace").strip()
+    except OSError:
+        return 0
     if not raw:
         return 0
     try:

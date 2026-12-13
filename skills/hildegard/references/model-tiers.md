@@ -1,6 +1,6 @@
 # Model-tiered creative workflows and hooks
 
-Hildegard scales across three model capability tiers so a 1.7B local model, a 35B MoE model, and a frontier model all produce checked, publication-grade creative work without stalling or shipping slop. Set `HILDEGARD_TIER=small|medium|frontier` when running the repository's pre/post enforcement hook (`hooks/hildegard_hook.py`) so the guard tailors its hand-holding automatically.
+Hildegard scales across three model capability tiers so a 1.7B local model, a 35B MoE model, and a frontier model all produce checked, publication-grade creative work without stalling or shipping slop. When running from the Hildegard repository, set `HILDEGARD_TIER=small|medium|frontier` for the repository's pre/post enforcement hook (`hooks/hildegard_hook.py`) so the guard tailors its hand-holding automatically.
 
 ## 1. Tier routing matrix
 
@@ -29,4 +29,4 @@ Small models fail when asked to freehand 300 lines of HTML, Canvas2D, CSS tokens
 
 1. Build bespoke visual systems when the brief exceeds preset JSON builders: single-function WebGL2 SDF shaders, Blender volumetric/architectural rigs (**hildegard-3d**), custom Rust video pipelines (**hildegard-motion**), or custom editorial pages.
 2. Run 4 to 5 studio critique passes (structure -> typography/contrast -> motion/pacing -> surface polish -> determinism and blind pairwise voting in **hildegard-loop**).
-3. Delegate repetitive structured specs (data beats, dossier cards, localized variants) to Small or Medium models via Hildegard's JSON schemas, then gate every output mechanically with `hooks/hildegard_hook.py --check`.
+3. Delegate repetitive structured specs (data beats, dossier cards, localized variants) to Small or Medium models via Hildegard's JSON schemas, then gate every output mechanically with `python3 -B hooks/hildegard_hook.py --check` (when running from the Hildegard repository).
