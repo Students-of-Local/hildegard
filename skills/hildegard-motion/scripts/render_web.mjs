@@ -155,32 +155,37 @@ function startChromium(browser, width, height, userDataDir) {
   const proc = spawn(browser, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   return new Promise((resolveReady, rejectReady) => {
     let stderr = '';
+    let settled = false;
+    const finish = (err, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      proc.stderr.off('data', onData);
+      proc.stderr.resume();
+      if (err) rejectReady(err);
+      else resolveReady(val);
+    };
     const timer = setTimeout(() => {
       proc.kill('SIGKILL');
-      rejectReady(new Error(`Chromium did not open DevTools port within 15 s:\n${stderr.slice(-1000)}`));
+      finish(new Error(`Chromium did not open DevTools port within 15 s:\n${stderr.slice(-1000)}`));
     }, 15000);
-    proc.on('error', (err) => {
-      clearTimeout(timer);
-      rejectReady(err);
-    });
-    proc.on('exit', (code) => {
-      clearTimeout(timer);
-      rejectReady(new Error(`Chromium exited early (${code}):\n${stderr.slice(-1000)}`));
-    });
-    proc.stderr.on('data', (chunk) => {
+    const onData = (chunk) => {
       stderr += chunk.toString('utf8');
+      if (stderr.length > 16384) stderr = stderr.slice(-8192);
       const m = /DevTools listening on (ws:\/\/[^\s]+)/.exec(stderr);
       if (m) {
-        clearTimeout(timer);
         const u = new URL(m[1]);
         if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') {
           proc.kill('SIGKILL');
-          rejectReady(new Error(`refusing non-loopback DevTools endpoint: ${m[1]}`));
+          finish(new Error(`refusing non-loopback DevTools endpoint: ${m[1]}`));
           return;
         }
-        resolveReady({ proc, wsUrl: m[1] });
+        finish(null, { proc, wsUrl: m[1] });
       }
-    });
+    };
+    proc.on('error', (err) => finish(err));
+    proc.on('exit', (code) => finish(new Error(`Chromium exited early (${code}):\n${stderr.slice(-1000)}`)));
+    proc.stderr.on('data', onData);
   });
 }
 
@@ -190,56 +195,114 @@ function connectCdp(wsUrl) {
     let nextId = 1;
     const pending = new Map();
     const listeners = new Map();
+    const rejectAll = (err) => {
+      for (const { timer, rej } of pending.values()) {
+        clearTimeout(timer);
+        rej(err);
+      }
+      pending.clear();
+      for (const { timer, rej } of listeners.values()) {
+        clearTimeout(timer);
+        rej(err);
+      }
+      listeners.clear();
+    };
     ws.addEventListener('open', () => {
-      const send = (method, params = {}, sessionId = undefined) =>
+      const send = (method, params = {}, sessionId = undefined, timeoutMs = 30000) =>
         new Promise((res, rej) => {
           const id = nextId++;
-          pending.set(id, { res, rej });
+          const timer = setTimeout(() => {
+            pending.delete(id);
+            rej(new Error(`CDP call timed out after ${timeoutMs} ms: ${method}`));
+          }, timeoutMs);
+          pending.set(id, { res, rej, timer });
           const payload = sessionId ? { id, method, params, sessionId } : { id, method, params };
           ws.send(JSON.stringify(payload));
         });
       const waitEvent = (method, sessionId, timeoutMs = 15000) =>
         new Promise((res, rej) => {
+          const key = `${sessionId ?? ''}:${method}`;
           const timer = setTimeout(() => {
             listeners.delete(key);
             rej(new Error(`timed out waiting for ${method}`));
           }, timeoutMs);
-          const key = `${sessionId ?? ''}:${method}`;
-          listeners.set(key, (params) => {
-            clearTimeout(timer);
-            listeners.delete(key);
-            res(params);
+          listeners.set(key, {
+            timer,
+            rej,
+            cb: (params) => {
+              clearTimeout(timer);
+              listeners.delete(key);
+              res(params);
+            },
           });
         });
       resolveConn({ ws, send, waitEvent });
     });
     ws.addEventListener('error', (e) => rejectConn(new Error(`DevTools WebSocket error: ${e.message ?? e}`)));
-    ws.addEventListener('close', () => {
-      for (const { rej } of pending.values()) rej(new Error('DevTools WebSocket closed'));
-      pending.clear();
-    });
+    ws.addEventListener('close', () => rejectAll(new Error('DevTools WebSocket closed')));
     ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(String(ev.data));
       if (msg.id && pending.has(msg.id)) {
-        const { res, rej } = pending.get(msg.id);
+        const { res, rej, timer } = pending.get(msg.id);
+        clearTimeout(timer);
         pending.delete(msg.id);
         if (msg.error) rej(new Error(`${msg.error.message} (${msg.error.code})`));
         else res(msg.result);
       } else if (msg.method) {
         const key = `${msg.sessionId ?? ''}:${msg.method}`;
-        const cb = listeners.get(key);
-        if (cb) cb(msg.params);
+        const entry = listeners.get(key);
+        if (entry) entry.cb(msg.params);
       }
     });
   });
 }
 
-async function writeChunk(stream, buf) {
-  if (!stream.write(buf))
-    await new Promise((res, rej) => {
-      stream.once('drain', res);
-      stream.once('error', rej);
+function writeChunk(stream, buf) {
+  return new Promise((res, rej) => {
+    const onError = (err) => {
+      stream.off('drain', onDrain);
+      rej(err);
+    };
+    const onDrain = () => {
+      stream.off('error', onError);
+      res();
+    };
+    stream.once('error', onError);
+    if (stream.write(buf)) {
+      stream.off('error', onError);
+      res();
+    } else {
+      stream.once('drain', onDrain);
+    }
+  });
+}
+
+async function stopChild(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  try {
+    child.kill('SIGTERM');
+  } catch {
+    return;
+  }
+  await new Promise((r) => {
+    const timer = setTimeout(r, 300);
+    child.once('exit', () => {
+      clearTimeout(timer);
+      r();
     });
+  });
+  if (child.exitCode === null && child.signalCode === null) {
+    try {
+      child.kill('SIGKILL');
+    } catch {}
+    await new Promise((r) => {
+      const timer = setTimeout(r, 300);
+      child.once('exit', () => {
+        clearTimeout(timer);
+        r();
+      });
+    });
+  }
 }
 
 async function main() {
@@ -249,11 +312,14 @@ async function main() {
   const browser = findBrowser(cfg.browserPath);
   const userDataDir = mkdtempSync(join(tmpdir(), 'hg-render-web-'));
   let proc = null;
+  let ff = null;
   let ws = null;
+  let cdpRef = null;
   try {
     const launched = await startChromium(browser, cfg.width, cfg.height, userDataDir);
     proc = launched.proc;
     const cdp = await connectCdp(launched.wsUrl);
+    cdpRef = cdp;
     ws = cdp.ws;
 
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
@@ -285,9 +351,9 @@ async function main() {
       },
       sessionId,
     );
-    if (ready.exceptionDetails) fail(`page init threw: ${ready.exceptionDetails.text}`);
+    if (ready.exceptionDetails) throw new Error(`page init threw: ${ready.exceptionDetails.text}`);
     if (ready.result?.value !== 'function')
-      fail('scene HTML must define window.renderAt(t, frameIndex, fps)');
+      throw new Error('scene HTML must define window.renderAt(t, frameIndex, fps)');
 
     async function captureFrame(k) {
       const t = k / cfg.fps;
@@ -368,6 +434,8 @@ async function main() {
       'bt709',
       '-color_trc',
       'bt709',
+      '-color_range',
+      'tv',
     );
     if (cfg.audioPath)
       ffArgs.push(
@@ -375,6 +443,8 @@ async function main() {
         '0:v:0',
         '-map',
         '1:a:0',
+        '-af',
+        'apad',
         '-c:a',
         'aac',
         '-b:a',
@@ -386,27 +456,46 @@ async function main() {
     else ffArgs.push('-an');
     ffArgs.push('-movflags', '+faststart', cfg.outPath);
 
-    const ff = spawn(ffmpeg, ffArgs, { stdio: ['pipe', 'ignore', 'pipe'] });
+    ff = spawn(ffmpeg, ffArgs, { stdio: ['pipe', 'ignore', 'pipe'] });
     let ffErr = '';
+    let ffExitError = null;
     ff.stderr.on('data', (d) => {
       ffErr += d.toString('utf8');
+      if (ffErr.length > 16384) ffErr = ffErr.slice(-8192);
     });
-    const ffDone = new Promise((res, rej) => {
-      ff.on('error', rej);
+    ff.stdin.on('error', (err) => {
+      if (!ffExitError) ffExitError = err;
+    });
+    const ffDone = new Promise((res) => {
+      ff.on('error', (err) => {
+        if (!ffExitError) ffExitError = err;
+        res();
+      });
       ff.on('close', (code) => {
-        if (code === 0) res();
-        else rej(new Error(`ffmpeg exited ${code}:\n${ffErr.slice(-1500)}`));
+        if (code !== 0 && !ffExitError)
+          ffExitError = new Error(`ffmpeg exited ${code}:\n${ffErr.slice(-1500)}`);
+        res();
       });
     });
 
     const hashes = [];
     for (let k = 0; k < cfg.totalFrames; k++) {
+      if (ffExitError) break;
       const png = await captureFrame(k);
+      if (ffExitError) break;
       if (cfg.hashesPath) hashes.push(createHash('sha256').update(png).digest('hex'));
-      await writeChunk(ff.stdin, png);
+      try {
+        await writeChunk(ff.stdin, png);
+      } catch (err) {
+        if (!ffExitError) ffExitError = err;
+        break;
+      }
     }
-    ff.stdin.end();
+    try {
+      ff.stdin.end();
+    } catch {}
     await ffDone;
+    if (ffExitError) throw ffExitError;
 
     if (cfg.hashesPath) {
       writeFileSync(
@@ -446,7 +535,7 @@ async function main() {
         ],
         { encoding: 'utf8' },
       );
-      if (p.status !== 0) fail(`preview sheet failed:\n${p.stderr}`);
+      if (p.status !== 0) throw new Error(`preview sheet failed:\n${p.stderr}`);
     }
 
     process.stdout.write(
@@ -463,17 +552,26 @@ async function main() {
       })}\n`,
     );
   } finally {
+    if (cdpRef) {
+      try {
+        await cdpRef.send('Browser.close', {}, undefined, 2000);
+      } catch {}
+    }
     if (ws) {
       try {
         ws.close();
       } catch {}
     }
-    if (proc && proc.exitCode === null) {
-      proc.kill('SIGTERM');
-      await new Promise((r) => setTimeout(r, 250));
-      if (proc.exitCode === null) proc.kill('SIGKILL');
+    await stopChild(ff);
+    await stopChild(proc);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 100));
+      }
     }
-    rmSync(userDataDir, { recursive: true, force: true });
   }
 }
 

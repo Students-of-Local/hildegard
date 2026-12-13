@@ -60,4 +60,4 @@ node scripts/render_web.mjs scene.html shot.mp4 --seconds 4 --fps 60 --size 1920
 Rules for `render_web.mjs` scenes:
 - Never use `Date.now()`, `performance.now()`, unseeded `Math.random()`, CSS `transition`/`animation`, or `requestAnimationFrame` loops; `--verify-determinism` fails immediately if any probe frame drifts by a single byte.
 - Keep text inside the 5% safe margin, hold readable lines for at least `max(1.2, 0.25 * words)` seconds, and keep contrast at 4.5:1 for small text (3:1 for large display type).
-- Open `sheet.jpg` and inspect every frame before assembling the final cut, then verify the finished export with `scripts/check_sync.py --video final.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0`.
+- Open `sheet.jpg` and inspect every frame before assembling the final cut, then verify the finished export with `python3 scripts/check_sync.py --video final.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0`.
