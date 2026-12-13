@@ -17,6 +17,7 @@ copy its `license` and `attribution` into the credits.
 | Need | Engine | Quality | License | Commercial use | Command |
 | --- | --- | --- | --- | --- | --- |
 | Narration, offline, any length | `kokoro` (default) | Very good, 28 English voices | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --file script.txt --out vo.wav` |
+| Self-hosted local TTS server (Kokoro-FastAPI, Chatterbox, Speaches, Qwen-TTS) | `local` | Server's model | Server's model license | Per model | `node <folder>/scripts/voice.mjs --engine local --url http://127.0.0.1:8880/v1/audio/speech --file script.txt --out vo.wav` |
 | Narration with no local install | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
 | Expressive read, or your own voice | `chatterbox` | Very good, a little emotive | MIT, watermarked | Yes | `node <folder>/scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
 | Close clone of a consenting voice | `f5` | Very good clone | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/voice.mjs --engine f5 --ref me.wav --ref-text "..." --consent "my own voice" --text "..." --out vo.wav` |
@@ -44,10 +45,13 @@ TangoFlux, MMAudio and F5-TTS output is for personal, school and research work.
 
 ```text
 node <folder>/scripts/voice.mjs (--text "..." | --file script.txt) --out out.wav
-  [--engine kokoro|space-kokoro|chatterbox|f5|edge] [--voice af_heart] [--speed 1]
+  [--engine kokoro|local|space-kokoro|chatterbox|f5|edge] [--voice af_heart] [--speed 1]
+  [--url http://127.0.0.1:8880/v1/audio/speech] [--model kokoro]
   [--ref ref.wav --ref-text "..." --consent "I own this voice"]
 node <folder>/scripts/voice.mjs --list-voices [--engine kokoro]
 ```
+
+- `--engine local` talks only to a loopback OpenAI-compatible `/v1/audio/speech` server (`127.0.0.1`, `localhost`, or `[::1]`) and rejects redirects and embedded URL credentials. Set `HILDEGARD_LOCAL_TTS_URL` and `HILDEGARD_LOCAL_TTS_MODEL` to avoid repeating `--url` and `--model`.
 
 - Long text is split at sentence ends (then commas, then spaces), generated chunk by chunk and joined with 0.12 s of
   silence into one 16-bit mono WAV. Chunk size: kokoro 300 characters, chatterbox 280, the others 400.

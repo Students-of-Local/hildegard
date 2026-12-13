@@ -31,9 +31,9 @@ did not get.
 2. **Get the voice.** The user's own recording, cleaned:
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). No recording and no budget:
-   `node <folder>/scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro, Apache-2.0, free for commercial use; label it
-   as an AI voice).
-3. **Get the effects.** Record your own, or for public or commercial work Freesound CC0 recordings:
+   `node <folder>/scripts/voice.mjs --file script.txt --out voice.wav` (Kokoro offline CPU, Apache-2.0, free for commercial use;
+   or `--engine local --url http://127.0.0.1:8880/v1/audio/speech` for a self-hosted GPU TTS server; label AI voice).
+3. **Get the effects.** Record your own, search zero-key CC0 audio via [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<sound>" --sources sfx --json`), or for Freesound CC0 recordings:
    `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
    (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.
 4. **Get the music.** The user's own, a CC0 or properly licensed track, or one made by script with

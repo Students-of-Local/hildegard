@@ -40,6 +40,8 @@ export const FLAGS = {
   engine: 'string',
   voice: 'string',
   speed: 'number',
+  url: 'string',
+  model: 'string',
   ref: 'string',
   'ref-text': 'string',
   consent: 'string',
@@ -99,6 +101,15 @@ export const ENGINES = {
     speed: true,
     next: 'space-kokoro',
   },
+  local: {
+    license: 'Self-hosted local OpenAI-compatible TTS endpoint (loopback only)',
+    commercial: true,
+    defaultVoice: 'af_heart',
+    maxChars: 450,
+    clones: false,
+    speed: true,
+    next: 'kokoro',
+  },
   'space-kokoro': {
     // A CPU duplicate first (no ZeroGPU quota), then a ZeroGPU one. The official hexgrad/Kokoro-TTS closes its API.
     spaces: [
@@ -150,6 +161,7 @@ export const ENGINES = {
 
 const USAGE = `usage: node voice.mjs (--text "..." | --file script.txt) --out out.wav
   [--engine ${Object.keys(ENGINES).join('|')}] [--voice af_heart] [--speed 1]
+  [--url http://127.0.0.1:8880/v1/audio/speech] [--model kokoro]
   [--ref ref.wav --ref-text "..." --consent "I own this voice"]
   node voice.mjs --list-voices [--engine kokoro]`;
 
@@ -184,6 +196,29 @@ export function parseArgs(argv) {
   const voice = f.voice ?? spec.defaultVoice;
   if ((engine === 'kokoro' || engine === 'space-kokoro') && !KOKORO_VOICES[voice])
     throw new CliError(EXIT.ARGS, `unknown Kokoro voice "${voice}"; run with --list-voices`);
+  let url = f.url ?? process.env.HILDEGARD_LOCAL_TTS_URL ?? 'http://127.0.0.1:8880/v1/audio/speech';
+  if (engine === 'local') {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new CliError(EXIT.ARGS, `invalid --url "${url}"`);
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (parsed.username || parsed.password) {
+      throw new CliError(EXIT.ARGS, '--url for --engine local must not contain credentials');
+    }
+    if (
+      (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+      (host !== '127.0.0.1' && host !== 'localhost' && host !== '[::1]' && host !== '::1')
+    ) {
+      throw new CliError(
+        EXIT.ARGS,
+        `--url for --engine local must point to loopback (127.0.0.1 or localhost), got "${url}"`,
+      );
+    }
+    url = parsed.href;
+  }
   return {
     engine,
     text: f.text,
@@ -191,6 +226,8 @@ export function parseArgs(argv) {
     out: f.out,
     voice,
     speed,
+    url,
+    model: f.model ?? process.env.HILDEGARD_LOCAL_TTS_MODEL ?? 'kokoro',
     ref: f.ref,
     refText: f['ref-text'] ?? '',
     consent: f.consent?.trim(),
@@ -268,6 +305,45 @@ export const realEngines = {
       const audio = await tts.generate(chunk, { voice: opts.voice, speed: opts.speed });
       sampleRate = audio.sampling_rate;
       clips.push(audio.audio);
+    }
+    return { sampleRate, samples: joinClips(clips, sampleRate) };
+  },
+
+  async local(chunks, opts, log) {
+    const clips = [];
+    let sampleRate = 0;
+    for (const [i, chunk] of chunks.entries()) {
+      log(`local: chunk ${i + 1}/${chunks.length} via ${opts.url}`);
+      let resp;
+      try {
+        resp = await fetch(opts.url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            model: opts.model,
+            input: chunk,
+            voice: opts.voice,
+            speed: opts.speed,
+            response_format: 'wav',
+          }),
+          redirect: 'manual',
+          signal: AbortSignal.timeout(60000),
+        });
+      } catch (e) {
+        throw new CliError(EXIT.UNAVAILABLE, `local TTS server unreachable at ${opts.url}: ${e.message}`);
+      }
+      if (resp.status >= 300 && resp.status < 400) {
+        throw new CliError(EXIT.REMOTE, 'local TTS server attempted a redirect');
+      }
+      if (!resp.ok) {
+        throw new CliError(EXIT.REMOTE, `local TTS server returned HTTP ${resp.status}`);
+      }
+      const buf = Buffer.from(await resp.arrayBuffer());
+      const wav = decodeWav(buf);
+      if (sampleRate && wav.sampleRate !== sampleRate)
+        throw new CliError(EXIT.REMOTE, 'local TTS chunks came back at different sample rates');
+      sampleRate = wav.sampleRate;
+      clips.push(toMono(wav.channels));
     }
     return { sampleRate, samples: joinClips(clips, sampleRate) };
   },
@@ -380,6 +456,9 @@ export async function main(argv, deps = {}) {
   if (opts.listVoices) {
     let voices;
     if (opts.engine === 'kokoro' || opts.engine === 'space-kokoro') voices = KOKORO_VOICES;
+    else if (opts.engine === 'local')
+      voices =
+        'depends on your local OpenAI-compatible TTS server (for Kokoro servers, pass --voice af_heart, am_michael, bm_george, etc.)';
     else if (opts.engine === 'edge')
       voices = which('edge-tts')
         ? (await run('edge-tts', ['--list-voices'])).trim().split('\n')
