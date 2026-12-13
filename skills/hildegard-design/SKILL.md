@@ -83,6 +83,7 @@ over a design you haven't rendered and read.
 - **Numbers that matter, big.** A sale's "20%" or an event's date can be the headline if it is the reason to come.
 - **Print and screen.** For print, keep 0.125 in bleed past the trim if asked and no text near it; for screen, check
   the design still reads at phone size.
+- **Editorial heroes and visual hillclimbing.** For high-craft landing heroes, procedural focal visuals, and blind pairwise iteration rounds, see `references/editorial-heroes.md`.
 
 ## Pictures
 

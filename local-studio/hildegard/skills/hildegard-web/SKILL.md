@@ -55,6 +55,7 @@ it from:
   same width, so "matches the design" is looked at, not claimed.
 - **Their current site**: screenshot it at the three widths first and keep those shots; a redesign starts from
   what's there.
+- **High-craft editorial heroes & hillclimbing**: for non-template hero archetypes (procedural terrain/wireframe, painterly full-bleed, parametric light sculpture, asymmetric split) and blind pairwise hillclimbing rounds, see `references/editorial-heroes.md`.
 
 ## 1. Brief and words before layout
 
