@@ -14,9 +14,7 @@ from pathlib import Path
 
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
-HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
-DEFAULT_BG = "#1b2432"
 
 GRADES = {
     "natural": "",
@@ -208,9 +206,9 @@ def render_beat(beat, idx, base_dir, tmp, w, h, fps, default_grade, caption_pos,
         fg_path = fg_spec["path"]
         fg_h = max(32, int(round(h * fg_spec["scale"])) & ~1)
         fg_y = int(round(h * fg_spec["y"] - fg_h / 2))
-        ins += ["-loop", "1", "-t", f"{dur:.4f}", "-i", str(fg_path)]
+        ins += ["-i", str(fg_path)]
         fc.append(f"[1:v]scale=-2:{fg_h}:flags=lanczos[fg]")
-        fc.append(f"[{cur}][fg]overlay=(W-w)/2:{fg_y}:shortest=1[withfg]")
+        fc.append(f"[{cur}][fg]overlay=(W-w)/2:{fg_y}:eof_action=repeat[withfg]")
         cur = "withfg"
 
     phrase = beat.get("phrase")
@@ -346,12 +344,24 @@ def mix_audio(total_dur, voice, music, sfx_events, base_dir, tmp, lufs, peak):
         except json.JSONDecodeError:
             m = {}
         keys = ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")
-        if all(k in m for k in keys) and m["input_i"] not in (None, "-inf"):
+        vals = {}
+        ok_ln = True
+        for k in keys:
+            try:
+                v = float(m[k])
+                if not math.isfinite(v):
+                    ok_ln = False
+                    break
+                vals[k] = v
+            except (KeyError, TypeError, ValueError):
+                ok_ln = False
+                break
+        if ok_ln:
             ff(
                 "-i", str(raw_wav),
                 "-af",
-                f"{base_ln}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-                f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true",
+                f"{base_ln}:measured_I={vals['input_i']}:measured_TP={vals['input_tp']}:measured_LRA={vals['input_lra']}"
+                f":measured_thresh={vals['input_thresh']}:offset={vals['target_offset']}:linear=true",
                 "-ar", "48000",
                 "-c:a", "pcm_s16le",
                 str(master_wav),
@@ -411,13 +421,21 @@ def main():
             "y": num(fg.get("y", 0.44), "foreground.y", 0.1, 0.9),
         }
 
-    # Validate beat media paths before checking ffmpeg so missing files fail clearly on every OS.
+    # Validate beat and audio media paths before checking ffmpeg so missing files fail clearly on every OS.
     for idx, beat in enumerate(beats):
         if not isinstance(beat, dict):
             die(f"beats[{idx}] must be an object")
         resolve_file(base_dir, beat.get("path"), f"beats[{idx}].path")
         if beat.get("sfx") is not None:
             resolve_file(base_dir, beat.get("sfx"), f"beats[{idx}].sfx")
+    if spec.get("voice") is not None:
+        if not isinstance(spec["voice"], dict):
+            die("voice must be an object")
+        resolve_file(base_dir, spec["voice"].get("path"), "voice.path")
+    if spec.get("music") is not None:
+        if not isinstance(spec["music"], dict):
+            die("music must be an object")
+        resolve_file(base_dir, spec["music"].get("path"), "music.path")
 
     if not (FFMPEG and FFPROBE):
         die("ffmpeg and ffprobe must be on PATH")

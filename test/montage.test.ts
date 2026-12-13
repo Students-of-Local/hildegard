@@ -201,17 +201,67 @@ test('montage.py builds beat-locked video+still montage with voice, ducked music
       { encoding: 'utf8' },
     );
     assert.equal(chk.status, 0, chk.stdout + chk.stderr);
+
+    // Regression: 1.0s beats at 30fps with foreground must keep exact frame count (no 25fps image2 drop).
+    const fgSpec = join(dir, 'fg_sync.json');
+    const fgOut = join(dir, 'fg_sync.mp4');
+    writeFileSync(
+      fgSpec,
+      JSON.stringify({
+        size: '320x180',
+        fps: 30,
+        foreground: { path: 'fg.png', scale: 0.35, y: 0.5 },
+        beats: [
+          { path: 'still.png', duration: 1.0 },
+          { path: 'still.png', duration: 1.0 },
+          { path: 'still.png', duration: 1.0 },
+        ],
+      }),
+    );
+    const fgRes = spawnSync(py, ['-B', montageScript, fgSpec, fgOut], { encoding: 'utf8', timeout: 60000 });
+    assert.equal(fgRes.status, 0, fgRes.stderr);
+    const probe = JSON.parse(
+      execFileSync(
+        'ffprobe',
+        [
+          '-v',
+          'error',
+          '-select_streams',
+          'v:0',
+          '-count_frames',
+          '-show_entries',
+          'stream=nb_read_frames,duration',
+          '-of',
+          'json',
+          fgOut,
+        ],
+        { encoding: 'utf8' },
+      ),
+    );
+    const nbFrames = Number(probe.streams[0].nb_read_frames);
+    const vDur = Number(probe.streams[0].duration);
+    assert.equal(nbFrames, 90, `expected 90 frames, got ${nbFrames}`);
+    assert.ok(Math.abs(vDur - 3.0) < 0.04, `expected ~3.0s video duration, got ${vDur}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('voice.mjs --engine local enforces loopback URL and speaks to a local OpenAI TTS endpoint', async () => {
+test('voice.mjs --engine local enforces loopback URL, rejects redirects/credentials, and speaks to local TTS', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hg-ltts-'));
   const wavBytes = encodeWav(new Float32Array(2400).fill(0.05), 24000);
+  let redirectTargetHit = false;
   const server = createServer((req, res) => {
     req.resume();
     req.on('end', () => {
+      if (req.url === '/redirect') {
+        res.writeHead(307, { location: 'http://127.0.0.2:1/steal' });
+        res.end();
+        return;
+      }
+      if (req.url === '/steal') {
+        redirectTargetHit = true;
+      }
       res.writeHead(200, { 'content-type': 'audio/wav' });
       res.end(wavBytes);
     });
@@ -226,6 +276,31 @@ test('voice.mjs --engine local enforces loopback URL and speaks to a local OpenA
       { log: () => {} },
     );
     assert.equal(codeBad, 2);
+
+    const credsUrl = ['http://', 'u', ':', 'p', '@127.0.0.1:', String(addr.port), '/v1/audio/speech'].join(
+      '',
+    );
+    const codeCreds = await voiceMain(
+      ['--engine', 'local', '--url', credsUrl, '--text', 'Hi', '--out', outBad],
+      { log: () => {} },
+    );
+    assert.equal(codeCreds, 2);
+
+    const codeRedir = await voiceMain(
+      [
+        '--engine',
+        'local',
+        '--url',
+        `http://127.0.0.1:${addr.port}/redirect`,
+        '--text',
+        'Hi',
+        '--out',
+        outBad,
+      ],
+      { log: () => {} },
+    );
+    assert.equal(codeRedir, 4);
+    assert.equal(redirectTargetHit, false);
 
     const outOk = join(dir, 'ok.wav');
     const codeOk = await voiceMain(
@@ -244,6 +319,7 @@ test('voice.mjs --engine local enforces loopback URL and speaks to a local OpenA
     assert.equal(codeOk, 0);
     assert.ok(existsSync(outOk));
   } finally {
+    server.closeAllConnections?.();
     server.close();
     rmSync(dir, { recursive: true, force: true });
   }

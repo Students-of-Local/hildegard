@@ -47,3 +47,31 @@ For emotional, documentary, inspirational, or scriptural edits ("clips toward a 
    python3 scripts/check_video.py final.mp4 --size 1080x1920 --fps 30 --lufs -14 --cuts 3
    ```
 4. **Look at `montage-sheet.jpg`**, confirm license credits in `credits.txt`, and verify the audio mix before delivering.
+
+### Minimal `beats.json` schema
+
+```json
+{
+  "size": "1080x1920",
+  "fps": 30,
+  "grade": "cinema",
+  "caption_position": "lower",
+  "foreground": { "path": "icon.png", "scale": 0.45, "y": 0.42 },
+  "voice": { "path": "vo.wav", "start": 0.2, "volume_db": 0 },
+  "music": { "path": "bed.wav", "volume_db": -14, "fade_in": 0.3, "fade_out": 0.8 },
+  "beats": [
+    { "path": "clip1.mp4", "in": 1.0, "duration": 1.5, "speed": 0.8, "push": 1.08, "phrase": "Hold the line.", "sfx": "hit.wav", "sfx_db": -6 },
+    { "path": "still2.jpg", "duration": 1.25, "grade": "warm_gold", "phrase": "Build what lasts." }
+  ]
+}
+```
+
+`foreground`, `voice`, `music`, `in`, `speed`, `push`, `phrase`, `caption_position`, `sfx`, and `sfx_db` are all optional.
+
+## 4. Public domain, open licenses, and fair use
+
+Track every external asset in `credits.txt` before export so nothing ships with mystery rights:
+
+- **Public domain and CC0 (safest for any commercial or personal edit):** US federal government works (NASA space/Earth photography, NOAA, Library of Congress), expired-copyright archives, and CC0 Wikimedia/Openverse/Freesound assets. Still note source URL and date in `credits.txt`.
+- **CC-BY and CC-BY-SA:** Free to remix and publish commercially when you copy the author, title, source URL, and license into credits (and keep CC-BY-SA outputs share-alike). Never use `CC-BY-NC` or `NC` clips in commercial client deliverables.
+- **Fair use (commentary, criticism, parody, news, and transformative edits):** If a transformative edit, essay, or satire quotes copyrighted clips or brand UI, keep each excerpt brief and necessary for the point, add clear original commentary/transformation, never mislabel copyrighted material as public domain or CC0, and list fair-use excerpts separately in `credits.txt` so the publisher can review them before posting.

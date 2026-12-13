@@ -161,6 +161,7 @@ export const ENGINES = {
 
 const USAGE = `usage: node voice.mjs (--text "..." | --file script.txt) --out out.wav
   [--engine ${Object.keys(ENGINES).join('|')}] [--voice af_heart] [--speed 1]
+  [--url http://127.0.0.1:8880/v1/audio/speech] [--model kokoro]
   [--ref ref.wav --ref-text "..." --consent "I own this voice"]
   node voice.mjs --list-voices [--engine kokoro]`;
 
@@ -204,6 +205,9 @@ export function parseArgs(argv) {
       throw new CliError(EXIT.ARGS, `invalid --url "${url}"`);
     }
     const host = parsed.hostname.toLowerCase();
+    if (parsed.username || parsed.password) {
+      throw new CliError(EXIT.ARGS, '--url for --engine local must not contain credentials');
+    }
     if (
       (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
       (host !== '127.0.0.1' && host !== 'localhost' && host !== '[::1]' && host !== '::1')
@@ -322,10 +326,14 @@ export const realEngines = {
             speed: opts.speed,
             response_format: 'wav',
           }),
+          redirect: 'manual',
           signal: AbortSignal.timeout(60000),
         });
       } catch (e) {
         throw new CliError(EXIT.UNAVAILABLE, `local TTS server unreachable at ${opts.url}: ${e.message}`);
+      }
+      if (resp.status >= 300 && resp.status < 400) {
+        throw new CliError(EXIT.REMOTE, 'local TTS server attempted a redirect');
       }
       if (!resp.ok) {
         throw new CliError(EXIT.REMOTE, `local TTS server returned HTTP ${resp.status}`);
@@ -448,6 +456,9 @@ export async function main(argv, deps = {}) {
   if (opts.listVoices) {
     let voices;
     if (opts.engine === 'kokoro' || opts.engine === 'space-kokoro') voices = KOKORO_VOICES;
+    else if (opts.engine === 'local')
+      voices =
+        'depends on your local OpenAI-compatible TTS server (for Kokoro servers, pass --voice af_heart, am_michael, bm_george, etc.)';
     else if (opts.engine === 'edge')
       voices = which('edge-tts')
         ? (await run('edge-tts', ['--list-voices'])).trim().split('\n')
