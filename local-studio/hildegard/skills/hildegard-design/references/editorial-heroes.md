@@ -33,3 +33,11 @@ Small and open-weight models (`Qwen`, `DeepSeek`, `LFM`) reach frontier visual q
 2. Render `1440x900` desktop and `390x844` mobile screenshots.
 3. Compare the new round side-by-side (or via **hildegard-loop** blind pairwise rounds) against the target reference and previous best.
 4. Change **one high-leverage visual variable per round** (type hierarchy -> focal graphic craft -> negative space/rhythm -> mobile readability -> contrast/polish) and promote only rounds that measurably win.
+
+## 4. Posters, covers, and high-craft print/social layouts
+
+Apply the same frontier bar to posters, album/book covers, event flyers, and social cards:
+- **Explicit 3-zone grid with generous air:** Reserve at least 30% deliberate negative space. Structure every poster into three clear zones: (1) commanding display typography with optical margin alignment, (2) one high-impact focal visual (dramatic studio photograph, Blender 3D render, or bespoke SVG/canvas composition, never stock clipart icons), and (3) a tight, quiet monospace/sans metadata strip (date, location, URL, credits) aligned cleanly on a hairline rule.
+- **Two-font discipline and contrast floor:** Pair at most two typefaces (one expressive display serif or condensed grotesk + one crisp sans/mono with `tabular-nums`). Keep headline-to-metadata scale ratio at least `3.5:1`, and place a smooth dark or paper scrim behind any type over imagery so contrast stays at or above `7:1`.
+- **Tactile finish:** Add subtle 2% to 4% paper or film grain, crisp hairline dividers (`1px` at 18% opacity), and cohesive color tokens (deep museum obsidian, warm vellum, or archival ink + one vivid accent) rather than flat white boxes or generic neon gradients.
+- **Blind pairwise hillclimbing:** Never deliver the first poster draft. Render 2 to 3 distinct compositional directions at exact export pixels, inspect every edge and baseline visually, and run blind pairwise critique rounds (**hildegard-loop**) until the winning layout beats every alternative on hierarchy, restraint, and focal impact.

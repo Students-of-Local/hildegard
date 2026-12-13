@@ -167,8 +167,8 @@ function startChromium(browser, width, height, userDataDir) {
     };
     const timer = setTimeout(() => {
       proc.kill('SIGKILL');
-      finish(new Error(`Chromium did not open DevTools port within 15 s:\n${stderr.slice(-1000)}`));
-    }, 15000);
+      finish(new Error(`Chromium did not open DevTools port within 30 s:\n${stderr.slice(-1000)}`));
+    }, 30000);
     const onData = (chunk) => {
       stderr += chunk.toString('utf8');
       if (stderr.length > 16384) stderr = stderr.slice(-8192);
@@ -564,12 +564,12 @@ async function main() {
     }
     await stopChild(ff);
     await stopChild(proc);
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 20; attempt++) {
       try {
         rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
         break;
       } catch {
-        await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 150));
       }
     }
   }
