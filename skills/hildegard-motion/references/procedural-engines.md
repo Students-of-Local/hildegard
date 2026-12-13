@@ -6,7 +6,7 @@ Use this guide when a brief calls for pure-code launch films, single-function We
 
 | Need | Engine | Why |
 | --- | --- | --- |
-| Fake-3D voxel diorama or orbiting isometric hero | `scripts/build_sprite_stack.mjs` -> `scripts/render_web.mjs` | Zero-CDN 28-layer voxel stacker with 8 sculpted presets + custom slice arrays; deterministic at any FPS |
+| Fake-3D voxel diorama or orbiting isometric hero | `scripts/build_sprite_stack.mjs` -> `scripts/render_web.mjs` | Zero-CDN 32-layer voxel stacker with 8 sculpted presets + custom slice arrays; deterministic at any FPS |
 | Bioluminescent 3D particle morphs & god-rays | `scripts/build_particles.mjs` -> `scripts/render_web.mjs` | 7 organic 3D sculptures, feathered volumetric rays, curl-noise scatter transitions |
 | Editorial data explainer or documentary vertical reel | `scripts/build_explainer.mjs` -> `scripts/render_web.mjs` | Zero-collision layout bands, grain texture, smooth animated bars/spikes/quotes |
 | Pure-code geometric ident or SaaS launch reel | `scripts/build_launch_reel.mjs` -> `scripts/render_web.mjs` (prompt typing, color-flip 3D emblems, fanned notification stack, ribbon constellation) or custom `window.renderAt(t)` | Frame-exact spring easings, glossy 3D procedural marks, zero timeline drift |

@@ -377,6 +377,11 @@ test('build_sprite_stack.mjs and build_launch_reel.mjs generate deterministic ca
     const lHtml = readFileSync(lOut, 'utf8');
     assert.match(lHtml, /window\.renderAt/);
     assert.match(lHtml, /window\.__hildegardCanvas/);
+    // Regression: flip headline must split on whitespace (\s+), never literal 's+'.
+    assert.match(lHtml, /\.split\(\/\\s\+\/\)/);
+    assert.doesNotMatch(lHtml, /\.split\(\/s\+\/\)/);
+    // Regression: studio light palette stack cards must use light card surfaces, not dark fills.
+    assert.match(lHtml, /isLight \? \(isHero \? '#ffffff' : '#f1f5f9'\)/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -568,7 +568,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
     ctx.restore();
 
     // 6. Optional Lighthouse rotating volumetric beam
-    if (CFG.object === 'lighthouse') {
+    if (!CFG.customLayers && CFG.object === 'lighthouse') {
       const topY = cy + bob - (slices.length - 4) * stepY;
       ctx.save();
       ctx.translate(cx, topY);

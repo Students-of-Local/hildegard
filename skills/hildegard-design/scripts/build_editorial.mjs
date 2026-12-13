@@ -532,6 +532,7 @@ function renderShowcaseHtml(spec) {
   --band-ink: ${bandInk};
   --band-muted: ${bandMuted};
   --band-line: ${bandLine};
+  --band-accent: ${isObsidian ? spec.accent : '#e8c468'};
   --hero-ink: ${heroInk};
   --hero-muted: ${heroMuted};
   --hero-glass: ${heroGlass};
@@ -795,6 +796,8 @@ html, body {
   gap: clamp(28px, 4.5vw, 56px);
   align-items: center;
 }
+.hero .eyebrow, .band .eyebrow { color: var(--band-accent); }
+.band-copy { min-width: 0; }
 .band-body { margin: 16px 0 24px 0; font-size: 1rem; line-height: 1.66; color: var(--band-muted); }
 .band-points {
   margin: 0;

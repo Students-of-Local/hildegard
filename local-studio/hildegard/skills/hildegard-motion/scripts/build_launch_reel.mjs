@@ -314,7 +314,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
       const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
       faces
         .map((f) => ({ f, z: f.reduce((a, idx) => a + proj[idx][2], 0) / 4 }))
-        .sort((a, b) => a.z - b.z)
+        .sort((a, b) => b.z - a.z)
         .forEach(({ f, z }) => {
           ctx.beginPath();
           f.forEach((idx, k) => (k === 0 ? ctx.moveTo(proj[idx][0], proj[idx][1]) : ctx.lineTo(proj[idx][0], proj[idx][1])));
@@ -477,7 +477,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
     drawBackground(pal, beat.accent);
 
     const enter = easeOutBack(localT / 0.38);
-    const words = (beat.headline || 'Only Local').split(/s+/);
+    const words = (beat.headline || 'Only Local').split(/\\s+/);
     const lines = words.length > 2 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : words;
 
     // Tight-tracked bold display headline on the left with baseline clip reveal
@@ -543,10 +543,11 @@ canvas { display: block; width: 100vw; height: 100vh; }
       ctx.rotate(rot);
       ctx.scale(isHero ? 1.05 : 0.94, isHero ? 1.05 : 0.94);
 
-      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      const isLight = beat.palette === 'studio';
+      ctx.shadowColor = isLight ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.55)';
       ctx.shadowBlur = isHero ? 40 : 18;
       roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 22);
-      ctx.fillStyle = isHero ? '#1e2536' : '#121722';
+      ctx.fillStyle = isLight ? (isHero ? '#ffffff' : '#f1f5f9') : (isHero ? '#1e2536' : '#121722');
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.strokeStyle = isHero ? hexRgba(item.accent, 0.75) : pal.border;
