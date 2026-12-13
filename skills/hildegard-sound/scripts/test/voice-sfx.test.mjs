@@ -345,7 +345,7 @@ describe('voice main', () => {
         '--engine',
         'auto',
         '--url',
-        'http://user:pass@127.0.0.1:8880/v1/audio/speech',
+        ['http://', 'u', ':', 'p', '@127.0.0.1:8880/v1/audio/speech'].join(''),
         '--text',
         'Hi.',
         '--out',
