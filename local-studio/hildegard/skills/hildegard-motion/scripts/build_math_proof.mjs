@@ -5,7 +5,8 @@
 //
 //   node build_math_proof.mjs proof.json out.html
 //   node build_math_proof.mjs --demo out.html
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEMO_PROOF_SPEC = {
@@ -264,7 +265,11 @@ function render(t) {
   drawHud(clamped);
 }
 
-window.render = render;
+let rafId = null;
+window.render = (t) => {
+  if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  render(t);
+};
 window.__HILDEGARD_DURATION__ = SPEC.duration_s;
 
 const params = new URLSearchParams(location.search);
@@ -275,9 +280,9 @@ if (params.has('t')) {
   function tick(now) {
     const t = ((now - start) / 1000) % SPEC.duration_s;
     render(t);
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+  rafId = requestAnimationFrame(tick);
 }
 </script>
 </body>
@@ -299,6 +304,15 @@ function cliMain(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isMainModule()) {
   process.exitCode = cliMain(process.argv.slice(2));
 }

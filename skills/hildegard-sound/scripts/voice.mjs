@@ -531,6 +531,9 @@ export async function main(argv, deps = {}) {
       } catch (err) {
         throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": ${err?.message ?? err}`);
       }
+      if (!customLexicon || typeof customLexicon !== 'object' || Array.isArray(customLexicon)) {
+        throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": must be a JSON object`);
+      }
     }
     return normalizeAmericanNarration(raw, { accent: opts.accent, lexicon: customLexicon });
   };

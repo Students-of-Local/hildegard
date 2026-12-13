@@ -5,7 +5,8 @@
 //
 //   node pronounce.mjs --text "Euler proved e^(i*pi) + 1 = 0 using LaTeX on a 4.2 GHz RISC-V GPU."
 //   node pronounce.mjs --file script.txt --lexicon custom.json --audit
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -234,27 +235,26 @@ export const AMERICAN_LEXICON = {
 };
 
 const MULTIWORD_LEXICON = [
-  [/\bRISC-V\b/gi, 'risk five'],
-  [/\bC\+\+\b/g, 'C plus plus'],
-  [/\bC#\b/g, 'C sharp'],
-  [/\bF#\b/g, 'F sharp'],
-  [/\b3Blue1Brown\b/gi, 'Three Blue One Brown'],
-  [/\bCGP Grey\b/gi, 'C-G-P Grey'],
-  [/\bde Broglie\b/gi, 'duh-broy'],
-  [/\bNavier-Stokes\b/gi, 'nah-vee-ay Stokes'],
-  [/\bRunge-Kutta\b/gi, 'roong-uh koo-tuh'],
-  [/\bMonte Carlo\b/gi, 'mon-tee kar-lo'],
-  [/\bTaylor series\b/gi, 'Taylor series'],
-  [/\bSchrödinger\b/gi, 'shro-ding-er'],
-  [/\bPoincaré\b/gi, 'pwan-kah-ray'],
-  [/\bGödel\b/gi, 'gur-dul'],
-  [/\bErdős\b/gi, 'air-dish'],
-  [/\bAmpère\b/gi, 'am-pair'],
-  [/\bÅngström\b/gi, 'ong-strum'],
-  [/\b(?:BC|B\.C\.)\b/g, 'B-C'],
-  [/\b(?:BCE|B\.C\.E\.)\b/g, 'B-C-E'],
-  [/\b(?:AD|A\.D\.)\b/g, 'A-D'],
-  [/\b(?:CE|C\.E\.)\b/g, 'C-E'],
+  [/(?<![\p{L}\p{N}_])RISC-V(?![\p{L}\p{N}_])/giu, 'risk five'],
+  [/(?<![\p{L}\p{N}_])C\+\+(?![\p{L}\p{N}_])/gu, 'C plus plus'],
+  [/(?<![\p{L}\p{N}_])C#(?![\p{L}\p{N}_])/gu, 'C sharp'],
+  [/(?<![\p{L}\p{N}_])F#(?![\p{L}\p{N}_])/gu, 'F sharp'],
+  [/(?<![\p{L}\p{N}_])3Blue1Brown(?![\p{L}\p{N}_])/giu, 'Three Blue One Brown'],
+  [/(?<![\p{L}\p{N}_])CGP Grey(?![\p{L}\p{N}_])/giu, 'C-G-P Grey'],
+  [/(?<![\p{L}\p{N}_])de Broglie(?![\p{L}\p{N}_])/giu, 'duh-broy'],
+  [/(?<![\p{L}\p{N}_])Navier-Stokes(?![\p{L}\p{N}_])/giu, 'nah-vee-ay Stokes'],
+  [/(?<![\p{L}\p{N}_])Runge-Kutta(?![\p{L}\p{N}_])/giu, 'roong-uh koo-tuh'],
+  [/(?<![\p{L}\p{N}_])Monte Carlo(?![\p{L}\p{N}_])/giu, 'mon-tee kar-lo'],
+  [/(?<![\p{L}\p{N}_])Schrödinger(?![\p{L}\p{N}_])/giu, 'shro-ding-er'],
+  [/(?<![\p{L}\p{N}_])Poincaré(?![\p{L}\p{N}_])/giu, 'pwan-kah-ray'],
+  [/(?<![\p{L}\p{N}_])Gödel(?![\p{L}\p{N}_])/giu, 'gur-dul'],
+  [/(?<![\p{L}\p{N}_])Erdős(?![\p{L}\p{N}_])/giu, 'air-dish'],
+  [/(?<![\p{L}\p{N}_])Ampère(?![\p{L}\p{N}_])/giu, 'am-pair'],
+  [/(?<![\p{L}\p{N}_])Ångström(?![\p{L}\p{N}_])/giu, 'ong-strum'],
+  [/(?<![\p{L}\p{N}_])(?:B\.C\.E\.|BCE)(?![\p{L}\p{N}_])/gu, 'B-C-E'],
+  [/(?<![\p{L}\p{N}_])(?:B\.C\.|BC)(?![\p{L}\p{N}_])/gu, 'B-C'],
+  [/(?<![\p{L}\p{N}_])(?:A\.D\.|AD)(?![\p{L}\p{N}_])/gu, 'A-D'],
+  [/(?<![\p{L}\p{N}_])(?:C\.E\.|CE)(?![\p{L}\p{N}_])/gu, 'C-E'],
 ];
 
 const ORDINALS = {
@@ -309,7 +309,6 @@ const UNITS = [
   [/(\d+(?:\.\d+)?)\s*kV\b/g, '$1 kilovolts'],
   [/(\d+(?:\.\d+)?)\s*°C\b/g, '$1 degrees Celsius'],
   [/(\d+(?:\.\d+)?)\s*°F\b/g, '$1 degrees Fahrenheit'],
-  [/(\d+(?:\.\d+)?)\s*Ω\b/g, '$1 ohms'],
   [/(\d+(?:\.\d+)?)\s*fps\b/gi, '$1 frames per second'],
   [/(\d+(?:\.\d+)?)\s*LUFS\b/g, '$1 luffs'],
   [/(\d+(?:\.\d+)?)\s*dBTP\b/g, '$1 decibels true peak'],
@@ -461,8 +460,18 @@ function expandScientificAndCurrency(text) {
 }
 
 function expandMonarchs(text) {
-  const re = new RegExp(`\\b(${MONARCH_TITLES})\\s+(X{0,2}(?:IX|IV|V?I{1,3}))\\b`, 'g');
-  return text.replace(re, (m, title, roman) => (ORDINALS[roman] ? `${title} ${ORDINALS[roman]}` : m));
+  const nonI = Object.keys(ORDINALS)
+    .filter((k) => k !== 'I')
+    .sort((a, b) => b.length - a.length)
+    .join('|');
+  const reMulti = new RegExp(`\\b(${MONARCH_TITLES})[ \\t]+(${nonI})(?!['’])\\b`, 'g');
+  let out = text.replace(reMulti, (m, title, roman) =>
+    Object.hasOwn(ORDINALS, roman) ? `${title} ${ORDINALS[roman]}` : m,
+  );
+  // Gate bare Roman numeral I strictly to unambiguous regnal contexts (e.g. "Elizabeth I of England", "Pope Pius I,")
+  const reFirst = new RegExp(`\\b(${MONARCH_TITLES})[ \\t]+I(?=[ \\t]+of\\b|[,.;:!?]|$)`, 'g');
+  out = out.replace(reFirst, '$1 the First');
+  return out;
 }
 
 function normalizeUnits(text) {
@@ -477,24 +486,39 @@ function normalizeUnits(text) {
  */
 export function normalizeAmericanNarration(input, opts = {}) {
   const accent = opts.accent ?? 'en-US';
-  const custom = opts.lexicon && typeof opts.lexicon === 'object' ? opts.lexicon : {};
-  const merged = {};
+  if (
+    opts.lexicon !== undefined &&
+    (opts.lexicon === null || typeof opts.lexicon !== 'object' || Array.isArray(opts.lexicon))
+  ) {
+    throw new TypeError('lexicon must be a plain JSON object mapping terms to spoken strings');
+  }
+  const custom = Object.create(null);
+  if (opts.lexicon) {
+    for (const [k, v] of Object.entries(opts.lexicon)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      custom[k] = String(v);
+    }
+  }
+  const merged = Object.create(null);
   for (const [k, v] of Object.entries(AMERICAN_LEXICON)) merged[k.toLowerCase()] = String(v);
-  for (const [k, v] of Object.entries(custom)) merged[k.toLowerCase()] = String(v);
+  for (const [k, v] of Object.entries(custom)) merged[k.toLowerCase()] = v;
 
   let text = String(input ?? '');
   const replacements = [];
 
-  // 1. Custom exact multi-word / symbol keys first
-  for (const [rawKey, val] of Object.entries(custom)) {
-    if (/\s|[^a-zA-Z0-9]/.test(rawKey)) {
-      const escaped = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(escaped, 'gi');
-      if (re.test(text)) {
-        text = text.replace(re, String(val));
-        replacements.push({ from: rawKey, to: String(val), source: 'custom' });
-      }
-    }
+  // 1. Apply custom lexicon entries first with token boundaries and immutable placeholders
+  const customSlots = [];
+  const customKeys = Object.keys(custom).sort((a, b) => b.length - a.length);
+  for (const rawKey of customKeys) {
+    const val = custom[rawKey];
+    const escaped = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'giu');
+    text = text.replace(re, (m) => {
+      const idx = customSlots.length;
+      customSlots.push(val);
+      replacements.push({ from: m, to: val, source: 'custom' });
+      return `@@HGLEX_${idx}@@`;
+    });
   }
 
   // 2. Built-in multi-word / symbol expressions
@@ -519,14 +543,17 @@ export function normalizeAmericanNarration(input, opts = {}) {
     // Avoid rewriting lowercase common words "un" or "fed" unless uppercase acronym
     if ((key === 'un' || key === 'eu') && word !== word.toUpperCase()) return match;
     if (key === 'fed' && word !== 'Fed' && word !== 'FED') return match;
+    if (!Object.hasOwn(merged, key)) return match;
     const hit = merged[key];
-    if (!hit) return match;
     const out = poss ? `${hit}'s` : hit;
     if (out.toLowerCase() !== match.toLowerCase()) {
-      replacements.push({ from: match, to: out, source: custom[word] || custom[key] ? 'custom' : 'builtin' });
+      replacements.push({ from: match, to: out, source: 'builtin' });
     }
     return out;
   });
+
+  // Restore immutable custom lexicon slots
+  text = text.replace(/@@HGLEX_(\d+)@@/g, (_, idx) => customSlots[Number(idx)]);
 
   // 5. Collapse extra whitespace while keeping paragraph pauses clean
   text = text
@@ -547,7 +574,7 @@ export function auditPronunciation(text, knownMap = AMERICAN_LEXICON) {
   // Unfamiliar ALL-CAPS words >= 3 chars (excluding hyphenated phonetic respellings like G-P-U)
   for (const m of text.matchAll(/(?<![A-Za-z-])([A-Z]{3,})(?![A-Za-z-])/g)) {
     const tok = m[1];
-    if (KNOWN_SAFE_CAPS.has(tok) || knownMap[tok.toLowerCase()] || seen.has(tok)) continue;
+    if (KNOWN_SAFE_CAPS.has(tok) || Object.hasOwn(knownMap, tok.toLowerCase()) || seen.has(tok)) continue;
     seen.add(tok);
     warnings.push({
       token: tok,
@@ -613,6 +640,15 @@ function cliMain(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isMainModule()) {
   process.exitCode = cliMain(process.argv.slice(2));
 }

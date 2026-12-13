@@ -5,7 +5,8 @@
 //
 //   node build_battle_map.mjs battle.json out.html
 //   node build_battle_map.mjs --demo out.html
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEMO_BATTLE_SPEC = {
@@ -320,11 +321,27 @@ function drawArrows(t) {
     const steps = 40;
     const maxStep = Math.max(1, Math.floor(steps * easeInOut(p)));
     const sample = (u) => {
+      if (pts.length === 4) {
+        const inv = 1 - u;
+        return [
+          inv*inv*inv*pts[0][0] + 3*inv*inv*u*pts[1][0] + 3*inv*u*u*pts[2][0] + u*u*u*pts[3][0],
+          inv*inv*inv*pts[0][1] + 3*inv*inv*u*pts[1][1] + 3*inv*u*u*pts[2][1] + u*u*u*pts[3][1],
+        ];
+      }
       if (pts.length === 3) {
         const inv = 1 - u;
         return [
           inv*inv*pts[0][0] + 2*inv*u*pts[1][0] + u*u*pts[2][0],
           inv*inv*pts[0][1] + 2*inv*u*pts[1][1] + u*u*pts[2][1],
+        ];
+      }
+      if (pts.length > 4) {
+        const seg = u * (pts.length - 1);
+        const idx = Math.min(pts.length - 2, Math.floor(seg));
+        const f = seg - idx;
+        return [
+          pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * f,
+          pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * f,
         ];
       }
       return [pts[0][0] + (pts[1][0] - pts[0][0]) * u, pts[0][1] + (pts[1][1] - pts[0][1]) * u];
@@ -394,11 +411,13 @@ function drawUnits(t) {
     ctx.restore();
 
     if (u.label) {
+      const rad = ((st.angle ?? 0) * Math.PI) / 180;
+      const halfH = (Math.abs(bw * Math.sin(rad)) + Math.abs(bh * Math.cos(rad))) / 2;
       ctx.save();
       ctx.font = '700 18px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = isSlate ? '#f8fafc' : '#221911';
-      ctx.fillText(u.label, st.x, st.y + bh * 0.85 + 16);
+      ctx.fillText(u.label, st.x, st.y + halfH + 22);
       ctx.restore();
     }
   }
@@ -469,6 +488,7 @@ function drawHud(t) {
   ctx.restore();
 }
 
+let rafId = null;
 function render(t) {
   const clamped = clamp(Number(t) || 0, 0, SPEC.duration_s);
   drawTerrain();
@@ -480,7 +500,10 @@ function render(t) {
   drawHud(clamped);
 }
 
-window.render = render;
+window.render = (t) => {
+  if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  render(t);
+};
 window.__HILDEGARD_DURATION__ = SPEC.duration_s;
 
 const params = new URLSearchParams(location.search);
@@ -491,9 +514,9 @@ if (params.has('t')) {
   function tick(now) {
     const t = ((now - start) / 1000) % SPEC.duration_s;
     render(t);
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(tick);
+  rafId = requestAnimationFrame(tick);
 }
 </script>
 </body>
@@ -515,6 +538,15 @@ function cliMain(argv) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isMainModule()) {
   process.exitCode = cliMain(process.argv.slice(2));
 }
