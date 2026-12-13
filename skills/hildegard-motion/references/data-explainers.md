@@ -20,11 +20,27 @@ Weak explainer edits fail in predictable ways: heavy-stroked Impact captions col
 3. **Archival cutouts with parallax depth:** Place a desaturated/graded full-bleed background plate behind a slightly faster-moving foreground archival photo card (`scale(1.0 -> 1.05)` + subtle tilt and soft shadow) so 2D photos read with documentary camera depth.
 4. **Talking-head / speaker integration:** Never cram a speaker into an awkward tiny 50/50 split box with floating clipart overhead. Either cut cleanly full-frame to the speaker with a gentle 5% push-in and crisp lower-third caption, or place a rounded picture-in-picture card only during tight visual callouts while keeping the chart/map unobstructed.
 
-## 3. Render, inspect, and hillclimb
+## 3. Fast JSON generator (`scripts/build_explainer.mjs`), render, and hillclimb
+
+Small and fast models get broadcast-grade typography, grain, anti-collision bands, and kinetic charts on shot 1 by writing a compact JSON spec and generating the deterministic HTML scene:
 
 ```sh
-node scripts/render_web.mjs explainer.html explainer.mp4 --seconds 15 --fps 30 --size 1080x1920 --verify-determinism --preview explainer-sheet.jpg
+node scripts/build_explainer.mjs explainer.json explainer.html
+node scripts/render_web.mjs explainer.html explainer.mp4 --seconds 7 --fps 30 --size 1080x1920 --verify-determinism --preview explainer-sheet.jpg
 python3 scripts/check_sync.py --video explainer.mp4 --max-freeze 0.5
+```
+
+Minimal `explainer.json`:
+
+```json
+{
+  "size": "1080x1920", "fps": 30, "theme": "parchment", "accent": "#9e1c26", "brand": "ECONOMIC BRIEF",
+  "beats": [
+    { "kind": "stat", "duration": 2.0, "eyebrow": "1979 PEAK", "headline": "Top Marginal Tax", "from_value": 20, "value": 87, "unit": "%", "caption": "High rates pushed founders abroad.", "source": "Source: OECD" },
+    { "kind": "spike", "duration": 2.5, "eyebrow": "1992 CRISIS", "headline": "Overnight Rate Spike", "unit": "%", "date": "Sept 16, 1992", "series": [{"label":"AUG","value":16},{"label":"SEP 16","value":500,"highlight":true},{"label":"NOV","value":12}], "caption": "Rates hit 500 percent overnight.", "source": "Source: Sveriges Riksbank" },
+    { "kind": "compare", "duration": 2.5, "eyebrow": "REFORM", "headline": "Below OECD Average", "unit": "%", "series": [{"label":"1989","value":52},{"label":"Today","value":20.6,"highlight":true}], "benchmark": {"label":"OECD Avg","value":23.9}, "caption": "Sweden cut corporate taxes sharply.", "source": "Source: Tax Foundation" }
+  ]
+}
 ```
 
 Open `explainer-sheet.jpg` and check every single tile for: (1) zero clipped letters or overlapping labels, (2) crisp contrast on every number and source line, (3) visual progression on every tile, and (4) cohesive editorial palette. If any tile looks busy or flat, simplify the layout, widen margins, and re-render before mixing voice, room tone, ducked music, and transition SFX.

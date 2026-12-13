@@ -139,6 +139,8 @@ function findBrowser(explicit) {
 function startChromium(browser, width, height, userDataDir) {
   const args = [
     '--headless=new',
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
     '--remote-debugging-port=0',
     '--remote-debugging-address=127.0.0.1',
     `--user-data-dir=${userDataDir}`,
@@ -345,18 +347,35 @@ async function main() {
       'Runtime.evaluate',
       {
         expression:
-          '(async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; return typeof window.renderAt; })()',
+          '(async () => { if (document.fonts && document.fonts.ready) await document.fonts.ready; return { fn: typeof window.renderAt, canvasFast: Boolean(window.__hildegardCanvas && typeof window.__hildegardCanvas.toDataURL === "function") }; })()',
         awaitPromise: true,
         returnByValue: true,
       },
       sessionId,
     );
     if (ready.exceptionDetails) throw new Error(`page init threw: ${ready.exceptionDetails.text}`);
-    if (ready.result?.value !== 'function')
+    if (ready.result?.value?.fn !== 'function')
       throw new Error('scene HTML must define window.renderAt(t, frameIndex, fps)');
+    const canvasFast = Boolean(ready.result?.value?.canvasFast);
 
     async function captureFrame(k) {
       const t = k / cfg.fps;
+      if (canvasFast) {
+        const ev = await cdp.send(
+          'Runtime.evaluate',
+          {
+            expression: `Promise.resolve(window.renderAt(${t.toFixed(9)}, ${k}, ${cfg.fps})).then(() => window.__hildegardCanvas.toDataURL('image/png').slice(22))`,
+            awaitPromise: true,
+            returnByValue: true,
+          },
+          sessionId,
+        );
+        if (ev.exceptionDetails) {
+          const desc = ev.exceptionDetails.exception?.description || ev.exceptionDetails.text;
+          throw new Error(`window.renderAt(${t.toFixed(4)}, ${k}) threw: ${desc}`);
+        }
+        return Buffer.from(ev.result.value, 'base64');
+      }
       const ev = await cdp.send(
         'Runtime.evaluate',
         {

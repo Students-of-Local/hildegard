@@ -17,8 +17,16 @@ For organic showcases, generative art reels, and hero WebGL experiences (jellyfi
 - **Parametric point sampling:** Sample `15,000` to `60,000` vertices deterministically on each target 3D parametric surface into matching `Float32Array` attribute buffers (`aPosA`, `aPosB`, `aColorA`, `aColorB`) so every point has a clean 1-to-1 morph target with zero random flicker across frames.
 - **Curl-noise scatter-and-reassemble shader:** In a custom `ShaderMaterial` with `THREE.AdditiveBlending` and `depthWrite: false`, interpolate `mix(aPosA, aPosB, smoothstep(0.0, 1.0, morph))` and add a mid-transition bell-curve displacement `sin(PI * morph) * curlNoise(pos)` so each form blooms into swirling sparks before snapping cleanly into the next silhouette.
 - **Atmosphere and minimal editorial UI:** Layer subtle volumetric god-ray light shafts and deep abyssal vignette behind the particles, pair with a single restrained editorial serif title in the bottom-left (`clamp(1.75rem, 3vw, 2.5rem)`), and keep controls whisper-quiet in the corners at low opacity so the 3D artwork owns 90% of the viewport.
+- **Fast JSON path for small and frontier models:** Generate a deterministic particle-morphing scene with `node scripts/build_particles.mjs particles.json scene.html` (supports `jellyfish`, `manta`, `nautilus`, `seahorse`, `galaxy`, `lotus`, `torus`), then render with `scripts/render_web.mjs --verify-determinism`.
 
-## 3. Render and verify
+## 3. Miniature museum dioramas and living terrarium cutaways
+
+For photoreal nature/architectural showcase reels (glass terrarium vitrine with waterfall, refractive dew droplets, living insects/fauna, and cutaway soil cross-section):
+- **Framing object:** Anchor the wide opening shot as a museum glass vitrine on a dark obsidian plinth with a small engraved brass plaque so scale reads instantly.
+- **Physical micro-detail:** Use `MeshPhysicalMaterial` with `transmission: 1.0`, `ior: 1.333`, `roughness: 0.04` for refractive water droplets on veined leaves; add diagonal volumetric canopy sunbeams and shallow depth-of-field macro cuts.
+- **Scale tour choreography:** Cut cleanly across macro and wide scales: wide museum vitrine -> interior waterfall -> macro refractive leaf droplets -> hero fauna -> underground cutaway cross-section tunnel.
+
+## 4. Render and verify
 
 ```sh
 node scripts/render_web.mjs threejs_scene.html hero3d.mp4 --seconds 6 --fps 60 --size 1920x1080 --verify-determinism --preview hero3d-sheet.jpg
