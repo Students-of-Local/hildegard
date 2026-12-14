@@ -201,14 +201,24 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     if (route === 'POST /stripe/webhook') return webhook(req, send);
     if (route === 'GET /checkout.js')
       return send(200, `(${payment})('${stripe.publishableKey}')`, 'text/javascript');
-    if (!['GET /checkout', 'POST /checkout/session', 'POST /checkout/cancel'].includes(route)) return false;
+    if (
+      !['GET /checkout', 'POST /checkout/session', 'POST /checkout/cancel', 'POST /checkout/verify'].includes(
+        route,
+      )
+    )
+      return false;
     if (req.method === 'POST' && req.headers.origin !== origin) return send(403);
     const owner = await identity(req);
     if (!owner) return send(401);
     const booking = db.prepare('SELECT id,day FROM bookings WHERE owner=?').get(owner);
     if (!booking) return send(404);
     const row = order(booking.id);
-    if (path === '/checkout') return send(200, page(!!auth, booking, row?.state), 'text/html');
+    if (path === '/checkout')
+      return send(
+        200,
+        page(!!auth, booking, row?.state, row?.session && row.state === 'open' ? row.attempt : ''),
+        'text/html',
+      );
     if (url.searchParams.get('id') !== booking.id) return send(404);
     if (changing.has(booking.id)) return send(409);
     changing.add(booking.id);
@@ -216,6 +226,7 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
       if (path === '/checkout/session') return await begin(booking.id, owner, send);
       if (!row?.session || row.state !== 'open' || req.headers['x-inkfield-attempt'] !== row.attempt)
         return send(409);
+      if (path === '/checkout/verify') return send(200, { attempt: row.attempt });
       const s = await sessions.expire(row.session);
       if (s.status !== 'expired' || s.id !== row.session) return send(409);
       return send(record(booking.id, s.id, 'expired') || order(booking.id)?.state === 'expired' ? 200 : 409);

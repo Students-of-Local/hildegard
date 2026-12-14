@@ -155,7 +155,12 @@ if (typeof document !== 'undefined') {
     status = $('#status');
   const focus = (node) => node.focus({ preventScroll: true });
   let account;
-  async function refresh(method = 'GET', payload) {
+  // Serialize cookie establishment with changes from other tabs of this origin.
+  function refresh(...args) {
+    const work = () => reconcile(...args);
+    return navigator.locks ? navigator.locks.request('inkfield-booking', work) : work();
+  }
+  async function reconcile(method = 'GET', payload) {
     const retrying = !$('#retry').hidden || !$('#check').hidden;
     $('#retry').hidden = $('#check').hidden = true;
     $('#dates').disabled = $('#reserve').disabled = $('#cancel').disabled = true;

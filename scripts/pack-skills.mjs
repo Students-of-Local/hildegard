@@ -94,7 +94,8 @@ export function tree(dir, prefix) {
       if (stat.isDirectory()) walk(p);
       else {
         const path = prefix + relative(dir, p).split(sep).join('/');
-        if (distributable(path)) out.push([path, readFileSync(p)]);
+        if (distributable(resolve(p).split(sep).join('/')) && distributable(path))
+          out.push([path, readFileSync(p)]);
       }
     }
   };

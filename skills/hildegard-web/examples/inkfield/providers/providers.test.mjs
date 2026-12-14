@@ -126,7 +126,10 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   }
   restart();
   assert.match(api.csp, /connect-src [^;]*https:\/\/\*\.protect\.clerk\.com:\*/);
-  assert.throws(() => createProviders({ db, origin, stripe: { ...stripe, secretKey: 'invalid' } }));
+  assert.throws(
+    () => createProviders({ db, origin, stripe: { ...stripe, secretKey: 'invalid' } }, { payments }),
+    /sandbox credentials/,
+  );
   async function request(url, user = 'owner', body = '', signature, from = origin, attempt) {
     const req = Object.assign(Readable.from([Buffer.from(body)]), {
       url,
@@ -189,6 +192,11 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal((await request(start)).code, 200);
   assert.equal(count, 1);
   assert.ok(api.guard('a'));
+  const verify = (user, token) => request('/checkout/verify?id=a', user, '', null, origin, token);
+  assert.equal((await verify('owner', attempt)).code, 200);
+  assert.equal((await verify('other', attempt)).code, 404);
+  assert.equal((await verify('owner', 'stale')).code, 409);
+  assert.match((await request('/checkout')).body, new RegExp('data-attempt="' + attempt + '"'));
   assert.equal((await cancel()).code, 409);
   assert.equal((await cancel(attempt)).code, 200);
   assert.equal(api.guard('a'), false);
@@ -249,7 +257,10 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.match((await request('/sign-up')).body, /account.js/);
   const script = (await request('/account.js')).body;
   const loaded = Promise.withResolvers();
+  let listener;
+  let reloads = 0;
   const shell = {
+    location: { pathname: '/checkout', reload: () => reloads++ },
     window: {},
     setTimeout,
     clearTimeout,
@@ -258,7 +269,13 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
       createElement: () => ({ dataset: {} }),
       head: { append: (s) => s.onload() },
     },
-    Clerk: { load: () => loaded.promise },
+    Clerk: {
+      load: () => loaded.promise,
+      session: { id: 'a' },
+      addListener: (fn) => {
+        listener = fn;
+      },
+    },
   };
   runInNewContext(script, shell);
   const ready = shell.window.inkfieldAccount;
@@ -271,6 +288,10 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal(waiting, true);
   loaded.resolve();
   assert.equal(await ready, true);
+  listener({ session: { id: 'a' } });
+  assert.equal(reloads, 0);
+  listener({ session: { id: 'b' } });
+  assert.equal(reloads, 1);
   shell.Clerk.load = () => new Promise(() => {});
   shell.setTimeout = (fn) => queueMicrotask(fn);
   runInNewContext(script, shell);
@@ -309,7 +330,14 @@ test('decline leaves a usable form and the tab cancels only its own checkout att
     status = {},
     form = { dataset: { id: 'a' }, querySelectorAll: () => [pay, cancel] };
   const element = () => ({ mount() {} });
-  const actions = { confirm: async () => ({ type: 'error', error: { message: 'Declined' } }) };
+  let calls = 0,
+    switched = false;
+  const actions = {
+    confirm: async () => {
+      calls++;
+      return { type: 'error', error: { message: 'Declined' } };
+    },
+  };
   const sdk = {
     createContactDetailsElement: element,
     createPaymentElement: element,
@@ -322,6 +350,7 @@ test('decline leaves a usable form and the tab cancels only its own checkout att
     document: { querySelector: (s) => (s === 'form' ? form : status) },
     location: { reload() {} },
     fetch: async (url, options) => {
+      if (url.startsWith('/checkout/verify') && switched) return new Response(null, { status: 404 });
       if (url.startsWith('/checkout/cancel')) sent = options.headers['X-Inkfield-Attempt'];
       return Response.json({ clientSecret: 'fixture', attempt: 'this-tab' });
     },
@@ -329,8 +358,30 @@ test('decline leaves a usable form and the tab cancels only its own checkout att
   for (let i = 0; i < 2; i++) await form.onsubmit({ preventDefault() {}, currentTarget: form });
   assert.equal(status.textContent, 'Declined');
   assert.equal(pay.disabled, false);
+  switched = true;
+  await form.onsubmit({ preventDefault() {}, currentTarget: form });
+  assert.equal(calls, 1);
+  switched = false;
   await cancel.onclick({ preventDefault() {}, currentTarget: cancel });
   assert.equal(sent, 'this-tab');
+});
+
+test('cancel a saved attempt even when Stripe.js fails to load', async () => {
+  const cancel = {},
+    pay = {},
+    form = { dataset: { id: 'a', attempt: 'prior' }, querySelectorAll: () => [pay, cancel] };
+  let sent;
+  runInNewContext(`(${payment})('fixture')`, {
+    AbortSignal,
+    document: { querySelector: (s) => (s === 'form' ? form : {}) },
+    location: { reload() {} },
+    fetch: async (url, opts) => {
+      sent = [url, opts.headers['X-Inkfield-Attempt']];
+      return Response.json({});
+    },
+  });
+  await cancel.onclick({ preventDefault() {}, currentTarget: cancel });
+  assert.deepEqual(sent, ['/checkout/cancel?id=a', 'prior']);
 });
 
 test('Clerk actions load and sign-out requires an explicit confirmation', async () => {

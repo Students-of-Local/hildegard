@@ -21,7 +21,7 @@ export function policy(domain, checkout = false) {
   );
 }
 
-export function page(auth, booking, state) {
+export function page(auth, booking, state, attempt = '') {
   const copy = {
     paid: 'Payment confirmed. Your place is booked.',
     pending: 'Payment processing. Check back here before trying again.',
@@ -47,10 +47,10 @@ ${
 ${
   disabled
     ? ''
-    : `<form data-id="${encodeURIComponent(booking.id)}">
+    : `<form data-id="${encodeURIComponent(booking.id)}" data-attempt="${encodeURIComponent(attempt)}">
 <div id="contact"></div><div id="payment"></div><button>Continue to payment</button>
-<button type="button" hidden>Cancel checkout</button></form>
-<script defer src="https://js.stripe.com/endive/stripe.js"></script><script defer src="/checkout.js"></script>`
+<button type="button" ${attempt ? '' : 'hidden'}>Cancel checkout</button></form>
+<script async src="https://js.stripe.com/endive/stripe.js"></script><script defer src="/checkout.js"></script>`
 }`
     : '<p id="feedback" role="status">Loading account...</p><div id="account"></div>'
 }
@@ -83,7 +83,18 @@ export async function account(domain, key) {
         timer = setTimeout(() => reject(Error('Account load timed out')), 15000);
       }),
     ]);
-    if (!target) return true;
+    if (!target) {
+      if (location.pathname === '/checkout') {
+        const current = Clerk.session?.id;
+        Clerk.addListener(({ session }) => {
+          if (session?.id !== current) {
+            document.querySelector('form')?.remove();
+            location.reload();
+          }
+        });
+      }
+      return true;
+    }
     message.textContent = '';
     if (location.pathname === '/sign-out') {
       const button = document.createElement('button');
@@ -110,11 +121,11 @@ export function payment(key) {
   const form = document.querySelector('form');
   const [pay, cancel] = form.querySelectorAll('button');
   const message = document.querySelector('#feedback');
-  let attempt;
+  let attempt = form.dataset.attempt;
   const post = async (action) => {
     const r = await fetch('/checkout/' + action + '?id=' + form.dataset.id, {
       method: 'POST',
-      headers: action === 'cancel' ? { 'X-Inkfield-Attempt': attempt } : {},
+      headers: action !== 'session' ? { 'X-Inkfield-Attempt': attempt } : {},
       signal: AbortSignal.timeout(25000),
     });
     if (!r.ok) throw Error();
@@ -131,10 +142,10 @@ export function payment(key) {
       }
       if (!actions) {
         message.textContent = 'Preparing secure payment...';
-        const stripe = Stripe(key);
         const session = await post('session');
         attempt = session.attempt;
-        const checkout = stripe.initCheckoutElementsSdk({
+        cancel.hidden = false;
+        const checkout = Stripe(key).initCheckoutElementsSdk({
           clientSecret: session.clientSecret,
           elementsOptions: {
             appearance: {
@@ -147,7 +158,6 @@ export function payment(key) {
             },
           },
         });
-        cancel.hidden = false;
         const result = await checkout.loadActions();
         if (result.type !== 'success') throw Error();
         checkout.createContactDetailsElement().mount('#contact');
@@ -156,6 +166,8 @@ export function payment(key) {
         pay.textContent = 'Pay $85 USD';
         message.textContent = 'Enter your test email and payment details.';
       } else {
+        const verified = await post('verify');
+        if (verified.attempt !== attempt || form.isConnected === false) throw Error();
         const result = await actions.confirm();
         if (result.type !== 'error') return location.reload();
         message.textContent = result.error.message || 'Payment declined. Try another method.';

@@ -20,6 +20,15 @@ test('distribute the workshop without data, upload or journal files', (t) => {
     tree(dir, prefix).map(([file]) => file),
     [prefix + 'server.mjs'],
   );
+  const nested = join(dir, prefix);
+  mkdirSync(nested, { recursive: true });
+  for (const name of ['server.mjs', 'clients.sqlite', 'clients.sqlite-wal'])
+    writeFileSync(join(nested, name), 'fixture');
+  for (const renamed of ['', 'renamed/'])
+    assert.deepEqual(
+      tree(nested, renamed).map(([file]) => file),
+      [renamed + 'server.mjs'],
+    );
   for (const [file] of tree('skills/hildegard-web/examples/inkfield', ''))
     assert.ok(distributable(prefix + file), file);
 });
