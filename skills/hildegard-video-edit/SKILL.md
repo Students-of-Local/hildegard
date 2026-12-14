@@ -13,6 +13,9 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
+For a silent UI proof, use [real screen capture](references/ui-edit.md) and `scripts/ui_cut.py`, then skip the sound, AAC and loudness checks below.
+Inspect every state and report the size, duration and any mismatch. The following mix and export steps apply to edits with sound.
+
 For rhythmic type inserts use **hildegard-motion** cue frames. Cut the dialogue first, bridge the picture cut with sound and preserve a clean plate and an unobscured caption track.
 
 If you read nothing else, do these steps.
@@ -24,7 +27,7 @@ If you read nothing else, do these steps.
 2. **Set the numbers.** Copy every number in the request: total length, size and aspect, frame rate, number of cuts,
    loudness. Defaults: 1920x1080 at the source frame rate, -14 LUFS for online video with music, -16 LUFS for speech,
    true peak under -1 dBTP.
-3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take, and use
+3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take. For a real interface or comedy beat, open [Edit around the real screen](references/ui-edit.md). Use
    `scripts/stage_demo.py` + `references/editing-craft.md` for smooth camera zooms, triptychs, J/L cuts, SFX hits, and clean end-cards.
    Beat-locked clip-to-message montage (archival B-roll, inspirational/scriptural edits, documentary cuts): source open-licensed clips with `lss` (`references/asset-sourcing.md`) and assemble with `scripts/montage.py`.
    Long recordings (a screen, a talk, several cameras, an interview) to a short film:
@@ -227,6 +230,9 @@ the target without pumping (a quiet mic with loud peaks). Then put `acompressor=
 - Report `check_video.py` lines as printed; never claim a check you did not run.
 
 ## 8. Deliver
+
+For a silent UI proof, deliver the checked silent cut and report any unverified interactions. Stop here.
+For finished edits with sound, follow the checks below.
 
 Slot-based assembly invariants (non-negotiable production correctness):
 - Extract and grade per segment first, then join with lossless `-c copy` concat (avoid double-encoding); pad every cut edge `30-200 ms` snapped to word boundaries and apply `30 ms` audio fades (`afade`) at segment boundaries.

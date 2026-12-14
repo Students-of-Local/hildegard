@@ -17,6 +17,8 @@ the proof is the duration changing from 00:36 to 00:12 and a saved file. A point
    with the actual result and inspect the whole take for private data. For audio, listen through once too.
    Run the skill's `check_video.py` with the brief's numbers and make a full-frame contact sheet.
 
+For an app in a browser, [capture native states and check the encoded holds](ui-edit.md). Use a live recording for continuous action.
+
 ## Did the result appear and stay?
 
 Use Python with PyAV, NumPy and Pillow. On a trusted MP4 with one unrotated video track, mark a tight, stationary
@@ -56,3 +58,5 @@ python3 -B <folder>/scripts/check_demo.py final.mp4 beats.json proof.png
 ```
 
 Finish every zoom move before `result` in `beats.json` so the result box stays stationary during the 0.8 s hold. See `references/editing-craft.md` for J/L-cut overlaps, hook pacing, and SFX hit alignment.
+
+For web previews, tabletop 3D, games, cartoons, spatial sound and presenter cuts, try the [reference studies](reference-studies.md).
