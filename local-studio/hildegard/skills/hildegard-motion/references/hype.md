@@ -15,12 +15,12 @@ A cut every three beats at 120 BPM gives each idea 45 frames at 30 fps. To teach
 
 ## Make the example
 
-Use Python 3.10+, Pillow, NumPy and FFmpeg with ffprobe, libx264, AAC and loudnorm. Work from the motion skill directory. Use licensed local fonts. The script draws the landscape and synthesizes the music and effects offline.
+Use Python 3.10+, Pillow, NumPy and FFmpeg with ffprobe, libx264, AAC and loudnorm. Set `MOTION` to the absolute path of the installed motion skill. Work in a separate project folder outside every plugin or skill, with authorized captures in its `captures/` subfolder. Keep the output there too. Use licensed local fonts. The script draws the landscape and synthesizes the music and effects offline.
 
-Capture one real test reservation in a 390 by 844 CSS pixel viewport at device scale 1. Choose English, wait for the content to settle and save `start.png`, `selected.png` after selecting June 19, 2027 and `confirmed.png` after the server accepts it. Keep personal data out of frame. Confirm permission for every capture. Never pass off a mockup as evidence of a working product.
+Capture one real test reservation in a 390 by 844 CSS pixel viewport at device scale 1. Choose English, wait for the content to settle and save opaque PNG files named `start.png`, `selected.png` after selecting June 19, 2027 and `confirmed.png` after the server accepts it. Keep personal data out of frame. Confirm permission for every capture. Never pass off a mockup as evidence of a working product.
 
 ```sh
-python3 -B <folder>/scripts/reel.py captures take --font "$BOLD" --serif "$SERIF" --centers 504 504 504
+python3 "$MOTION/scripts/reel.py" captures take --font "$BOLD" --serif "$SERIF" --centers 504 504 504
 ```
 
 Set `BOLD` and `SERIF` to font paths. Use a new output directory. Each center is a vertical pixel coordinate for a square crop of the corresponding image. Adjust it to show the entire decision, fee and outcome. As a failing control, set the first center to 194. The crop must be rejected before encoding. Duplicate crops must also fail. Distinct pixels alone cannot establish a successful booking.

@@ -22,6 +22,8 @@ def proof(folder, centers):
         with Image.open(folder / (name + ".png")) as shot:
             if shot.size != (390, 844) or not 195 <= cy <= 649:
                 raise ValueError(f"{name}: need 390x844 and a crop center in 195..649")
+            if shot.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+                raise ValueError(f"{name}: use an opaque screenshot")
             crop = shot.convert("RGB").crop((0, cy - 195, 390, cy + 195))
             if any(crop.tobytes() == p.tobytes() for p in photos):
                 raise ValueError(f"{name}: duplicate proof crop")
@@ -63,6 +65,7 @@ def score(path):
 
 
 def frame(n, shots, grain, font, serif):
+    n = min(n, 330)  # Full one-second closing hold.
     scene = max(i for i, start in enumerate(CUTS) if start <= n)
     age = n - CUTS[scene]
     t = n / FPS

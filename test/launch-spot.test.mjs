@@ -19,7 +19,22 @@ with TemporaryDirectory() as folder:
     root = Path(folder)
     for i, name in enumerate(('start', 'selected', 'confirmed')):
         reel.Image.new('RGB', (390, 844), (i*80, 0, 0)).save(root / (name + '.png'))
-    assert len(reel.proof(root, [504]*3)) == 3
+    shots = reel.proof(root, [504]*3)
+    grain = reel.Image.new("RGB", reel.SIZE, "white")
+    font = "tools/documentary/plutarch/fonts/Antonio-VF.ttf"
+    def draw(n):
+        return reel.frame(n, shots, grain, font, font)
+    for i, n in enumerate((158,203,248)):
+        assert draw(n).getpixel((540, 900)) == (i*80, 0, 0)
+    assert draw(330).tobytes() == draw(359).tobytes()
+    reel.Image.new('RGBA',(390,844),(255,0,0,0)).save(root/'selected.png')
+    try:
+        reel.proof(root, [504]*3)
+    except ValueError as exc:
+        assert 'opaque' in str(exc)
+    else:
+        raise AssertionError('hidden pixels')
+    reel.Image.new('RGB',(390,844),(80,0,0)).save(root/'selected.png')
     reel.score(root/'mix.wav')
     with wave.open(str(root/'mix.wav')) as wav:
         assert wav.getnframes() == 12*48000 and wav.getnchannels() == 2
