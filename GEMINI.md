@@ -9,8 +9,6 @@ in the Antigravity CLI (`agy`), the Gemini CLI and T3 Code's Antigravity provide
 - **T3 Code's Antigravity provider:** copy the skills into the Antigravity provider's `config/skills` directory, or
   link that folder to `~/.gemini/config/skills`.
 - **Gemini CLI:** `for d in skills/*/; do gemini skills link "$d"; done`, then `gemini skills list`.
-- **Gemini web app:** upload one skill's files by hand (no zips, at most 10 files). Only the skills marked "upload" in
-  the README's skills table fit; the rest need a folder install above.
 
 ## Which skill
 

@@ -114,6 +114,7 @@ describe('the OpenAI zip', () => {
 
   it('passes every limit and carries every skill, the logo and no MCP server', () => {
     expect(checkOpenAIZip(buf)).toEqual([]);
+    expect(files.get('README.md')?.toString('utf8')).toBe(read('README.md'));
     for (const s of skillNames()) expect(files.has(`skills/${s}/SKILL.md`)).toBe(true);
     expect(m.mcpServers).toBeUndefined();
     expect(m.version).toBe('9.9.9');
@@ -236,6 +237,16 @@ describe('the privacy and terms pages', () => {
 describe('the install page', () => {
   const html = read('site/index.html');
 
+  it('keeps the CLI installs without browser upload instructions or per-skill upload limits', () => {
+    const instructions = read('GEMINI.md');
+    for (const command of ['~/.gemini/config/skills/', 'gemini skills link', 'gemini skills list'])
+      expect(instructions).toContain(command);
+    for (const page of [read('README.md'), instructions, html])
+      expect(page).not.toMatch(
+        /Gemini\s+(?:web|browser)|10 files per skill|no zips|upload one skill.s files/i,
+      );
+  });
+
   it('says nothing of the retired app', () => {
     for (const gone of [
       'hildegard connect',
@@ -284,7 +295,11 @@ describe('the install page', () => {
         /<span class="fold__t">([\s\S]*?)<\/span>[\s\S]*?<div class="fold__body">([\s\S]*?)<\/div>/g,
       ),
     ].map((m) => [strip(m[1]), strip(m[2])]);
-    expect(asked.length).toBeGreaterThan(3);
+    expect(asked.map(([question]) => question)).toEqual([
+      'Which agents can use the skills?',
+      'Do I need all 17?',
+      'Can I use the free voices and effects commercially?',
+    ]);
     expect(faq, 'FAQPage node').toBeDefined();
     expect(
       faq.mainEntity.map((q: { name: string; acceptedAnswer: { text: string } }) => [
