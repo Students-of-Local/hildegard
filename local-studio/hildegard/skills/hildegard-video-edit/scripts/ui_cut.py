@@ -28,6 +28,12 @@ def plan(folder):
         raise ValueError("unsupported fps")
     if any(type(n) is not int or not 16 <= n <= 4096 or n % 2 for n in (w, h)):
         raise ValueError("use even device dimensions in 16..4096")
+    info = doc.get("environment", {})
+    viewport, dpr = info.get("viewport"), info.get("dpr")
+    if (not isinstance(viewport, list) or len(viewport) != 2
+            or any(type(n) is not int or n < 1 for n in viewport)
+            or type(dpr) is not int or dpr < 1 or [n*dpr for n in viewport] != [w, h]):
+        raise ValueError("capture size must match the viewport and integer DPR")
     if not isinstance(holds, list) or not 1 <= len(holds) <= 60:
         raise ValueError("need 1..60 holds")
     end = 0

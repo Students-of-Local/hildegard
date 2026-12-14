@@ -40,7 +40,17 @@ it('uses device pixels even on a page with a wider layout viewport', async () =>
     await take(page, join(dir, 'good'), story);
     const doc = JSON.parse(await readFile(join(dir, 'good', 'take.json'), 'utf8'));
     assert.deepEqual(doc.size, [780, 1688]);
-    png.writeUInt32BE(1687, 20);
+    await assert.rejects(
+      take(page, join(dir, 'changed'), async (hold: (frames: number) => Promise<void>) => {
+        await hold(30);
+        page.viewportSize = () => ({ width: 390, height: 843 });
+        png.writeUInt32BE(1686, 20);
+        await hold(30);
+      }),
+      /Changed viewing conditions/,
+    );
+    page.viewportSize = () => ({ width: 390, height: 844 });
+    png.writeUInt32BE(1686, 20);
     await assert.rejects(take(page, join(dir, 'bad'), story), /device viewport/);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -53,6 +63,17 @@ it('routes silent UI proofs before ordinary clips in Local Studio', async () => 
     'utf8',
   );
   assert.match(doc, /ui-edit\.md.*silent proofs.*ui_cut\.py.*other clips.*cut_reel\.py.*check_video\.py/);
+});
+
+it('exempts silent UI proofs from audio checks in both installs', async () => {
+  for (const root of ['../', '../local-studio/hildegard/']) {
+    const doc = await readFile(
+      resolve(import.meta.dirname, root, 'skills/hildegard-video-edit/SKILL.md'),
+      'utf8',
+    );
+    assert.match(doc, /silent UI proof.*ui_cut\.py.*skip.*AAC.*loudness/i);
+    assert.match(doc, /## 8\. Deliver\s+For a silent UI proof/);
+  }
 });
 
 it('checks native pixels and the frame clock across editorial gaps', () => {
@@ -92,12 +113,15 @@ with tempfile.TemporaryDirectory() as td:
         path=root/f'{n}.png'
         img.save(path)
         holds.append(dict(start=n*30,frames=30,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
-    def save(seq,size=[320,180]):
-        spec.write_text(json.dumps(dict(fps=30,size=size,holds=seq)))
+    def save(seq,size=[320,180],scale=2):
+        spec.write_text(json.dumps(dict(fps=30,size=size,environment=dict(viewport=[size[0]//2,size[1]//2],dpr=scale),holds=seq)))
     save(holds)
     clean=root/'clean.mp4'
     render(root,clean)
     check(root,clean)
+    save(holds,scale=1)
+    reject('viewport',check,root,clean)
+    reject('viewport',render,root,root/'scale.mp4')
     holds[1]['start']=35
     save(holds)
     reject('missing hold',check,root,clean)
@@ -123,7 +147,7 @@ with tempfile.TemporaryDirectory() as td:
     save(holds,[322,180])
     reject('geometry',check,root,movie)
     save(holds)
-    for n in [29,35,64]:
+    for n in [14,29,35,46,64]:
         write(n)
         reject('differs at frame '+str(n),check,root,movie)
     write(flip=True)

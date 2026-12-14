@@ -10,7 +10,17 @@ export async function take(page, folder, story, fps = 30) {
   const holds = [];
   let environment, size;
   let end = 0;
+  let busy = false;
   async function hold(frames, start = end) {
+    if (busy) throw Error('Await each hold before starting the next one');
+    busy = true;
+    try {
+      await capture(frames, start);
+    } finally {
+      busy = false;
+    }
+  }
+  async function capture(frames, start) {
     if (
       ![start, frames].every(Number.isSafeInteger) ||
       start < end ||
@@ -30,7 +40,8 @@ export async function take(page, folder, story, fps = 30) {
       };
     });
     const viewport = page.viewportSize();
-    if (!viewport) throw Error('Configure an explicit viewport');
+    if (!viewport || !Number.isSafeInteger(info.dpr) || info.dpr < 1)
+      throw Error('Use an explicit viewport and integer DPR');
     info.viewport = [viewport.width, viewport.height];
     environment ??= info;
     if (JSON.stringify(info) !== JSON.stringify(environment)) throw Error('Changed viewing conditions');
@@ -49,6 +60,7 @@ export async function take(page, folder, story, fps = 30) {
     end = start + frames;
   }
   await story(hold);
+  if (busy) throw Error('Await the last hold');
   if (!holds.length) throw Error('No holds');
   await writeFile(join(folder, 'take.json'), JSON.stringify({ fps, size, environment, holds }, null, 2), {
     flag: 'wx',
