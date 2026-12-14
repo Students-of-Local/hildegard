@@ -18,7 +18,9 @@ For a plan, return the outline, sourcing gaps and shot design. Stop before produ
    predict, test one possibility, then give a partial answer that raises the next question.
    On a long film, make a chapter outline with that chain and the evidence each turn needs.
    Cut a chapter if removing it costs no understanding. Reorient after jumps in place or time.
-4. Record a scratch read in the requested language. Time each scene to that read. In a paper
+4. Time the first edit to the supplied performance, including locked pauses and scenes.
+   Make a scratch read only when narration is wanted and no compatible recording exists.
+   Keep the requested locale and approved pronunciations throughout synthesis. In a paper
    edit, put the spoken phrase beside the visible action, its source, the sound and the
    unanswered question. Read just the picture column. If every line says "show the narrator's
    noun", replace one with a comparison, demonstration, human reaction or opposing account.
