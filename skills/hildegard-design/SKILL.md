@@ -1,6 +1,6 @@
 ---
 name: hildegard-design
-description: Use when designing a poster, flyer, social post, album or book cover, invitation, menu, sign, banner or logo, built in HTML and SVG at its exact size and read back line by line.
+description: Use for scientific figures, visual references, posters, flyers, social posts, covers, invitations, menus, signs, banners and logos. Build in HTML or SVG and check at delivery size.
 ---
 
 # Design
@@ -8,6 +8,8 @@ description: Use when designing a poster, flyer, social post, album or book cove
 A poster or post that a person would print, pin or share. It is built as one HTML file at its exact size (inline CSS
 and SVG, fonts from Google Fonts), rendered to an image, and checked line by line before you hand it over. This skill
 is all you need for it.
+
+For scientific figures, use [the figure workflow](references/figures.md) in place of the poster layout rules. For reference-only requests, use its offline `scripts/atlas.py` lookup and stop with the citations. Skip all production steps, including the Local Studio copy deck and browser render. Study structure and verify rights before reusing any asset.
 
 ## Quick path
 
