@@ -496,28 +496,32 @@ export function normalizeAmericanNarration(input, opts = {}) {
   if (opts.lexicon) {
     for (const [k, v] of Object.entries(opts.lexicon)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      custom[k] = String(v);
+      if (!k.trim() || typeof v !== 'string' || !/[\p{L}\p{N}]/u.test(v))
+        throw new TypeError('lexicon terms and spoken forms must be nonempty strings');
+      custom[k.normalize()] = v;
     }
   }
   const merged = Object.create(null);
   for (const [k, v] of Object.entries(AMERICAN_LEXICON)) merged[k.toLowerCase()] = String(v);
   for (const [k, v] of Object.entries(custom)) merged[k.toLowerCase()] = v;
 
-  let text = String(input ?? '');
+  let text = String(input ?? '').normalize();
   const replacements = [];
 
   // 1. Apply custom lexicon entries first with token boundaries and immutable placeholders
   const customSlots = [];
+  let marker = '@@HGLEX_';
+  for (let id = 0; text.includes(marker); id++) marker = `@@HGLEX${id}_`;
   const customKeys = Object.keys(custom).sort((a, b) => b.length - a.length);
   for (const rawKey of customKeys) {
     const val = custom[rawKey];
     const escaped = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?<![\\p{L}\\p{N}_])${escaped}(?![\\p{L}\\p{N}_])`, 'giu');
+    const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escaped}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
     text = text.replace(re, (m) => {
       const idx = customSlots.length;
       customSlots.push(val);
       replacements.push({ from: m, to: val, source: 'custom' });
-      return `@@HGLEX_${idx}@@`;
+      return `${marker}${idx}@@`;
     });
   }
 
@@ -538,7 +542,8 @@ export function normalizeAmericanNarration(input, opts = {}) {
   text = normalizeUnits(text);
 
   // 4. Single-word American lexicon (preserves apostrophe-s possessives cleanly)
-  text = text.replace(/\b([A-Za-z][A-Za-z0-9]*)('s)?\b/g, (match, word, poss) => {
+  const wholeWord = /(?<![\p{L}\p{M}\p{N}_])([A-Za-z][A-Za-z0-9]*)('s)?(?![\p{L}\p{M}\p{N}_])/gu;
+  text = text.replace(wholeWord, (match, word, poss) => {
     const key = word.toLowerCase();
     // Avoid rewriting lowercase common words "un" or "fed" unless uppercase acronym
     if ((key === 'un' || key === 'eu') && word !== word.toUpperCase()) return match;
@@ -553,7 +558,7 @@ export function normalizeAmericanNarration(input, opts = {}) {
   });
 
   // Restore immutable custom lexicon slots
-  text = text.replace(/@@HGLEX_(\d+)@@/g, (_, idx) => customSlots[Number(idx)]);
+  text = text.replace(new RegExp(`${marker}([0-9]+)@@`, 'g'), (_, idx) => customSlots[Number(idx)]);
 
   // 5. Collapse extra whitespace while keeping paragraph pauses clean
   text = text

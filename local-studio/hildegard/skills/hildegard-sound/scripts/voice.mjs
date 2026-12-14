@@ -437,8 +437,8 @@ export const realEngines = {
       if (pct !== 0) args.push(`--rate=${pct > 0 ? '+' : ''}${pct}%`);
       try {
         await run('edge-tts', args);
-      } catch (e) {
-        throw new CliError(EXIT.REMOTE, e.message);
+      } catch {
+        throw new CliError(EXIT.REMOTE, 'Edge synthesis failed. Check network and edge-tts version.');
       }
       await ffmpegConvert(mp3, wav, ['-ac', '1']);
       const { sampleRate, channels } = decodeWav(readFileSync(wav));
@@ -524,18 +524,15 @@ export async function main(argv, deps = {}) {
   };
   const prepareText = (raw) => {
     if (opts.noPronounce) return { text: raw, accent: opts.accent, replacements: [], warnings: [] };
-    let customLexicon = {};
     if (opts.lexicon) {
       try {
-        customLexicon = JSON.parse(read(opts.lexicon));
+        const lexicon = JSON.parse(read(opts.lexicon));
+        return normalizeAmericanNarration(raw, { accent: opts.accent, lexicon });
       } catch (err) {
         throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": ${err?.message ?? err}`);
       }
-      if (!customLexicon || typeof customLexicon !== 'object' || Array.isArray(customLexicon)) {
-        throw new CliError(EXIT.ARGS, `invalid --lexicon "${opts.lexicon}": must be a JSON object`);
-      }
     }
-    return normalizeAmericanNarration(raw, { accent: opts.accent, lexicon: customLexicon });
+    return normalizeAmericanNarration(raw, { accent: opts.accent });
   };
   if (opts.auditPronunciation) {
     try {

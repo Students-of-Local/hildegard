@@ -19,6 +19,8 @@ and do the art direction yourself.
 
 ## Quick path
 
+For art made with equations or code, try the contour field in **hildegard-motion**. Vary frequency, phase and negative space across thumbnails before picking a seed or curve.
+
 If you read nothing else, do these steps.
 
 1. **Write the constraint line**: every hard requirement from the request (aspect, subjects and counts, what must not

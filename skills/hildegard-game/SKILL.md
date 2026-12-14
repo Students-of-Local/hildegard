@@ -28,6 +28,27 @@ wire cloud-only asset generators (Tripo, Meshy, ElevenLabs, Runway, Gemini image
 3. **Inspect on a real GPU** in headless Chromium (`channel: 'chromium'`, checking `WEBGL_debug_renderer_info`; reject
    SwiftShader/llvmpipe for visual signoff), capture screenshots of initial/active/end states, verify zero console errors,
    non-blank pixel entropy (`>= 2.0` bits) and edge density (`>= 0.01`), and check draw-call budgets.
+4. **Play a full loop.** Make the first input change the pose immediately. Stage anticipation, contact and recovery
+   in silhouettes. Fire the sound and particles on the contact tick. Duck the score for important cues and keep
+   the action readable on mute with camera shake off. Test failure, pause, resume, win and restart. Replay the
+   same seed and tick-stamped inputs at two refresh rates and compare final state and event counts.
+5. **Measure the busiest sequence** after warmup. In Playwright substitute the game action for ArrowRight.
+
+   ```js
+   import { sampleFrames, pacing } from './scripts/playtest.mjs';
+   const trace = await page.evaluateHandle(sampleFrames);
+   if (!await trace.evaluate(t => t.ready)) throw new Error('Hidden page');
+   await page.keyboard.press('ArrowRight', { delay: 5000 });
+   const times = await trace.evaluate(t => t.done);
+   await trace.dispose();
+   const result = pacing(times, 60);
+   if (!result.ok) throw new Error(JSON.stringify(result));
+   ```
+
+   Report p95 milliseconds and stalls over six seconds including the five-second action. Aim for p95 within 10% over budget
+   and zero gaps of three frame periods or more. This measures browser callbacks. For a capped render loop
+   also require `pacing(draws, 30, times).ok` for a 30 fps target. Log draw timestamps from the same rAF clock
+   inside the measured window. Set a 15 s test timeout. Check input response and foot sliding in a slow replay.
 
 ## Engineering invariants (exact formulas)
 

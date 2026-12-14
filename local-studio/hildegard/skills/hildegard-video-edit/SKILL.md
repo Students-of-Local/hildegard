@@ -21,6 +21,8 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
+For rhythmic type inserts use **hildegard-motion** cue frames. Cut the dialogue first, bridge the picture cut with sound and preserve a clean plate and an unobscured caption track.
+
 If you read nothing else, do these steps.
 
 1. **Look first.** Read every clip's size, frame rate, length and sound

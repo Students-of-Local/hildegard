@@ -24,6 +24,27 @@ leave out `"av>=12"` when `ffmpeg` is on PATH); do not install for the user. The
 tests pass on Python 3.10 through 3.13. Fonts download once from Google Fonts (pinned, checked, cached) the first time a
 template needs them.
 
+## Cut to a voice, beat or game event
+
+For custom edits skip the template steps. Mark the stressed syllable or contact frame. Keep a face anchored
+through cuts. Fill a word with the action it describes. Reverse colors on the payoff, then hold for reading.
+For 3D block the poses first with the Baku guide in **hildegard-3d**.
+
+In `cut.json` give frame, word (or `null` for text-free art), MIDI root and palette reversal. Add a local `"font"` path for custom type.
+
+```json
+{"fps":30,"frames":90,"size":[1280,720],"colors":["#121221","#fff6e3","#ff592d"],"cues":[[0,"WAVE",45,false],[36,"FORM",52,false],[54,"PHASE",55,true]]}
+```
+
+```sh
+python3 scripts/cues.py cut.json take
+ffmpeg -n -framerate 30 -i take/%06d.png -i take/keys.wav -i take/hits.wav -filter_complex 'amix=inputs=2:normalize=0' -pix_fmt yuv420p cut.mp4
+python3 scripts/cues.py cut.json print --poster 84
+```
+
+Match framerate to the spec. Cut or replace either stem separately. Inspect frames either side of every accent,
+then play at speed and muted. Check flicker and type at thumbnail size and final trim. Vary the contour math.
+
 ## Quick path
 
 If you read nothing else, do these steps.
