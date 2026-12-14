@@ -506,8 +506,9 @@ export function normalizeAmericanNarration(input, opts = {}) {
       custom[key] = v;
     }
   }
-  const merged = Object.create(null);
-  for (const [k, v] of Object.entries(AMERICAN_LEXICON)) merged[k.toLowerCase()] = String(v);
+  const builtin = Object.create(null);
+  for (const [k, v] of Object.entries(AMERICAN_LEXICON)) builtin[k.toLowerCase()] = String(v);
+  const merged = Object.assign(Object.create(null), builtin);
   for (const [k, v] of Object.entries(custom)) merged[k.toLowerCase()] = v;
 
   let text = String(input ?? '').normalize();
@@ -524,10 +525,14 @@ export function normalizeAmericanNarration(input, opts = {}) {
     const spans = [];
     for (const key of customKeys) {
       const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escapeKey(key)}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
-      for (const match of text.matchAll(re)) {
+      for (let match = re.exec(text); match; match = re.exec(text)) {
         const start = match.index;
         const end = start + match[0].length;
-        if (claimed.subarray(start, end).includes(1)) continue;
+        if (claimed.subarray(start, end).includes(1)) {
+          // A rejected phrase can overlap a later valid occurrence of the same phrase.
+          re.lastIndex = start + (text.codePointAt(start) > 0xffff ? 2 : 1);
+          continue;
+        }
         claimed.fill(1, start, end);
         spans.push({ start, end, to: custom[key] });
       }
@@ -566,8 +571,8 @@ export function normalizeAmericanNarration(input, opts = {}) {
     // Avoid rewriting lowercase common words "un" or "fed" unless uppercase acronym
     if ((key === 'un' || key === 'eu') && word !== word.toUpperCase()) return match;
     if (key === 'fed' && word !== 'Fed' && word !== 'FED') return match;
-    if (!Object.hasOwn(merged, key)) return match;
-    const hit = merged[key];
+    if (!Object.hasOwn(builtin, key)) return match;
+    const hit = builtin[key];
     const out = poss ? `${hit}'s` : hit;
     if (out.toLowerCase() !== match.toLowerCase()) {
       replacements.push({ from: match, to: out, source: 'builtin' });

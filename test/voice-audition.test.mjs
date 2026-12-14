@@ -50,5 +50,28 @@ test('Unicode matching and conflict checks agree on final sigma', () => {
 test('a longer name wins even if the overlapping phrase starts earlier', () => {
   const lexicon = { 'St. John': 'Saint John', 'John Smith': 'Jon Smyth' };
   const result = read('St. John Smith', { lexicon });
-  assert.match(result.text, /Jon Smyth$/);
+  assert.equal(result.text, 'St. Jon Smyth');
+  assert.deepEqual(
+    result.replacements.filter((hit) => hit.source === 'custom'),
+    [{ from: 'John Smith', to: 'Jon Smyth', source: 'custom' }],
+  );
+});
+
+test('an overlap cannot hide a later repeat of the same name', () => {
+  const lexicon = { 'Miss Li': 'Miss Lee', 'Li Li': 'Lee Lee' };
+  const result = read('Miss Li Li Li', { lexicon });
+  assert.equal(result.text, 'Miss Lee Lee Lee');
+  assert.deepEqual(
+    result.replacements.map((hit) => hit.from),
+    ['Miss Li', 'Li Li'],
+  );
+});
+
+test('an expansion is not another source pronunciation', () => {
+  const result = read('π pi', { lexicon: { pi: 'pie' } });
+  assert.equal(result.text, 'pi pie');
+  assert.deepEqual(
+    result.replacements.filter((hit) => hit.source === 'custom').map((hit) => hit.from),
+    ['pi'],
+  );
 });
