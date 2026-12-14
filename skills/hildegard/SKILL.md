@@ -37,6 +37,7 @@ image and video model.
 | 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |
 | A parametric part in OpenSCAD: bracket, hook, case, mount | **hildegard-openscad** |
 | A browser game, interactive 3D scene, real-time effects | **hildegard-game** |
+| A model change, reference-conditioned generation or comparison against a base model | **hildegard-sound**, Preserve model inputs, then the target craft's own output checks |
 | Iterate an image, video, sound or model round by round until it passes | **hildegard-loop** |
 | Review a prompt or a generated take for slop before or after rendering | **hildegard-craft** |
 | Agent writing, release notes, documentation, product copy, demo narration or a factual explainer | [Agent writing](references/agent-writing.md) here |

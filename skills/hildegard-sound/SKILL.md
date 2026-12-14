@@ -188,6 +188,14 @@ viewer across.
 - A plan for the user gives runnable commands (the FFmpeg-alone block or a recipe), not the names of scripts they
   don't have.
 
+## Preserve model inputs
+
+Before switching engines, compare against the [same brief and original inputs](references/model-guide.md).
+An explicit `--model` or `--url` keeps auto on the local endpoint. A named voice or a non-default speed skips
+Chatterbox. For private narration choose local explicitly. Auto without a local constraint can send text
+to another service. F5 accepts a reference transcript. Chatterbox accepts reference audio only. Negative prompts
+for effects require MMAudio. Keep the original take until the replacement passes every required check.
+
 ## Deliver
 
 Tell the user what is in the mix, its measured loudness and true peak, and where every sound came from (their files,
