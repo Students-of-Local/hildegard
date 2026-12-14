@@ -22,6 +22,7 @@ image and video model.
 | Edit a photo: retouch, color fix, cutout or background removal, composite, restoration | **hildegard-photo-edit** |
 | Scientific figures, quantitative diagrams, visual reference searches | **hildegard-design** |
 | Design: poster, flyer, logo, book or album cover layout, social graphic, menu, sign, brand kit | **hildegard-design** |
+| A client web app, booking flow, localization, Clerk, Stripe or API integration | **hildegard-web**, Client apps and integrations |
 | A web page or site, landing page, app screen mockup | **hildegard-web** |
 | Beat edits, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |

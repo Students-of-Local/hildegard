@@ -11,10 +11,11 @@
 //
 // The zips are written here with no dependencies, and are the same bytes for the same files: entries in name order,
 // with a fixed date.
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
+import { distributable } from './inkfield-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SKIP = /(^|[\\/])(__pycache__|\.pytest_cache|\.DS_Store)([\\/]|$)|\.pyc$/;
@@ -83,11 +84,19 @@ export function zip(entries) {
 export function tree(dir, prefix) {
   const out = [];
   const walk = (at) => {
+    if (lstatSync(at).isSymbolicLink()) throw Error('Refusing to pack a symbolic link');
     for (const name of readdirSync(at)) {
       const p = join(at, name);
       if (SKIP.test(p)) continue;
-      if (statSync(p).isDirectory()) walk(p);
-      else out.push([`${prefix}${relative(dir, p).split(sep).join('/')}`, readFileSync(p)]);
+      const stat = lstatSync(p);
+      if (stat.isSymbolicLink() || !(stat.isDirectory() || stat.isFile()))
+        throw Error('Refusing to pack a symbolic link or special file');
+      if (stat.isDirectory()) walk(p);
+      else {
+        const path = prefix + relative(dir, p).split(sep).join('/');
+        if (distributable(resolve(p).split(sep).join('/')) && distributable(path))
+          out.push([path, readFileSync(p)]);
+      }
     }
   };
   walk(dir);
