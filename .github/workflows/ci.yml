@@ -214,7 +214,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.pip-cache.outputs.dir }}
-          key: pip-Linux-py313-av19.0.1-np2.5.3-pil12.3.0-sf0.13.1
+          key: pip-Linux-${{ runner.arch }}-py313-av19.0.1-np2.5.3-pil12.3.0-sf0.13.1
       - if: steps.scope.outputs.full == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:

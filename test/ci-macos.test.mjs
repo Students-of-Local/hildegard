@@ -11,11 +11,10 @@ test('keep protected test names and the full suite when choosing a hosted Mac', 
   const job = ci.split('\n  test:\n')[1].split('\n  evals:')[0];
   assert.match(job, /os: \[ubuntu-latest, macos-latest, windows-latest\]/);
   assert.match(ci, /^ {2}workflow_dispatch:/m);
-  assert.ok(
-    job.includes(
-      `runs-on: \${{ matrix.os == 'macos-latest' && inputs.mac_arch != 'arm64' && 'macos-26-intel' || matrix.os }}`,
-    ),
-  );
+  const runner = `    runs-on: \${{ matrix.os == 'macos-latest' && inputs.mac_arch != 'arm64' && 'macos-26-intel' || matrix.os }}`;
+  const active = (text) => text.split('\n').filter((line) => /^ {4}runs-on:/.test(line));
+  assert.deepEqual(active(job), [runner]);
+  assert.deepEqual(active(job.replace(runner, '# ' + runner)), []);
   assert.doesNotMatch(job, /^ {4}name:/m);
   assert.match(
     ci,
