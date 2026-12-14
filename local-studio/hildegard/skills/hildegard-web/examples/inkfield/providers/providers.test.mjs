@@ -192,11 +192,13 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal((await request(start)).code, 200);
   assert.equal(count, 1);
   assert.ok(api.guard('a'));
+  for (const url of ['/checkout', '/checkout?id=b']) assert.equal((await request(url)).code, 404);
+  assert.equal((await request('/checkout?id=a', 'other')).code, 404);
   const verify = (user, token) => request('/checkout/verify?id=a', user, '', null, origin, token);
   assert.equal((await verify('owner', attempt)).code, 200);
   assert.equal((await verify('other', attempt)).code, 404);
   assert.equal((await verify('owner', 'stale')).code, 409);
-  assert.match((await request('/checkout')).body, new RegExp('data-attempt="' + attempt + '"'));
+  assert.match((await request('/checkout?id=a')).body, new RegExp('data-attempt="' + attempt + '"'));
   assert.equal((await cancel()).code, 409);
   assert.equal((await cancel(attempt)).code, 200);
   assert.equal(api.guard('a'), false);
@@ -253,19 +255,20 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal(writes(), 0);
   assert.equal(db.prepare("SELECT count(*) AS n FROM orders WHERE state='paid'").get().n, 1);
   assert.equal((await request(start)).code, 409);
-  assert.match((await request('/checkout')).body, /Payment confirmed/);
+  assert.match((await request('/checkout?id=a')).body, /Payment confirmed/);
   assert.match((await request('/sign-up')).body, /account.js/);
   const script = (await request('/account.js')).body;
   const loaded = Promise.withResolvers();
   let listener;
+  let clears = 0;
   let reloads = 0;
   const shell = {
-    location: { pathname: '/checkout', reload: () => reloads++ },
+    location: { pathname: '/en/', reload: () => reloads++ },
     window: {},
     setTimeout,
     clearTimeout,
     document: {
-      querySelector: () => null,
+      querySelector: (selector) => (selector === 'main' ? { remove: () => clears++ } : null),
       createElement: () => ({ dataset: {} }),
       head: { append: (s) => s.onload() },
     },
@@ -292,6 +295,7 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal(reloads, 0);
   listener({ session: { id: 'b' } });
   assert.equal(reloads, 1);
+  assert.equal(clears, 1);
   shell.Clerk.load = () => new Promise(() => {});
   shell.setTimeout = (fn) => queueMicrotask(fn);
   runInNewContext(script, shell);

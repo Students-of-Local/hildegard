@@ -208,9 +208,13 @@ test('guest server started before checkout sees and protects every active order'
     await Promise.all([guest.close(), checkout.close()]);
     rmSync(dir, { recursive: true, force: true });
   });
+  assert.equal((await fetch(checkout.origin + '/en/')).headers.get('referrer-policy'), 'same-origin');
   const cookie = await session(checkout);
   const { booking } = await (await call(checkout, cookie, 'POST', day)).json();
   const { id } = booking;
+  const screen = await call(checkout, cookie, 'GET', undefined, '/checkout?id=' + id);
+  assert.equal(screen.status, 200);
+  assert.equal(screen.headers.get('referrer-policy'), 'same-origin');
   assert.equal((await call(checkout, cookie, 'POST', {}, '/checkout/session?id=' + id)).status, 200);
   for (const state of ['open', 'pending', 'paid']) {
     if (state !== 'open') checkout.db.prepare('UPDATE orders SET state=? WHERE booking=?').run(state, id);

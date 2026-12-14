@@ -20,6 +20,7 @@ test('distribute the workshop without data, upload or journal files', (t) => {
     tree(dir, prefix).map(([file]) => file),
     [prefix + 'server.mjs'],
   );
+  assert.equal(distributable('hildegard-web/' + prefix + 'clients.sqlite'), false);
   const nested = join(dir, prefix);
   mkdirSync(nested, { recursive: true });
   for (const name of ['server.mjs', 'clients.sqlite', 'clients.sqlite-wal'])

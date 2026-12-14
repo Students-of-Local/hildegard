@@ -17,7 +17,10 @@ const files = new Set([
 ]);
 export function distributable(path) {
   const parts = path.split('/');
-  const i = parts.indexOf('hildegard-web');
-  if (i < 0 || parts[i + 1] !== 'examples' || parts[i + 2] !== 'inkfield') return true;
+  const i = parts.findIndex(
+    (dir, index) =>
+      dir === 'hildegard-web' && parts[index + 1] === 'examples' && parts[index + 2] === 'inkfield',
+  );
+  if (i < 0) return true;
   return files.has(parts.slice(i + 3).join('/'));
 }

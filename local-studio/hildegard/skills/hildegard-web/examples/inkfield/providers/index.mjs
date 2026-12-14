@@ -142,7 +142,7 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
               {
                 ui_mode: 'elements',
                 mode: 'payment',
-                return_url: origin + '/checkout',
+                return_url: origin + '/checkout?id=' + encodeURIComponent(id),
                 metadata: { booking: id },
                 line_items: [
                   {
@@ -183,7 +183,7 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
       res.writeHead(status, {
         'content-type': type + '; charset=utf-8',
         'cache-control': 'no-store',
-        'referrer-policy': 'no-referrer',
+        'referrer-policy': 'same-origin',
         'content-security-policy': policy(domain, path === '/checkout'),
       });
       res.end(typeof body === 'string' ? body : JSON.stringify(body));
@@ -211,7 +211,7 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     const owner = await identity(req);
     if (!owner) return send(401);
     const booking = db.prepare('SELECT id,day FROM bookings WHERE owner=?').get(owner);
-    if (!booking) return send(404);
+    if (!booking || url.searchParams.get('id') !== booking.id) return send(404);
     const row = order(booking.id);
     if (path === '/checkout')
       return send(
@@ -219,7 +219,6 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
         page(!!auth, booking, row?.state, row?.session && row.state === 'open' ? row.attempt : ''),
         'text/html',
       );
-    if (url.searchParams.get('id') !== booking.id) return send(404);
     if (changing.has(booking.id)) return send(409);
     changing.add(booking.id);
     try {

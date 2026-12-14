@@ -130,7 +130,7 @@ export async function start({ port = 0, file = ':memory:', capacity, clerk, stri
     };
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Referrer-Policy', 'same-origin');
     if ('http://' + req.headers.host !== origin || !req.url.startsWith('/') || req.url.startsWith('//'))
       return send(403);
     const url = new URL(req.url, origin);

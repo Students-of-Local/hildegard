@@ -84,15 +84,13 @@ export async function account(domain, key) {
       }),
     ]);
     if (!target) {
-      if (location.pathname === '/checkout') {
-        const current = Clerk.session?.id;
-        Clerk.addListener(({ session }) => {
-          if (session?.id !== current) {
-            document.querySelector('form')?.remove();
-            location.reload();
-          }
-        });
-      }
+      const current = Clerk.session?.id;
+      Clerk.addListener(({ session }) => {
+        if (session?.id !== current) {
+          document.querySelector('main')?.remove();
+          location.reload();
+        }
+      });
       return true;
     }
     message.textContent = '';

@@ -208,6 +208,7 @@ if (typeof document !== 'undefined') {
       form.hidden = !!booking;
       saved.hidden = !booking;
       if (booking) {
+        $('#checkout').href = '/checkout?id=' + encodeURIComponent(booking.id);
         $('#summary').textContent = when(lang, booking.day).join(' · ');
         $('#calendar').href = '/api/booking/' + encodeURIComponent(booking.id) + '/calendar.ics';
         if (![null, 'open', 'pending', 'paid', 'failed', 'expired'].includes(paymentState)) throw Error();
