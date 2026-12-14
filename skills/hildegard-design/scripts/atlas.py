@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Read a local Design Atlas v2 as data. Never fetch links or run expressions."""
+import argparse
+import json
+import os
+import re
+from pathlib import Path
+
+
+def unique(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError
+    return result
+
+
+def fields(record, names):
+    result = {name: record[name] for name in names.split()}
+    if any(not isinstance(value, str) or not value.strip() for value in result.values()):
+        raise ValueError
+    return result
+
+
+def index(rows, key):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError
+    result = {fields(row, key)[key]: row for row in rows}
+    if len(result) != len(rows):
+        raise ValueError
+    return result
+
+
+def ids(values):
+    if not isinstance(values, list) or len(set(values)) != len(values):
+        raise ValueError
+    return values
+
+
+def lookup(data, args):
+    if data['version'] != '2.0' or not isinstance(data['directory'], dict) or not data['directory']:
+        raise ValueError
+    entries = index(data['entries'], 'id')
+
+    def cite(key):
+        record = fields(entries[key], 'id category title source url rights')
+        if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:[/?#][^\s\\]*)?', record['url']):
+            raise ValueError
+        return record
+
+    if args.id is not None:
+        return cite(args.id)
+    if args.figure:
+        eng = data['engineering']
+        flow = eng['workflows']['scientific_figure']
+        sheets = index(eng['quick_sheets'], 'title')
+        output = []
+        for name in ids(flow['sheets']):
+            sheet = sheets[name]
+            refs = [cite(i) for i in ids(sheet['reference_ids'])]
+            if not refs:
+                raise ValueError
+            formulas = [dict(id=i, **fields(eng['formulas'][i], 'title expression output_unit limits'))
+                        for i in ids(sheet['formula_ids'])]
+            output.append(dict(**fields(sheet, 'title prepare compare verify'), references=refs,
+                               research=[cite(i) for i in ids(sheet['research_ids'])], formulas=formulas))
+        if not output:
+            raise ValueError
+        return dict(**fields(flow, 'variables hard_checks search'), sheets=output)
+
+    directory = data['directory']
+    if args.categories:
+        return sorted(directory.keys())
+    group = directory[args.category]
+    keys = ids(group['start_here'])
+    if args.query:
+        needle = args.query.strip().casefold()
+        keys = [key for key, row in entries.items() if row['category'] == args.category and
+                needle in ' '.join(str(row.get(k, '')) for k in ('title', 'tags', 'topic', 'folder')).casefold()][:10]
+    selected = [cite(key) for key in keys]
+    if not selected or any(row['category'] != args.category for row in selected):
+        raise ValueError
+    return dict(**fields(group, 'review'), entries=selected)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--atlas', type=Path, default=os.getenv('DESIGN_ATLAS_PATH', 'Design-Atlas-v2.json'))
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--categories', action='store_true')
+    mode.add_argument('--category')
+    mode.add_argument('--id')
+    mode.add_argument('--figure', action='store_true')
+    parser.add_argument('--query')
+    args = parser.parse_args()
+    if args.query is not None and (not args.category or not args.query.strip()):
+        parser.error('Use a nonempty --query with --category')
+    try:
+        if not args.atlas.is_file() or args.atlas.stat().st_size > 64 * 1024 * 1024:
+            raise ValueError
+        with args.atlas.open(encoding='utf-8') as f:
+            result = lookup(json.load(f, object_pairs_hook=unique), args)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError):
+        parser.error('Check the local v2 file, selection, IDs, links and rights. No complete match.')
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == '__main__':
+    main()

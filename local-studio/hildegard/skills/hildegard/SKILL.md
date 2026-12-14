@@ -28,6 +28,7 @@ image and video model.
 | An image or image prompt: illustration, painting, key art, concept art, mood board, cover art | **hildegard-art** |
 | Figures, hands, faces, cloth in a picture | **hildegard-art**, then `references/figure-anatomy.md` and `references/clothing-drapery.md` here |
 | Edit a photo: retouch, color fix, cutout or background removal, composite, restoration | **hildegard-photo-edit** |
+| Scientific figures, quantitative diagrams, visual reference searches | **hildegard-design** |
 | Design: poster, flyer, logo, book or album cover layout, social graphic, menu, sign, brand kit | **hildegard-design** |
 | A web page or site, landing page, app screen mockup | **hildegard-web** |
 | Beat edits, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
