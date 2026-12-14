@@ -34,7 +34,9 @@ Keep the layers registered. Never center each imported file separately. If Baku 
 Draco decoder, import the compressed GLBs in desktop Blender and open its saved copy once.
 
 List the actual names in the active view layer. Blender may append `.001` on import.
-Use disjoint groups of meshes. Check left and right from the subject’s perspective.
+Use disjoint groups of uniquely named meshes. Match modifier visibility and subdivision
+levels between viewport and render. For Geometry Nodes or render-dependent changes, bake
+a disposable copy at the intended settings and confirm its extents before framing. Check left and right from the subject’s perspective.
 For a knee study, trace the patella against the femur in profile, then check the sweep
 of the quadriceps from the front. Repeat after posing. A neutral atlas gives landmarks,
 not proof of joint motion or tissue deformation.

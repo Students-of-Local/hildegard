@@ -40,10 +40,25 @@ export async function proof({ bpy, Vector, ba }, groups, folder) {
     throw Error('Use a full frame with square pixels');
   }
   const objects = Array.from(scene.objects).filter((o) => !['LIGHT', 'CAMERA'].includes(o.type));
+  const seen = new Set(),
+    ambiguous = new Set();
+  for (const { name } of objects) {
+    if (seen.has(name)) ambiguous.add(name);
+    seen.add(name);
+  }
   const graph = context.evaluated_depsgraph_get();
   const plan = frame(groups, (name) => {
+    if (ambiguous.has(name)) throw Error(`Ambiguous mesh: ${name}`);
     const object = context.view_layer.objects.get(name);
     if (object?.type !== 'MESH') throw Error(`Expected a mesh in the active view layer: ${name}`);
+    for (const m of object.modifiers) {
+      if (
+        m.show_render !== m.show_viewport ||
+        (m.show_render &&
+          (m.type === 'NODES' || (['SUBSURF', 'MULTIRES'].includes(m.type) && m.levels !== m.render_levels)))
+      )
+        throw Error(`Bake a review copy of ${name}: ${m.type} can change render bounds`);
+    }
     const mesh = object.evaluated_get(graph);
     if (!mesh.data.vertices.length) throw Error(`Empty mesh: ${name}`);
     return Array.from(mesh.bound_box, (p) => mesh.matrix_world.matmul(Vector(p)).toArray());
@@ -56,6 +71,7 @@ export async function proof({ bpy, Vector, ba }, groups, folder) {
   let camera;
   const images = [];
   const labels = [];
+  const failures = [];
   try {
     camera = data.objects.new('Layer proof', lens);
     scene.collection.objects.link(camera);
@@ -93,13 +109,29 @@ export async function proof({ bpy, Vector, ba }, groups, folder) {
         labels.push(`${label} / ${view}`);
       }
     }
+  } catch (error) {
+    failures.push(error);
   } finally {
-    scene.camera = previous;
-    for (const [obj, hidden] of visibility) if (obj.hide_render !== hidden) obj.hide_render = hidden;
-    if (camera) data.objects.remove(camera, { do_unlink: true });
-    data.cameras.remove(lens);
-    context.view_layer.update();
+    const restore = (action) => {
+      try {
+        action();
+      } catch (error) {
+        failures.push(error);
+      }
+    };
+    restore(() => {
+      scene.camera = previous;
+    });
+    for (const [obj, hidden] of visibility)
+      restore(() => {
+        if (obj.hide_render !== hidden) obj.hide_render = hidden;
+      });
+    if (camera) restore(() => data.objects.remove(camera, { do_unlink: true }));
+    restore(() => data.cameras.remove(lens));
+    restore(() => context.view_layer.update());
   }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length) throw Error(failures.map(String).join(' / '));
   const sheet = await ba.render.contact_sheet({
     images,
     labels,
@@ -140,6 +172,7 @@ export function trayBoxes({ fit, outer_mm: outer, bosses }) {
   box('Board', 'PCB', fit.board.min_mm, fit.board.max_mm);
   for (const [i, boss] of bosses.entries()) {
     const { x_mm: cx, y_mm: cy, boss_od_mm: d } = boss;
+    if (![cx, cy, d].every(Number.isFinite) || d <= 0) throw Error('Invalid boss');
     box('Tray', `Boss ${i + 1}`, [cx - d / 2, cy - d / 2, w], [cx + d / 2, cy + d / 2, fit.board.min_mm[2]]);
   }
   for (const part of fit.parts) {

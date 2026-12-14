@@ -41,6 +41,12 @@ test('mm convert once, with a separate layer for collisions', () => {
   for (const change of [{ missing: ['X'] }, { unknown: ['Y'] }, { wall_mm: -1 }, { schema: 'other' }]) {
     assert.throws(() => trayBoxes({ ...report, fit: { ...report.fit, ...change } }));
   }
+  for (const change of [{ x_mm: null }, { boss_od_mm: '4' }]) {
+    assert.throws(
+      () => trayBoxes({ ...report, bosses: [{ ...report.bosses[0], ...change }] }),
+      /Invalid boss/,
+    );
+  }
   assert.throws(() => stageTray({ context: { scene: { objects: [{}] } } }, report), /empty/);
 });
 
@@ -48,6 +54,7 @@ test('a failed render restores visibility and camera and unlinks temporary data'
   const obj = {
     name: 'A',
     type: 'MESH',
+    modifiers: [],
     hide_render: true,
     evaluated_get: () => ({
       data: { vertices: [1] },
@@ -100,5 +107,25 @@ test('a failed render restores visibility and camera and unlinks temporary data'
   await assert.rejects(proof({ bpy: { context, data }, ba, Vector }, { a: ['A'] }, '.'), /injected/);
   assert.deepEqual(removed, [camera, lens]);
   assert.equal(obj.hide_render, true);
+  assert.equal(scene.camera, original);
+  obj.modifiers.push({ type: 'ARRAY', show_render: true, show_viewport: false });
+  const run = () => proof({ bpy: { context, data }, ba, Vector }, { a: ['A'] }, '.');
+  await assert.rejects(run(), /ARRAY/);
+  assert.equal(removed.length, 2);
+  obj.modifiers.length = 0;
+  scene.objects.push({ ...obj });
+  await assert.rejects(run(), /Ambiguous/);
+  scene.objects.pop();
+  Object.defineProperty(obj, 'hide_render', {
+    set(v) {
+      if (v) throw Error('restore');
+      this.hidden = v;
+    },
+    get() {
+      return this.hidden ?? true;
+    },
+  });
+  await assert.rejects(run(), /injected.*restore/);
+  assert.deepEqual(removed, [camera, lens, camera, lens]);
   assert.equal(scene.camera, original);
 });
