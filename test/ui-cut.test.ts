@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { it } from 'node:test';
+import { take } from '../skills/hildegard-video-edit/scripts/ui_take.mjs';
+
+it('rejects a moving state instead of freezing an arbitrary frame', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'take-'));
+  let n = 0;
+  const page = {
+    evaluate: async () => ({ css: [390, 844], dpr: 2 }),
+    screenshot: async () => Buffer.of(n++),
+  };
+  try {
+    await assert.rejects(
+      take(page, join(dir, 'out'), async (hold: (frames: number) => Promise<void>) => hold(30)),
+      /Moving UI/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('checks native pixels and the frame clock across editorial gaps', () => {
+  execFileSync(process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), [
+    '-I',
+    '-c',
+    probe,
+    resolve(import.meta.dirname, '../skills/hildegard-video-edit/scripts/ui_cut.py'),
+  ]);
+});
+
+const probe = `
+from pathlib import Path
+from fractions import Fraction
+import hashlib, json, sys, runpy, tempfile
+import av
+from PIL import Image, ImageDraw
+
+lib=runpy.run_path(sys.argv[1])
+check, render=lib['check'], lib['render']
+def reject(reason,fn,*args):
+    try:
+        fn(*args)
+    except ValueError as ex:
+        assert reason in str(ex), ex
+    else:
+        raise AssertionError(reason)
+
+with tempfile.TemporaryDirectory() as td:
+    root=Path(td)
+    spec=root/'take.json'
+    holds=[]
+    for n in range(2):
+        img=Image.new('RGB',(320,180),'white')
+        ImageDraw.Draw(img).rectangle((16+n*40,15,35+n*40,36),fill='black')
+        path=root/f'{n}.png'
+        img.save(path)
+        holds.append(dict(start=n*30,frames=30,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+    def save(seq,size=[320,180]):
+        spec.write_text(json.dumps(dict(fps=30,size=size,holds=seq)))
+    save(holds)
+    clean=root/'clean.mp4'
+    render(root,clean)
+    check(root,clean)
+    holds[1]['start']=35
+    save(holds)
+    reject('missing hold',check,root,clean)
+    reject('gaps',render,root,root/'bad.mp4')
+    movie=root/'final.mp4'
+    def write(bad=-1,skip=-1):
+        with av.open(str(movie),'w') as out:
+            stream=out.add_stream('libx264', rate=30)
+            stream.width,stream.height=320,180
+            stream.codec_context.sample_aspect_ratio=Fraction(1)
+            for n in range(65):
+                if n==skip:continue
+                im=Image.open(root/f'{int(n>=35)}.png').convert('RGB')
+                if 30<=n<35: im.paste('orange',(0,0,320,180))
+                if n==bad: im.paste('black',(140,98,146,105))
+                frame=av.VideoFrame.from_image(im)
+                frame.pts=n
+                out.mux(stream.encode(frame))
+            out.mux(stream.encode())
+    write()
+    check(root,movie)
+    save(holds,[322,180])
+    reject('geometry',check,root,movie)
+    save(holds)
+    for n in [29,35,64]:
+        write(n)
+        reject('differs at frame '+str(n),check,root,movie)
+    write(skip=32)
+    reject('clock',check,root,movie)
+    for seq in [[],holds[::-1],[dict(holds[0],start=True)],[dict(holds[0],frames=0)]]:
+        save(seq)
+        reject('hold',check,root,movie)
+    save(holds)
+    (root/'0.png').write_bytes((root/'1.png').read_bytes())
+    reject('changed reference',check,root,clean)
+    if sys.platform!='win32':
+        (root/'0.png').unlink()
+        (root/'0.png').symlink_to(root.parent/'outside.png')
+        reject('regular file',check,root,clean)
+`;

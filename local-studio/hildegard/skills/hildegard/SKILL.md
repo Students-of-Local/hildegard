@@ -33,7 +33,7 @@ image and video model.
 | Beat edits, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
-| Software or tech demo, app walkthrough, CLI screencast, product launch clip | **hildegard-video-edit**, product demo guide |
+| Software or tech demo, app walkthrough, CLI screencast, funny UI edit, product launch clip | **hildegard-video-edit**, product demo and UI capture guides |
 | Edit footage you have: cut, trim, caption, reframe, color, export | **hildegard-video-edit** |
 | Instrumental music, a jingle, a bed, a score, a soundscape made by script | **hildegard-music** |
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |

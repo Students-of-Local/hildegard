@@ -24,7 +24,7 @@ If you read nothing else, do these steps.
 2. **Set the numbers.** Copy every number in the request: total length, size and aspect, frame rate, number of cuts,
    loudness. Defaults: 1920x1080 at the source frame rate, -14 LUFS for online video with music, -16 LUFS for speech,
    true peak under -1 dBTP.
-3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take, and use
+3. **Pick the path.** Software or tech demo: start with `references/product-demo.md` before staging the take. For a real interface or comedy beat, open [Edit around the real screen](references/ui-edit.md). Use
    `scripts/stage_demo.py` + `references/editing-craft.md` for smooth camera zooms, triptychs, J/L cuts, SFX hits, and clean end-cards.
    Beat-locked clip-to-message montage (archival B-roll, inspirational/scriptural edits, documentary cuts): source open-licensed clips with `lss` (`references/asset-sourcing.md`) and assemble with `scripts/montage.py`.
    Long recordings (a screen, a talk, several cameras, an interview) to a short film:
