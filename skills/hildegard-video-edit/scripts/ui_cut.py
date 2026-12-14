@@ -5,6 +5,8 @@ import argparse
 import hashlib
 import io
 import json
+import os
+import tempfile
 from fractions import Fraction
 from pathlib import Path
 
@@ -13,8 +15,14 @@ import numpy as np
 from PIL import Image, ImageChops
 
 
+def regular(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError(f"need regular file {path.name} without links")
+    return path
+
+
 def plan(folder):
-    doc = json.loads((folder / "take.json").read_text(encoding="utf-8"))
+    doc = json.loads(regular(folder / "take.json").read_text(encoding="utf-8"))
     fps, (w, h), holds = doc["fps"], doc["size"], doc["holds"]
     if type(fps) is not int or fps not in (24, 25, 30, 50, 60):
         raise ValueError("unsupported fps")
@@ -34,9 +42,7 @@ def plan(folder):
 
 def reference(folder, i, hold, size):
     path = folder / f"{i}.png"
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"need regular file {i}.png")
-    data = path.read_bytes()
+    data = regular(path).read_bytes()
     if hashlib.sha256(data).hexdigest() != hold["sha256"]:
         raise ValueError(f"changed reference {i}")
     with Image.open(io.BytesIO(data), formats=["PNG"]) as im:
@@ -46,6 +52,15 @@ def reference(folder, i, hold, size):
 
 
 def render(folder, movie):
+    # Publish only the verified file. A concurrent destination must survive.
+    with tempfile.TemporaryDirectory(dir=movie.parent) as scratch:
+        temp = Path(scratch) / "cut.mp4"
+        encode(folder, temp)
+        check(folder, temp)
+        os.link(temp, movie)
+
+
+def encode(folder, movie):
     fps, size, holds = plan(folder)
     if any(h["start"] != sum(p["frames"] for p in holds[:i]) for i, h in enumerate(holds)):
         raise ValueError("use check on an external edit with gaps")
@@ -75,13 +90,17 @@ def differs(actual, expected):
 def check(folder, movie):
     fps, size, holds = plan(folder)
     i = n = 0
-    with av.open(str(movie)) as src:
+    with movie.open("rb") as data, av.open(data, format="mp4", options={"protocol_whitelist": "file"}) as src:
+        if src.metadata.get("major_brand", "").strip() not in ("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V"):
+            raise ValueError("need an MP4 container")
         if len(src.streams.video) != 1:
             raise ValueError("need one video track")
         stream = src.streams.video[0]
         if stream.codec_context.name != "h264" or stream.sample_aspect_ratio != 1:
             raise ValueError(f"need square pixel H.264 {stream.codec_context.name} {stream.sample_aspect_ratio}")
         for frame in src.decode(video=0):
+            if any(key.name == "DISPLAYMATRIX" for key in frame.side_data):
+                raise ValueError("flatten display transforms before checking")
             if (frame.pts is None or frame.pts * frame.time_base != Fraction(n, fps)
                     or frame.duration * frame.time_base != Fraction(1, fps)
                     or frame.rotation or frame.is_corrupt or (frame.width, frame.height) != size):
@@ -109,4 +128,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.action == "render":
         render(args.folder, args.movie)
-    check(args.folder, args.movie)
+    else:
+        check(args.folder, args.movie)

@@ -8,7 +8,7 @@ export async function take(page, folder, story, fps = 30) {
   if (![24, 25, 30, 50, 60].includes(fps)) throw Error('Unsupported fps');
   await mkdir(folder);
   const holds = [];
-  let environment;
+  let environment, size;
   let end = 0;
   async function hold(frames, start = end) {
     if (
@@ -29,12 +29,20 @@ export async function take(page, folder, story, fps = 30) {
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
       };
     });
+    const viewport = page.viewportSize();
+    if (!viewport) throw Error('Configure an explicit viewport');
+    info.viewport = [viewport.width, viewport.height];
     environment ??= info;
     if (JSON.stringify(info) !== JSON.stringify(environment)) throw Error('Changed viewing conditions');
     const shot = () => page.screenshot({ type: 'png', scale: 'device', caret: 'initial' });
     const png = await shot();
     await new Promise((resolve) => setTimeout(resolve, 150));
     if (!png.equals(await shot())) throw Error('Moving UI needs a real recording');
+    const native = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    if (native.some((n, i) => n < 16 || n > 4096 || n % 2 || n !== Math.round(info.viewport[i] * info.dpr))) {
+      throw Error('PNG must match the device viewport at even dimensions in 16..4096');
+    }
+    size ??= native;
     const name = `${String(holds.length)}.png`;
     await writeFile(join(folder, name), png, { flag: 'wx' });
     holds.push({ start, frames, sha256: createHash('sha256').update(png).digest('hex') });
@@ -42,7 +50,6 @@ export async function take(page, folder, story, fps = 30) {
   }
   await story(hold);
   if (!holds.length) throw Error('No holds');
-  const size = environment.css.map((n) => Math.round(n * environment.dpr));
   await writeFile(join(folder, 'take.json'), JSON.stringify({ fps, size, environment, holds }, null, 2), {
     flag: 'wx',
   });

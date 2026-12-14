@@ -244,7 +244,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-video-edit': [
-    "First pick the path. A short film from long recordings (a screen, several cameras, an interview) follows `<folder>/references/long-recordings.md`: save its programs in your working folder, never `<folder>`. Anything else: run `python3 -B <folder>/scripts/cut_reel.py` as in The scripts, step 4, with the person's clips, then `python3 -B <folder>/scripts/check_video.py out.mp4` with the brief's numbers. Every line must say OK.",
+    "For discrete UI results, use `<folder>/references/ui-edit.md` first. Check silent proofs with `ui_cut.py`. Keep continuous gestures in a real recording. A short film from long recordings (a screen, several cameras, an interview) follows `<folder>/references/long-recordings.md`: save its programs in your working folder, never `<folder>`. For other clips run `python3 -B <folder>/scripts/cut_reel.py` as in The scripts, step 4, with the person's clips, then `python3 -B <folder>/scripts/check_video.py out.mp4` with the brief's numbers. Every line must say OK.",
     folder,
   ],
   'hildegard-3d': [
