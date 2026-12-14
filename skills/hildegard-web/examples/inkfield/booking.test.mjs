@@ -7,12 +7,22 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { start } from './server.mjs';
 
-const call = (app, cookie, method = 'GET', body, path = '/api/booking', origin = app.origin) =>
-  fetch(app.origin + path, {
+const accounts = new Map();
+const call = async (app, cookie, method = 'GET', body, path = '/api/booking', origin = app.origin) => {
+  const response = await fetch(app.origin + path, {
     method,
-    headers: { cookie, origin, 'content-type': 'application/json' },
+    headers: {
+      cookie,
+      origin,
+      'content-type': 'application/json',
+      'X-Inkfield-Account': accounts.get(cookie) ?? '',
+    },
     body: JSON.stringify(body),
   });
+  const issued = response.headers.get('set-cookie')?.split(';')[0];
+  if (issued) accounts.set(issued, response.headers.get('x-inkfield-account'));
+  return response;
+};
 
 test('reserve the last place, restart, export a calendar and cancel as the owner', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'inkfield-'));
@@ -36,11 +46,7 @@ test('reserve the last place, restart, export a calendar and cancel as the owner
   const second = await start({ file: options.file });
   const results = await Promise.all([
     request(guests[0], 'POST', data),
-    fetch(second.origin + '/api/booking', {
-      method: 'POST',
-      headers: { cookie: guests[1], origin: second.origin, 'content-type': 'application/json' },
-      body: JSON.stringify(data),
-    }),
+    call(second, guests[1], 'POST', data),
   ]);
   await second.close();
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
@@ -86,6 +92,29 @@ test('reserve the last place, restart, export a calendar and cancel as the owner
 
 const day = { day: '2027-06-12' };
 const session = async (app) => (await call(app, '')).headers.get('set-cookie').split(';')[0];
+
+test('two new guest tabs cannot submit under the other tab’s cookie', async (t) => {
+  const app = await start();
+  t.after(app.close);
+  const [first, second] = await Promise.all([session(app), session(app)]);
+  const stale = accounts.get(first);
+  assert.ok(stale && stale !== accounts.get(second));
+  for (const token of ['', stale]) {
+    const result = await fetch(app.origin + '/api/booking', {
+      method: 'POST',
+      headers: {
+        cookie: second,
+        origin: app.origin,
+        'Content-Type': 'application/json',
+        'X-Inkfield-Account': token,
+      },
+      body: JSON.stringify(day),
+    });
+    assert.equal(result.status, 412);
+  }
+  assert.equal(app.db.prepare('SELECT count(*) AS n FROM bookings').get().n, 0);
+  assert.equal((await call(app, second, 'POST', day)).status, 200);
+});
 
 test('only server-issued, unexpired guest cookies can reserve, export and cancel', async (t) => {
   const app = await start({ capacity: 1 });

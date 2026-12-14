@@ -167,10 +167,14 @@ export async function start({ port = 0, file = ':memory:', capacity, clerk, stri
     const data = get ? null : await read(req);
     const owner = clerk ? await providers.identity(req) : guest(db, req, get && !download && res);
     if (!owner) return clerk ? send(401) : send(403, 'cookies');
-    const account = clerk ? createHash('sha256').update(salt).update(owner).digest('hex') : null;
-    if (account) res.setHeader('X-Inkfield-Account', account);
+    // Guest IDs already derive from 256 random bits. Keep their form binding across servers.
+    const account = createHash('sha256')
+      .update(clerk ? salt : 'guest-form')
+      .update(owner)
+      .digest('hex');
+    res.setHeader('X-Inkfield-Account', account);
     if (!get) {
-      if (account && req.headers['x-inkfield-account'] !== account) return send(412);
+      if (req.headers['x-inkfield-account'] !== account) return send(412);
       if (
         !data ||
         Object.keys(data).length !== 1 ||

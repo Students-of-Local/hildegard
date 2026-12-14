@@ -160,6 +160,7 @@ if (typeof document !== 'undefined') {
     $('#retry').hidden = $('#check').hidden = true;
     $('#dates').disabled = $('#reserve').disabled = $('#cancel').disabled = true;
     $('#checkout').hidden = true;
+    saved.hidden = true;
     status.textContent = t(payload ? 'saving' : 'loading');
     try {
       if ($('script[src="/account.js"]') && !(await window.inkfieldAccount)) throw Error();
