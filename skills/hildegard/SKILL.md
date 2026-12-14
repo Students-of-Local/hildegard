@@ -24,7 +24,7 @@ image and video model.
 | Design: poster, flyer, logo, book or album cover layout, social graphic, menu, sign, brand kit | **hildegard-design** |
 | A client web app, booking flow, localization, Clerk, Stripe or API integration | **hildegard-web**, Client apps and integrations |
 | A web page or site, landing page, app screen mockup | **hildegard-web** |
-| Beat edits, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
+| Beat edits, terrain reveals, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | A hype video, promotional launch spot or teaser | **hildegard-film** for story and proof, **hildegard-motion** for Launch spots and comprehension |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
@@ -35,6 +35,7 @@ image and video model.
 | A music video, lyric video, visualizer, Spotify Canvas | `references/music-video.md` here, then **hildegard-motion** or **hildegard-film** |
 | A podcast episode or intro, audio documentary, audiobook | `references/podcast.md` here, then **hildegard-sound** |
 | Voice and narration, voiceover, dubbing | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
+| Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, foley, cleanup, mixing, loudness | **hildegard-sound** (free effects: `HG/hildegard-sound/scripts/sfx.mjs`) |
 | A 3D model, sculpture, render or GLB | **hildegard-3d** |
 | 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |

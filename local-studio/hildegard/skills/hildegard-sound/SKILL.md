@@ -180,6 +180,8 @@ Every shot has a sound even if nothing "happens": a room tone, wind, distant tra
 Change the ambience exactly on the cut when the place changes; overlap it a few frames (a J or L cut) to carry the
 viewer across.
 
+For a requested stock voice comparison with local, verified model files, use [level-matched auditions](references/auditions.md). Keep supplied performances and all explicit controls on their original route.
+
 ## Mix and master
 
 - Speech is the reference: everything else sits under it.
