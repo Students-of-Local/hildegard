@@ -193,7 +193,7 @@ const USAGE = `usage: node voice.mjs (--text "..." | --file script.txt) --out ou
   node voice.mjs --list-voices [--engine auto]`;
 
 /** Validates flags into options. Throws CliError(EXIT.ARGS) with the reason. */
-export function parseArgs(argv) {
+export function parseArgs(argv, env = process.env) {
   const f = parseFlags(argv, FLAGS);
   const engine = f.engine ?? 'kokoro';
   const spec = ENGINES[engine];
@@ -207,11 +207,16 @@ export function parseArgs(argv) {
     if (!f.out) throw new CliError(EXIT.ARGS, '--out is required');
     if (!/\.wav$/i.test(f.out)) throw new CliError(EXIT.ARGS, '--out must end in .wav');
   }
+  if (f.speed !== undefined && !spec.speed)
+    throw new CliError(EXIT.ARGS, `engine ${engine} does not support --speed`);
   const speed = f.speed ?? 1;
   if (speed < 0.5 || speed > 2) throw new CliError(EXIT.ARGS, '--speed must be between 0.5 and 2');
   if (f['ref-text'] !== undefined && f.ref === undefined)
     throw new CliError(EXIT.ARGS, '--ref-text needs --ref');
+  if (f['ref-text'] !== undefined && engine !== 'f5')
+    throw new CliError(EXIT.ARGS, '--ref-text works only with --engine f5');
   if (f.ref !== undefined) {
+    if (!f.ref.trim()) throw new CliError(EXIT.ARGS, '--ref needs a nonempty file path');
     if (!spec.clones)
       throw new CliError(EXIT.ARGS, `engine ${engine} does not clone voices; use chatterbox or f5`);
     if (!f.consent?.trim())
@@ -220,16 +225,24 @@ export function parseArgs(argv) {
   if (spec.needsRef && f.ref === undefined)
     throw new CliError(
       EXIT.ARGS,
-      `engine ${engine} clones a reference voice: give --ref, --ref-text and --consent`,
+      `engine ${engine} clones a reference voice: give --ref and --consent, optionally --ref-text`,
     );
+  for (const key of ['voice', 'model']) {
+    if (f[key] !== undefined && !f[key].trim()) throw new CliError(EXIT.ARGS, `--${key} must not be empty`);
+  }
   const voice = f.voice ?? spec.defaultVoice;
+  if (spec.clones && voice !== spec.defaultVoice)
+    throw new CliError(EXIT.ARGS, `engine ${engine} does not select named voices with --voice`);
   if ((engine === 'kokoro' || engine === 'space-kokoro') && !KOKORO_VOICES[voice])
     throw new CliError(EXIT.ARGS, `unknown Kokoro voice "${voice}"; run with --list-voices`);
-  let url = f.url ?? process.env.HILDEGARD_LOCAL_TTS_URL ?? 'http://127.0.0.1:8880/v1/audio/speech';
+  const localOnly = f.url !== undefined || f.model !== undefined;
+  if (localOnly && engine !== 'local' && engine !== 'auto')
+    throw new CliError(EXIT.ARGS, '--model and --url work only with --engine local or auto');
+  let url = f.url ?? env.HILDEGARD_LOCAL_TTS_URL ?? 'http://127.0.0.1:8880/v1/audio/speech';
   if (engine === 'local' || engine === 'auto') {
     url = validateLocalTtsUrl(url);
   }
-  const model = f.model ?? process.env.HILDEGARD_LOCAL_TTS_MODEL ?? 'default';
+  const model = f.model ?? env.HILDEGARD_LOCAL_TTS_MODEL ?? 'default';
   if (engine === 'auto' && model.trim().toLowerCase() === 'kokoro') {
     throw new CliError(
       EXIT.ARGS,
@@ -245,6 +258,7 @@ export function parseArgs(argv) {
     speed,
     url,
     model,
+    localOnly,
     ref: f.ref,
     refText: f['ref-text'] ?? '',
     consent: f.consent?.trim(),
@@ -487,7 +501,7 @@ export async function main(argv, deps = {}) {
   const read = deps.readFile ?? ((p) => readFileSync(p, 'utf8'));
   let opts;
   try {
-    opts = parseArgs(argv);
+    opts = parseArgs(argv, deps.env);
   } catch (e) {
     log(USAGE);
     const { code, summary } = failure(e, {});
@@ -565,7 +579,8 @@ export async function main(argv, deps = {}) {
         );
       }
       let winner = null;
-      for (const candidate of AUTO_ORDER) {
+      for (const candidate of opts.localOnly ? ['local'] : AUTO_ORDER) {
+        if (candidate === 'chatterbox' && (opts.voice !== 'auto' || opts.speed !== 1)) continue;
         const cspec = ENGINES[candidate];
         const chunks = splitText(text, cspec.maxChars);
         if (chunks.length === 0) throw new CliError(EXIT.ARGS, 'the text is empty');
@@ -577,7 +592,7 @@ export async function main(argv, deps = {}) {
           winner = { candidate, cspec, cvoice, chunks, sampleRate, samples };
           break;
         } catch (err) {
-          if (err instanceof CliError && err.code === EXIT.ARGS) throw err;
+          if (opts.localOnly || (err instanceof CliError && err.code === EXIT.ARGS)) throw err;
           errors.push(`${candidate}: ${err?.message ?? err}`);
           log(`auto: ${candidate} unavailable (${err?.message ?? err}); trying next SOTA engine`);
         }
@@ -619,7 +634,6 @@ export async function main(argv, deps = {}) {
     }
     const chunks = splitText(text, spec.maxChars);
     if (chunks.length === 0) throw new CliError(EXIT.ARGS, 'the text is empty');
-    if (opts.speed !== 1 && !spec.speed) log(`${opts.engine} has no speed control; ignoring --speed`);
     if (opts.ref) log(`Cloning with consent recorded as: "${opts.consent}". ${CONSENT_RULE}`);
     const { sampleRate, samples } = await engines[opts.engine](chunks, opts, log);
     if (!samples?.length) throw new CliError(EXIT.REMOTE, 'the engine returned no audio');

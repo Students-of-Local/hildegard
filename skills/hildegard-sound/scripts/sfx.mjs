@@ -74,10 +74,12 @@ export function parseArgs(argv) {
   const seconds = f.seconds ?? 4;
   if (seconds <= 0 || seconds > spec.maxSeconds)
     throw new CliError(EXIT.ARGS, `--seconds must be above 0 and at most ${spec.maxSeconds} for ${engine}`);
-  if (engine === 'mmaudio' && !f.video)
+  if (engine === 'mmaudio' && !f.video?.trim())
     throw new CliError(EXIT.ARGS, 'mmaudio makes foley for a video: give --video');
-  if (engine !== 'mmaudio' && f.video)
+  if (engine !== 'mmaudio' && f.video !== undefined)
     throw new CliError(EXIT.ARGS, '--video works only with --engine mmaudio');
+  if (engine !== 'mmaudio' && f.negative !== undefined)
+    throw new CliError(EXIT.ARGS, '--negative works only with --engine mmaudio');
   if (engine === 'mmaudio' ? !/\.(wav|mp4)$/i.test(f.out) : !/\.wav$/i.test(f.out))
     throw new CliError(
       EXIT.ARGS,
