@@ -493,16 +493,22 @@ export function normalizeAmericanNarration(input, opts = {}) {
     throw new TypeError('lexicon must be a plain JSON object mapping terms to spoken strings');
   }
   const custom = Object.create(null);
+  const escapeKey = (key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (opts.lexicon) {
     for (const [k, v] of Object.entries(opts.lexicon)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (!k.trim() || typeof v !== 'string' || !/[\p{L}\p{N}]/u.test(v))
         throw new TypeError('lexicon terms and spoken forms must be nonempty strings');
-      custom[k.normalize()] = v;
+      const key = k.normalize();
+      const equivalent = new RegExp(`^${escapeKey(key)}$`, 'iu');
+      if (Object.keys(custom).some((seen) => equivalent.test(seen) && custom[seen] !== v))
+        throw new TypeError(`conflicting pronunciations for "${key}" in lexicon`);
+      custom[key] = v;
     }
   }
-  const merged = Object.create(null);
-  for (const [k, v] of Object.entries(AMERICAN_LEXICON)) merged[k.toLowerCase()] = String(v);
+  const builtin = Object.create(null);
+  for (const [k, v] of Object.entries(AMERICAN_LEXICON)) builtin[k.toLowerCase()] = String(v);
+  const merged = Object.assign(Object.create(null), builtin);
   for (const [k, v] of Object.entries(custom)) merged[k.toLowerCase()] = v;
 
   let text = String(input ?? '').normalize();
@@ -513,16 +519,33 @@ export function normalizeAmericanNarration(input, opts = {}) {
   let marker = '@@HGLEX_';
   for (let id = 0; text.includes(marker); id++) marker = `@@HGLEX${id}_`;
   const customKeys = Object.keys(custom).sort((a, b) => b.length - a.length);
-  for (const rawKey of customKeys) {
-    const val = custom[rawKey];
-    const escaped = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escaped}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
-    text = text.replace(re, (m) => {
-      const idx = customSlots.length;
-      customSlots.push(val);
-      replacements.push({ from: m, to: val, source: 'custom' });
-      return `${marker}${idx}@@`;
-    });
+  // Claim source ranges longest first. No later rule can match a generated slot.
+  if (customKeys.length) {
+    const claimed = new Uint8Array(text.length);
+    const spans = [];
+    for (const key of customKeys) {
+      const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escapeKey(key)}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+      for (let match = re.exec(text); match; match = re.exec(text)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        if (claimed.subarray(start, end).includes(1)) {
+          // A rejected phrase can overlap a later valid occurrence of the same phrase.
+          re.lastIndex = start + (text.codePointAt(start) > 0xffff ? 2 : 1);
+          continue;
+        }
+        claimed.fill(1, start, end);
+        spans.push({ start, end, to: custom[key] });
+      }
+    }
+    const pieces = [];
+    let cursor = 0;
+    for (const { start, end, to } of spans.sort((a, b) => a.start - b.start)) {
+      pieces.push(text.slice(cursor, start), `${marker}${customSlots.length}@@`);
+      customSlots.push(to);
+      replacements.push({ from: text.slice(start, end), to, source: 'custom' });
+      cursor = end;
+    }
+    text = pieces.join('') + text.slice(cursor);
   }
 
   // 2. Built-in multi-word / symbol expressions
@@ -548,8 +571,8 @@ export function normalizeAmericanNarration(input, opts = {}) {
     // Avoid rewriting lowercase common words "un" or "fed" unless uppercase acronym
     if ((key === 'un' || key === 'eu') && word !== word.toUpperCase()) return match;
     if (key === 'fed' && word !== 'Fed' && word !== 'FED') return match;
-    if (!Object.hasOwn(merged, key)) return match;
-    const hit = merged[key];
+    if (!Object.hasOwn(builtin, key)) return match;
+    const hit = builtin[key];
     const out = poss ? `${hit}'s` : hit;
     if (out.toLowerCase() !== match.toLowerCase()) {
       replacements.push({ from: match, to: out, source: 'builtin' });
