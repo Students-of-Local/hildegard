@@ -108,6 +108,8 @@ card are `sample:` placeholders drawn in code. **Replace them with the user's ph
 relative to the spec), and say so in the delivery if you could not: a video still showing sample landscapes is not
 finished.
 
+For physical camera pullbacks, environmental lettering and sound perspective, use the [terrain reveal exercise](references/terrain-reveal.md).
+
 ## Strict rules
 
 **Words.** Use only the words the brief gives you. Do not invent names, dates, prices, quotes, statistics or claims. If the
