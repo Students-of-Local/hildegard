@@ -29,7 +29,8 @@ If you read nothing else, do these steps.
    `references/web-lint.md`.
 6. **Render and audit** (section 4): screenshots at 390, 820 and 1440 px in light and dark, then every row of the check
    table against the screens and files, fails first. One change a round; five rounds by default.
-7. **Ship** the folder as it last passed, with a note of what was checked and what wasn't (section 5).
+7. **Measure** each production route with the Lighthouse commands in section 4.
+8. **Ship** the folder as it last passed, with a note of what was checked and what wasn't (section 5).
 
 ## 0. Start from something good
 
@@ -136,6 +137,22 @@ change a round. Five rounds is the default.
 **Variants.** To compare directions (a quiet, typographic page against an image-led one), build each in its own folder
 (`site-a/`, `site-b/`) from the same brief, take each two or three rounds, and put the two sets of screens in front of
 your user. Choose by the sentence, not by which is prettier.
+
+**Make the next action immediate.** Put search, the answer or the primary control in the first HTML response.
+Give one distinctive image or typographic idea the space left over. On narrow screens remove secondary decoration
+before hiding useful data. Test keyboard navigation, zoom, search to detail and Back. Keep filters and scroll position.
+Cache fingerprinted assets and defer scripts that the first interaction does not need.
+
+Run installed Lighthouse against the served production build. Set URL to the page under test and use fresh report paths.
+
+```sh
+lighthouse "$URL" --chrome-flags=--headless --output=json --output-path=mobile.json &&
+lighthouse "$URL" --preset=desktop --chrome-flags=--headless --output=json --output-path=desktop.json &&
+python3 scripts/check_lighthouse.py mobile.json desktop.json
+```
+
+Target 95+ performance and 100 elsewhere. Fix failures and rerun. Budget 2 s LCP, 0.05 CLS and 200 ms blocking.
+Check field INP at p75 by device class separately. Mark missing field data or tools unverified.
 
 ## 5. Ship it
 

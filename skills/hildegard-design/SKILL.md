@@ -11,6 +11,8 @@ is all you need for it.
 
 ## Quick path
 
+For a series of procedural posters use **hildegard-motion** and its poster export. Keep one typographic axis fixed, vary one shape rule per print and check the smallest reproduction.
+
 1. **Copy deck first.** Before any layout, write out every piece of text that will appear, copied from the brief:
    names, date, times, address, prices, lines the person wrote. Nothing else goes on the design. No tagline, slogan,
    "3 days only", "thank you for 70 years", year range, hashtag, web address or count that the person didn't give.

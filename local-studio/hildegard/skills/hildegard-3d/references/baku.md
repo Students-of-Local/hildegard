@@ -11,7 +11,7 @@
 
 1. **Check installation first:**
    ```sh
-   command -v ba && ba status
+   command -v ba && ba daemon list
    ```
    If `ba` is absent, tell the user and fall back to `scripts/blender_kit.py` without installing anything yourself.
 2. **Keep one source script + snapshot before risky edits.** Use Baku's snapshot/rollback commands before destructive booleans, remeshes, or camera/lighting experiments so a bad pass reverts cleanly instead of leaving orphaned meshes or materials.
@@ -22,4 +22,8 @@
    ```
    For game assets, also run `python3 -B <folder>/scripts/check_game_asset.py model.glb`. A warm render looks convincing even when faces are inside out or the scale is off by 1000x; never skip `review_mesh.py` and the 8-view contact sheet.
 5. **For 3D film shots:** lock frame rate, camera lens, and color management (`AgX` or `Standard` sRGB) across every shot, render frame sequences or MP4s, and inspect the contact sheet before cutting them into the edit.
-6. **Release GPU memory when idle:** let Baku's idle parking release VRAM, or stop the daemon when finished if another local model shares the GPU.
+6. **Check the motion.** Use a unique session. Open once with `ba --session "$job" session.open --path "$scene"`.
+   In `ba --session "$job" script -`, key a pose with `ob.keyframe_insert('rotation_euler', {frame: 13})` on a live object.
+   Run `ba --session "$job" render.contact_sheet --frames '[1,7,13,19,25]' --cols 5 --preset workbench --path "$sheet"`.
+   Scrub arcs and contacts for sliding and tangencies. Check lighting separately with the scene preset.
+   Save to a new path with `ba --session "$job" session.save --path "$take"` before `ba --session "$job" session.shutdown`.

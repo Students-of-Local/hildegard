@@ -30,14 +30,10 @@ did not get.
    script runs about 2.5 words per second, so 20 s of voice over music holds 40 to 50 words.
 2. **Get the voice.** The user's own recording, cleaned:
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
-   from `references/recipes.md` exactly). No recording and no budget:
-   `node <folder>/scripts/voice.mjs --engine auto --accent en-US --file script.txt --out voice.wav` (General American English pronunciation is normalized automatically via `scripts/pronounce.mjs`; run `--audit-pronunciation` first and pass `--lexicon custom.json` for domain terms; strict SOTA-first ladder: local loopback
-   neural TTS server running Chatterbox / Qwen3-TTS / Orpheus 3B / F5-TTS / Dia 1.6B on Linux GPU or Apple Silicon Mac
-   -> free Resemble AI Chatterbox -> free natural Edge Multilingual Neural CDN voice `en-US-AndrewMultilingualNeural`;
-   label AI voice). **Never silently downgrade** finished narration to Web Speech API (`speechSynthesis`), `espeak`,
-   macOS `say`, robotic `piper`, or flat default `kokoro`: if no SOTA voice engine is reachable, fail loudly and tell
-   the user how to start a local SOTA server or install `edge-tts`. Only pass `--engine kokoro` if the user explicitly
-   asks for an offline CPU-only draft.
+   from `references/recipes.md` exactly). For generated speech, follow **Voice** below before the full render.
+   `--engine auto` tries local, Chatterbox, then Edge. It picks the first working engine and can send text off-device.
+   Use `--engine local` for private scripts. Audition Edge before using it. Reserve Kokoro for requested drafts.
+   If no suitable engine works, report what failed. Never silently switch to a system voice.
 3. **Get the effects.** Record your own, search zero-key CC0 audio via [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<sound>" --sources sfx --json`), or for Freesound CC0 recordings:
    `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
    (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.
@@ -94,8 +90,7 @@ last two lines each recipe prints.
 - `hum` lines say `clean`. If one says `HUM`, the notch step did not run; fix that and measure again.
 - No `CLIPPING`.
 
-You can't hear the result, so report the measured numbers rather than describing the sound, and ask the user to
-listen to the quiet parts and the loudest part.
+If you cannot listen, report the measurements and mark the take as awaiting listening and pronunciation review.
 
 ## Recipes to paste
 
@@ -149,6 +144,16 @@ ffmpeg -hide_banner -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | gr
 
 - **Consent first.** Clone or imitate only the user's own voice or one with written consent (`voice.mjs` asks for
   `--consent`). Never imitate a real person's voice otherwise; refuse and say why. Label AI voices.
+- Audition two permitted voices on the same 15-second excerpt with a name, a number, a pause and an emotional turn.
+  Check local models (`curl -fsS http://127.0.0.1:8880/v1/models` if supported), accent samples and speaker rights.
+  Compare available speakers from [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) and [Chatterbox](https://github.com/resemble-ai/chatterbox).
+- Check names against a first-party recording. Keep captions verbatim. Put only spoken forms in `names.json`,
+  e.g. `{"Zoë":"Zoh-ee"}`. Inspect `node <folder>/scripts/voice.mjs --file take.txt --lexicon names.json --audit-pronunciation`.
+  For each confirmed model and voice, set MODEL, VOICE and a distinct TAKE label, then run
+  `node <folder>/scripts/voice.mjs --engine local --model "$MODEL" --voice "$VOICE" --file take.txt --lexicon names.json --out "$TAKE.wav"`.
+- Match playback loudness within 1 LU using `python3 -B <folder>/scripts/measure.py "$TAKE.wav"` and player gain. Shuffle labels.
+  Listen dry and under the score for stress, breath, phrasing and consonants. Reject wrong names or dropped words.
+  Correct the lexicon, replay the whole sentence, then lock model, voice, speed and lexicon for the complete read.
 - Write for speaking: short sentences, one idea each, punctuation where a breath goes. Spell out numbers the way
   they are said.
 - Make it line by line (one `voice.mjs` run per line or paragraph), so a bad line can be redone alone.

@@ -31,6 +31,8 @@ This checks PCM samples on the same setup. Listen separately for whether the eff
 
 ## Quick path
 
+For a score tied to frames use **hildegard-motion** cue stems. Repeat a short motif, change its last interval on the reveal and drop the percussion under speech. For game loops audition three wraps and a mid-bar state change.
+
 If you read nothing else, do these steps.
 
 **No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
