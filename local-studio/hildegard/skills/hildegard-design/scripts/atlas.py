@@ -17,7 +17,7 @@ def unique(pairs):
 
 def fields(record, names):
     result = {name: record[name] for name in names.split()}
-    if any(not isinstance(value, str) or not value.strip() for value in result.values()):
+    if any(not isinstance(value, str) or not value.strip() or len(value) > 8192 for value in result.values()):
         raise ValueError
     return result
 
@@ -32,7 +32,9 @@ def index(rows, key):
 
 
 def ids(values):
-    if not isinstance(values, list) or len(set(values)) != len(values):
+    if not isinstance(values, list) or len(values) > 64:
+        raise ValueError
+    if any(not isinstance(i, str) or not i.strip() for i in values) or len(set(values)) != len(values):
         raise ValueError
     return values
 
@@ -54,6 +56,8 @@ def lookup(data, args):
         eng = data['engineering']
         flow = eng['workflows']['scientific_figure']
         sheets = index(eng['quick_sheets'], 'title')
+        if not isinstance(eng['formulas'], dict):
+            raise ValueError
         output = []
         for name in ids(flow['sheets']):
             sheet = sheets[name]
@@ -100,9 +104,16 @@ def main():
             raise ValueError
         with args.atlas.open(encoding='utf-8') as f:
             result = lookup(json.load(f, object_pairs_hook=unique), args)
+        chunks = []
+        remaining = 1024 * 1024
+        for piece in json.JSONEncoder(indent=2).iterencode(result):
+            remaining -= len(piece)
+            if remaining < 0:
+                raise ValueError
+            chunks.append(piece)
     except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError):
         parser.error('Check the local v2 file, selection, IDs, links and rights. No complete match.')
-    print(json.dumps(result, indent=2))
+    print(''.join(chunks))
 
 
 if __name__ == '__main__':

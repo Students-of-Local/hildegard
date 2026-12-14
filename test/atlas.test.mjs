@@ -64,7 +64,19 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
     read('--category', 'Art').entries.map((e) => e.id),
     ['b', 'a'],
   );
-  assert.equal(read('--category', 'Art', '--query', 'cyan').entries[0].rights, 'review');
+  assert.deepEqual(
+    read('--category', 'Art', '--query', 'cyan').entries.map((r) => r.id),
+    ['a'],
+  );
+  const many = structuredClone(data);
+  many.entries.unshift({ ...entry, category: 'Other', id: 'x', title: 'cyan' });
+  many.entries.push(...Array.from({ length: 11 }, (_, i) => ({ ...entry, id: String(i), tags: ['Cyan'] })));
+  save(many);
+  assert.deepEqual(
+    read('--category', 'Art', '--query', 'cyan').entries.map((r) => r.id),
+    ['a', '0', '1', '2', '3', '4', '5', '6', '7', '8'],
+  );
+  save(data);
   assert.equal(read('--id', 'b').rights, 'CC0');
   const [s] = read('--figure').sheets;
   assert.equal(s.references[0].url, entry.url);
@@ -73,6 +85,20 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
   assert.equal(existsSync(join(dir, 'executed')), false);
   for (const change of [
     (d) => d.entries.push(d.entries[0]),
+    (d) => {
+      const ids = ['c', 'd', 'e', 'f', 'g'];
+      for (const id of ids) d.entries.push({ ...entry, id, title: 'a'.repeat(8000) });
+      d.engineering.quick_sheets = Array.from({ length: 32 }, (_, i) => ({
+        ...sheet,
+        title: String(i),
+        reference_ids: ids,
+      }));
+      d.engineering.workflows.scientific_figure.sheets = d.engineering.quick_sheets.map((s) => s.title);
+    },
+    (d) => {
+      d.engineering.formulas = [];
+      d.engineering.quick_sheets[0].formula_ids = [0];
+    },
     (d) => {
       d.entries[0].url = 'file:///private';
     },
@@ -96,5 +122,6 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
     assert.equal(result.status, 2);
     assert.equal(result.stdout, '');
     assert.ok(!result.stderr.includes(dir));
+    assert.ok(!result.stderr.includes('Traceback'));
   }
 });
