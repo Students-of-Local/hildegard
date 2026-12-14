@@ -28,6 +28,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { distributable } from './inkfield-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -253,7 +254,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-web': [
-    'First pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
+    'For a client app follow Client apps and integrations in a separate working folder. For a static site pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
     folder,
   ],
   'hildegard-loop': [
@@ -363,7 +364,10 @@ export function expected(repo = root) {
     }
     const { files, problems: p } = walk(repo, base);
     problems.push(...p);
-    for (const f of files) out.set(`skills/${skill}/${f}`, canon(readFileSync(join(repo, base, f))));
+    for (const f of files) {
+      const path = `skills/${skill}/${f}`;
+      if (distributable(path)) out.set(path, canon(readFileSync(join(repo, base, f))));
+    }
   }
   for (const [i, e] of EDITS.entries()) {
     const key = `skills/${e.file}`;

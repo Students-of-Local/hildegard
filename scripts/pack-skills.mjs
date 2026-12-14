@@ -15,6 +15,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
+import { distributable } from './inkfield-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SKIP = /(^|[\\/])(__pycache__|\.pytest_cache|\.DS_Store)([\\/]|$)|\.pyc$/;
@@ -87,7 +88,10 @@ export function tree(dir, prefix) {
       const p = join(at, name);
       if (SKIP.test(p)) continue;
       if (statSync(p).isDirectory()) walk(p);
-      else out.push([`${prefix}${relative(dir, p).split(sep).join('/')}`, readFileSync(p)]);
+      else {
+        const path = prefix + relative(dir, p).split(sep).join('/');
+        if (distributable(path)) out.push([path, readFileSync(p)]);
+      }
     }
   };
   walk(dir);
