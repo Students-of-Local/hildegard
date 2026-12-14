@@ -32,7 +32,8 @@ test('reserve the last place, restart, export a calendar and cancel as the owner
     }),
   );
   const data = { day: '2027-06-19' };
-  const second = await start(options);
+  await assert.rejects(start({ ...options, capacity: 2 }), /Conflicting capacity/);
+  const second = await start({ file: options.file });
   const results = await Promise.all([
     request(guests[0], 'POST', data),
     fetch(second.origin + '/api/booking', {
@@ -198,13 +199,30 @@ test('Clerk creates the account promise before the booking module runs', async (
     publishableKey: ['pk', 'test', Buffer.from('demo.clerk.accounts.dev$').toString('base64')].join('_'),
     secretKey: ['sk', 'test', 'fixture'].join('_'),
   };
+  let userId;
   const app = await start({
     clerk,
-    clients: { auth: { authenticateRequest: () => ({ isAuthenticated: false }) } },
+    clients: {
+      auth: { authenticateRequest: () => ({ isAuthenticated: !!userId, toAuth: () => ({ userId }) }) },
+    },
   });
   t.after(app.close);
   const html = await (await fetch(app.origin + '/en/')).text();
   assert.match(html, /<script src="\/account\.js"><\/script>\s*<script type="module" src="\/app\.js">/);
   assert.match(await (await fetch(app.origin + '/account.js')).text(), /window\.inkfieldAccount\s*=/);
   assert.equal((await call(app, '')).status, 401);
+  userId = 'first';
+  const account = (await call(app, '')).headers.get('x-inkfield-account');
+  assert.ok(account);
+  userId = 'second';
+  const submit = (token) =>
+    fetch(app.origin + '/api/booking', {
+      method: 'POST',
+      headers: { origin: app.origin, 'X-Inkfield-Account': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ day: '2027-06-12' }),
+    });
+  assert.equal((await submit(account)).status, 412);
+  const fresh = await call(app, '');
+  assert.equal((await fresh.json()).booking, null);
+  assert.equal((await submit(fresh.headers.get('x-inkfield-account'))).status, 200);
 });

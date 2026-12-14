@@ -136,21 +136,32 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     if (!row.session && Date.now() / 1000 - row.started >= 23 * 3600) return send(409);
     const s = row.session
       ? await sessions.retrieve(row.session)
-      : await sessions.create(
-          {
-            ui_mode: 'elements',
-            mode: 'payment',
-            return_url: origin + '/checkout',
-            metadata: { booking: id },
-            line_items: [
+      : await Promise.resolve()
+          .then(() =>
+            sessions.create(
               {
-                quantity: 1,
-                price_data: { currency, unit_amount: amount, product_data: { name: 'Sunprint Studio' } },
+                ui_mode: 'elements',
+                mode: 'payment',
+                return_url: origin + '/checkout',
+                metadata: { booking: id },
+                line_items: [
+                  {
+                    quantity: 1,
+                    price_data: { currency, unit_amount: amount, product_data: { name: 'Sunprint Studio' } },
+                  },
+                ],
               },
-            ],
-          },
-          { idempotencyKey: row.attempt },
-        );
+              { idempotencyKey: row.attempt },
+            ),
+          )
+          .catch((error) => {
+            // Only a confirmed invalid request rules out a remotely created session.
+            if (error.type === 'StripeInvalidRequestError' && error.statusCode === 400)
+              db.prepare(
+                "UPDATE orders SET state='failed' WHERE attempt=? AND session IS NULL AND state='open'",
+              ).run(row.attempt);
+            throw error;
+          });
     if (!matches(s, id)) return send(409);
     const bound = db
       .prepare(`UPDATE orders SET session=? WHERE attempt=? AND state='open'

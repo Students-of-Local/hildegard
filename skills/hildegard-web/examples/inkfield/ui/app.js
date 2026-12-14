@@ -154,6 +154,7 @@ if (typeof document !== 'undefined') {
     saved = $('#confirmation'),
     status = $('#status');
   const focus = (node) => node.focus({ preventScroll: true });
+  let account;
   async function refresh(method = 'GET', payload) {
     const retrying = !$('#retry').hidden || !$('#check').hidden;
     $('#retry').hidden = $('#check').hidden = true;
@@ -166,9 +167,14 @@ if (typeof document !== 'undefined') {
         method,
         signal: AbortSignal.timeout(10000),
         cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(account ? { 'X-Inkfield-Account': account } : {}),
+        },
         body: JSON.stringify(payload),
       });
+      if (response.status === 412) return location.reload();
+      if (response.ok) account = response.headers.get('X-Inkfield-Account');
       if (response.status === 403 && (await response.text()) === 'cookies') {
         status.textContent = t('cookies');
         $('#retry').hidden = false;

@@ -67,7 +67,7 @@ async function read(req) {
   }
 }
 
-function change(db, owner, data, remove, capacity) {
+function change(db, owner, data, remove) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const current = reservation(db, owner);
@@ -76,6 +76,7 @@ function change(db, owner, data, remove, capacity) {
     if (current && (!remove || ![null, 'failed', 'expired'].includes(current.state))) return 409;
     if (remove) db.prepare('DELETE FROM bookings WHERE owner=? AND id=?').run(owner, data.id);
     else {
+      const { capacity } = db.prepare('SELECT capacity FROM studio').get();
       if (db.prepare('SELECT count(*) AS n FROM bookings WHERE day=?').get(data.day).n >= capacity)
         return 'full';
       db.prepare('INSERT INTO bookings(id,owner,day) VALUES(?,?,?)').run(randomUUID(), owner, data.day);
@@ -87,15 +88,23 @@ function change(db, owner, data, remove, capacity) {
   }
 }
 
-export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, stripe, clients } = {}) {
-  if (!Number.isSafeInteger(capacity) || capacity < 1) throw Error('Invalid capacity');
+export async function start({ port = 0, file = ':memory:', capacity, clerk, stripe, clients } = {}) {
+  if (capacity !== undefined && (!Number.isSafeInteger(capacity) || capacity < 1))
+    throw Error('Invalid capacity');
   const db = new DatabaseSync(file);
   db.exec(
     `PRAGMA busy_timeout=2000;
     CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, day TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS studio(id INTEGER PRIMARY KEY CHECK(id=1),capacity INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS guests(owner TEXT PRIMARY KEY, expires INTEGER NOT NULL);
     ${ordersSchema}`,
   );
+  db.prepare('INSERT OR IGNORE INTO studio VALUES (1,?)').run(capacity ?? 8);
+  if (capacity !== undefined && db.prepare('SELECT capacity FROM studio').get().capacity !== capacity) {
+    db.close();
+    throw Error('Conflicting capacity');
+  }
+  const salt = randomBytes(32);
   let origin, providers;
   const files = new Map([
     ['/app.js', 'text/javascript'],
@@ -158,14 +167,17 @@ export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, 
     const data = get ? null : await read(req);
     const owner = clerk ? await providers.identity(req) : guest(db, req, get && !download && res);
     if (!owner) return clerk ? send(401) : send(403, 'cookies');
+    const account = clerk ? createHash('sha256').update(salt).update(owner).digest('hex') : null;
+    if (account) res.setHeader('X-Inkfield-Account', account);
     if (!get) {
+      if (account && req.headers['x-inkfield-account'] !== account) return send(412);
       if (
         !data ||
         Object.keys(data).length !== 1 ||
         (remove ? typeof data.id !== 'string' : !['2027-06-12', '2027-06-19'].includes(data.day))
       )
         return send(400);
-      const code = change(db, owner, data, remove, capacity);
+      const code = change(db, owner, data, remove);
       if (code === 'full') return send(409, code);
       if (code !== 200) return send(code);
     }

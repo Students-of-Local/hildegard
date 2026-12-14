@@ -155,6 +155,11 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal((await request(start, 'owner', '', null, 'https://other.invalid')).code, 403);
   const { sessions } = payments.checkout;
   const create = sessions.create;
+  sessions.create = async () => {
+    throw Object.assign(Error('invalid'), { type: 'StripeInvalidRequestError', statusCode: 400 });
+  };
+  assert.equal((await request(start)).code, 503);
+  assert.equal(api.guard('a'), false);
   const lost = Promise.withResolvers();
   const started = Promise.withResolvers();
   const cancel = (attempt) => request('/checkout/cancel?id=a', 'owner', '', null, origin, attempt);
