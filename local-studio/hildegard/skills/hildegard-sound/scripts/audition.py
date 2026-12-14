@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import random
 import stat
@@ -15,6 +16,7 @@ import unicodedata
 import wave
 
 BASE = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/"
+TOKENIZER_SHA256 = "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"
 PINS = {
     "voices/af_bella.bin": "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b",
     "voices/af_heart.bin": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
@@ -24,21 +26,43 @@ PINS = {
     "voices/bf_emma.bin": "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73",
     "voices/bm_george.bin": "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc",
     "onnx/model_quantized.onnx": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478",
-    "tokenizer.json": "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"
+    "tokenizer.json": TOKENIZER_SHA256
 }
 VOICES = [Path(k).stem for k in PINS if k.startswith("voices/")]
 RATE = 24000
+
+
+def local_storage(path, device):
+    if sys.platform == "win32":
+        import ctypes
+        return ctypes.windll.kernel32.GetDriveTypeW(path.anchor) == 3
+    if sys.platform == "darwin":
+        import ctypes
+        # Darwin statfs64, sys/mount.h: f_flags follows type at byte 64.
+        libc = ctypes.CDLL(None)
+        statfs = getattr(libc, "statfs$INODE64", libc.statfs)
+        buf = ctypes.create_string_buffer(4096)
+        if statfs(os.fsencode(path), buf) != 0:
+            return False
+        return bool(ctypes.c_uint32.from_buffer(buf, 64).value & 0x1000)  # MNT_LOCAL
+    if sys.platform.startswith("linux"):
+        # Match by device, including bind mounts. Unknown and FUSE mounts fail closed.
+        key = f"{os.major(device)}:{os.minor(device)}".encode()
+        with open("/proc/self/mountinfo", "rb") as mounts:
+            types = {line.split(b" - ", 1)[1].split()[0] for line in mounts if line.split()[2] == key}
+        return bool(types) and types <= {b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs",
+                                         b"zfs", b"f2fs", b"vfat", b"exfat", b"ntfs3", b"overlay"}
+    return False
 
 
 def local_path(path):
     # Reject network and device namespaces before making any filesystem calls.
     if str(path).replace("\\", "/").startswith("//"):
         raise ValueError("network paths are not supported")
-    if sys.platform == "win32":
-        import ctypes
-        drive = path.absolute().anchor
-        if not drive or drive.startswith("\\\\") or ctypes.windll.kernel32.GetDriveTypeW(drive) != 3:
-            raise ValueError("use a fixed local drive")
+    path = path.absolute()
+    if sys.platform == "win32" and (not path.drive or path.drive.startswith("\\")
+                                    or not local_storage(path, None)):
+        raise ValueError("use a fixed local drive")
     for part in (*reversed(path.parents), path):
         # macOS routes temporary paths through these system aliases.
         if sys.platform == "darwin" and part in (Path("/tmp"), Path("/var")) and part != path:
@@ -49,6 +73,8 @@ def local_path(path):
             continue
         if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError("use a local path without links")
+        if not local_storage(part, info.st_dev):
+            raise ValueError("use verified local storage")
     return path
 
 
@@ -150,6 +176,11 @@ def audition(folder, sequence, names, speed, out):
         raise ValueError("choose at least two distinct listed voices")
     if local_path(out).exists():
         raise FileExistsError("use a fresh output folder")
+    # Check all mounts before opening even the first input. Recheck each file at use.
+    for filename in ("tokenizer.json", "model_quantized.onnx", *(v + ".bin" for v in names)):
+        local_path(folder / filename)
+    if isinstance(sequence, Path):
+        sequence = read_line(sequence)
     ids = tokens(sequence, json.loads(verified(folder, "tokenizer.json"))["model"]["vocab"])
     inputs = {v: feed(ids, verified(folder, f"voices/{v}.bin"), speed) for v in names}
     model = verified(folder, "onnx/model_quantized.onnx")
@@ -183,11 +214,12 @@ if __name__ == "__main__":
     run.add_argument("phonemes", type=Path)
     run.add_argument("out", type=Path)
     run.add_argument("--voices", action="extend", choices=VOICES, nargs="+", required=True)
-    run.add_argument("--speed", type=float, default=1)
+    run.add_argument("--speed", type=float, action="append")
     args = ap.parse_args()
     if args.action == "sources":
         for name, digest in PINS.items():
             print(digest, BASE + name)
     else:
-        text = read_line(args.phonemes)
-        audition(args.folder, text, args.voices, args.speed, args.out)
+        if args.speed and len(args.speed) > 1:
+            ap.error("specify --speed only once")
+        audition(args.folder, args.phonemes, args.voices, args.speed[0] if args.speed else 1, args.out)

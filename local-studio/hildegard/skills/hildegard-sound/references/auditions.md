@@ -1,6 +1,6 @@
 # Choose a voice by ear
 
-First keep a take from the original route. Preserve the speaker, prompt, language, reference
+Keep a take from the original route only if authorized for this material. Never run auto for private or offline work. Preserve the speaker, prompt, language, reference
 audio and transcript, style, seed, speed and timing when supplied. A shortlist is optional.
 A reference-driven performance stays on a compatible engine with consent. Never approximate it
 by silently switching to a catalog voice. Keep private material on a verified local engine.
@@ -14,9 +14,20 @@ by silently switching to a catalog voice. Keep private material on a verified lo
 
 ## Make matched takes
 
+Choose a private, unsynced folder on a local disk outside the checkout. From the sound skill directory,
+set up the workspace in the same shell as the render.
+
+```sh
+work="$(mktemp -d)" || exit 1
+mkdir "$work/weights"
+```
+
+Check that the temporary folder meets those requirements before adding files. Use trusted, stable
+paths. The helper checks each file and the output parent for links and recognized local storage.
+It cannot detect sync clients, remote backing below a local filesystem or concurrent mount changes.
 Use `python3 -B <folder>/scripts/audition.py sources` to print the [public model files](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
 and hashes. This command makes no requests. Download the pinned tokenizer.json, model_quantized.onnx
-and chosen voice .bin files separately from those URLs into one trusted folder. Keep just the filenames.
+and chosen voice .bin files separately from those URLs into `$work/weights` below. Keep just the filenames.
 The script checks every digest before loading the graph. It takes no credentials and does no downloading.
 Use a local Python with NumPy, ONNX Runtime CPU and FFmpeg with loudnorm. The optional model is about
 92 MB plus about half a megabyte per voice. Keep it out of the initial page bundle.
@@ -24,11 +35,11 @@ Use a local Python with NumPy, ONNX Runtime CPU and FFmpeg with loudnorm. The op
 Supply one short, reviewed line in Kokoro's phoneme alphabet. This is a model-specific spelling,
 not ordinary text. A valid symbol can still be wrong. For example, the capital I in `tˈId`
 carries the diphthong in “tide”. Compare the stressed word in context against the approved pronunciation.
-Use `voice.mjs` for normal text. Never guess a person's name from the letters alone.
+For ordinary text, use a verified offline text engine or stop if none is available. Never guess a person's name from the letters alone.
 
 ```sh
-printf '%s\n' 'ðə sˈiː lˈiːvz ə mˈɑɹk. bʌt juː kæn ˈOnli ɹˈiːd ɪt fɹəm əbˈʌv.' > line.txt
-python3 -B <folder>/scripts/audition.py render weights line.txt takes --voices af_heart am_michael --speed 0.94
+printf '%s\n' 'ðə sˈiː lˈiːvz ə mˈɑɹk. bʌt juː kæn ˈOnli ɹˈiːd ɪt fɹəm əbˈʌv.' > "$work/line.txt"
+python3 -B <folder>/scripts/audition.py render "$work/weights" "$work/line.txt" "$work/takes" --voices af_heart am_michael --speed 0.94
 ```
 
 The line reads “The sea leaves a mark. But you can only read it from above.”

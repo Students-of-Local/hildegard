@@ -11,7 +11,8 @@ it('keeps phonemes, style and raw levels intact across a matched audition', (t) 
   if (result.toString().includes('NO_FFMPEG')) t.skip('FFmpeg unavailable for listening copies');
 });
 const probe = String.raw`
-import hashlib, json, runpy, shutil, sys, tempfile, types, wave
+import hashlib, io, json, os, runpy, shutil, subprocess, sys, tempfile, types, wave
+from unittest import mock
 from pathlib import Path
 import numpy as np
 lib=runpy.run_path(sys.argv[1])
@@ -21,6 +22,23 @@ def reject(msg,fn,*args):
     except ValueError as e:
         assert msg in str(e),e
     else:raise AssertionError(msg)
+
+def mount(kind):
+    data=b'4 3 8:1 / / rw - '+kind+b' volume rw\n'
+    with mock.patch.object(sys,'platform','linux'), mock.patch('builtins.open',return_value=io.BytesIO(data)), \
+         mock.patch.object(os,'major',return_value=8,create=True), mock.patch.object(os,'minor',return_value=1,create=True):
+        return lib['local_storage'](None,1)
+assert mount(b'ext4')
+for kind in [b'nfs4',b'cifs',b'fuse',b'unknown']:
+    assert not mount(kind)
+import ctypes
+def mac_storage(flags,status):
+    def statfs(path,buf):
+        ctypes.c_uint32.from_buffer(buf,64).value=flags
+        return status
+    with mock.patch.object(sys,'platform','darwin'), mock.patch.object(ctypes,'CDLL',return_value=types.SimpleNamespace(statfs=statfs)):
+        return lib['local_storage']('.',0)
+assert mac_storage(0x1000,0) and not mac_storage(0,0) and not mac_storage(0x1000,-1)
 
 vocab={'$':0,'t':1,'ˈ':2,'I':3,'d':4}
 ids=tokens('tˈId',vocab)
@@ -46,6 +64,34 @@ with tempfile.TemporaryDirectory() as td:
     sys.addaudithook(offline)
     names=['af_heart','am_michael']
     dest=root/'out'
+    guide=(Path(sys.argv[1]).parents[1]/'SKILL.md').read_text(encoding='utf8')
+    quick=guide.split('--engine auto',1)[0]
+    for rule in ['For every offline or private request','references/auditions.md',
+                 'Without approved phonemes','never use automatic or hosted fallback']:
+        assert rule in quick,rule
+    for first in ['0','.94']:
+        cli=[sys.executable,sys.argv[1],'render',str(root),str(root/'line'),str(dest),
+             '--voices',*names,'--speed',first,'--speed','1.2']
+        bad=subprocess.run(cli,capture_output=True,text=True)
+        assert bad.returncode==2 and '--speed only once' in bad.stderr
+    share=root/'share'
+    share.mkdir()
+    remote=share/'af_heart.bin'
+    remote.touch()
+    with mock.patch.dict(verified.__globals__,local_storage=lambda path,dev: path!=remote):
+        with mock.patch.object(Path,'open',side_effect=AssertionError('remote bytes read')):
+            reject('local',lib['read_line'],remote)
+            reject('local',verified,share,'voices/af_heart.bin')
+    for mounted in [share,remote]:
+        with mock.patch.dict(verified.__globals__,local_storage=lambda path,dev: path!=mounted), \
+             mock.patch.object(Path,'open',side_effect=AssertionError('read before preflight')):
+            reject('local',lib['audition'],share if mounted==remote else root,root/'line',names,.93,
+                   share/'out' if mounted==share else dest)
+    with mock.patch.dict(verified.__globals__,local_storage=lambda path,dev: path!=share,
+                         verified=mock.Mock(side_effect=AssertionError('read before output check'))):
+        with mock.patch.object(tempfile,'TemporaryDirectory',side_effect=AssertionError('remote staging')):
+            reject('local',lib['audition'],root,'tˈId',names,.93,share/'out')
+    assert not (share/'out').exists()
     reject('local file',lib['audition'],root,'tˈId',names,.93,dest)
     assert not attempts and not dest.exists()
     for path in ['//server/share/files',r'\\host\share\file',r'\\?\UNC\host\share']:
