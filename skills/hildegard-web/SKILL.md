@@ -1,6 +1,6 @@
 ---
 name: hildegard-web
-description: Use when building a web page, site, landing page, portfolio, product page or UI mockup as real HTML and CSS, rendered at phone, tablet and desktop, light and dark, and audited.
+description: Use when designing, building and testing responsive websites, landing pages, client web apps, localization, authentication, checkout and UI mockups.
 ---
 
 # Designing for the web, in rounds
@@ -11,6 +11,15 @@ the words first, a system of type, space and colour, the phone and the desktop b
 before it ships. The site is a folder of plain files; you render it with Playwright and audit it yourself. The design
 is the code, so nothing drifts between the design and what ships. **hildegard-craft** gives the brief and the gates,
 **hildegard-loop** the rounds; `references/slop.md` here is the slop catalogue.
+
+## Client apps and integrations
+
+For a working app start with one complete task. Follow the [Inkfield example](examples/inkfield/README.md)
+in a separate project folder. It connects the date selector to a persistent booking and an owner-only calendar
+download. Show loading, empty, saved, denied and retry states. Exercise another account and a lost response.
+Add [localization](examples/inkfield/i18n.md), [Clerk or Stripe](examples/inkfield/providers/README.md) only
+when needed. Choose storage, email, search, uploads, APIs or analytics by the visitor's job. The static templates
+need none of these. Keep the visual review and performance checks below on every route.
 
 ## Quick path
 
