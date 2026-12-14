@@ -43,6 +43,7 @@ image and video model.
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |
 | A music video, lyric video, visualizer, Spotify Canvas | `references/music-video.md` here, then **hildegard-motion** or **hildegard-film** |
 | A podcast episode or intro, audio documentary, audiobook | `references/podcast.md` here, then **hildegard-sound** |
+| Connected ElevenLabs or Fish Audio narration | **hildegard-sound** (review permission and credits in `HG/hildegard-sound/references/connected-voices.md`) |
 | Voice and narration, voiceover, dubbing | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
 | Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, foley, cleanup, mixing, loudness | **hildegard-sound** (free effects: `HG/hildegard-sound/scripts/sfx.mjs`) |
