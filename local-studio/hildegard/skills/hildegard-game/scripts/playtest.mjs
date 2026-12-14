@@ -1,13 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Self-contained for Playwright page.evaluate().
-export async function sampleFrames() {
-  const times = [];
-  while (times.length < 301) {
-    const time = await new Promise((resolve) => requestAnimationFrame(resolve));
-    if (document.hidden) throw new Error('Keep the playtest in the foreground');
-    times.push(time);
-  }
-  return times;
+export function sampleFrames() {
+  return new Promise((resolve, reject) => {
+    const times = [];
+    let frame;
+    function stop() {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', stop);
+      reject(new Error('Keep the playtest in the foreground'));
+    }
+    function tick(time) {
+      times.push(time);
+      if (time - times[0] < 6000) frame = requestAnimationFrame(tick);
+      else {
+        document.removeEventListener('visibilitychange', stop);
+        resolve(times);
+      }
+    }
+    if (document.hidden) return stop();
+    document.addEventListener('visibilitychange', stop);
+    frame = requestAnimationFrame(tick);
+  });
 }
 
 export function pacing(times, fps = 60) {

@@ -41,7 +41,7 @@ wire cloud-only asset generators (Tripo, Meshy, ElevenLabs, Runway, Gemini image
    if (!result.ok) throw new Error(JSON.stringify(result));
    ```
 
-   Report p95 milliseconds and stalls over 300 browser frame intervals. Aim for p95 within 10% over budget
+   Report p95 milliseconds and stalls over six seconds including the five-second action. Aim for p95 within 10% over budget
    and zero gaps of three frame periods or more. This measures browser callbacks. For a capped render loop
    pass its actual draw timestamps to `pacing` too. Check input response and foot sliding in a slow replay.
 

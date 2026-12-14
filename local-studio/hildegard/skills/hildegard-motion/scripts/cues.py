@@ -24,9 +24,11 @@ def art(size, font, colors, word, phase, progress):
     for u in np.linspace(-1, 1, 70):
         r = 1 + .28 * np.sin(3 * a + phase + 1.8 * u)
         x = w * (.50 + .23 * r * np.cos(a) + .15 * u)
-        y = h * (.33 + .19 * r * np.sin(a) + .05 * np.cos(4 * u + phase))
+        y = h * ((.50 if word is None else .33) + .19 * r * np.sin(a) + .05 * np.cos(4 * u + phase))
         pen.line(list(zip(x * scale, y * scale)), fill=accent, width=max(1, min(size) * scale // 620))
     im = im.resize(size, Image.Resampling.LANCZOS)
+    if word is None:
+        return im
     pen = ImageDraw.Draw(im)
     mask = Image.new("L", size)
     left, top, right, bottom = font.getbbox(word)
@@ -68,8 +70,9 @@ def render(spec, out, poster=None):
     last = -1
     for start, word, note, flip in cues:
         if not (type(start) is int and last < start < end and (last >= 0 or start == 0)
-                and isinstance(word, str) and 0 < len(word) <= 32 and word.isprintable()
-                and font.getmask(word).getbbox() and type(note) is int and 24 <= note <= 96 and type(flip) is bool):
+                and (word is None or (isinstance(word, str) and 0 < len(word) <= 32
+                     and word.isprintable() and font.getmask(word).getbbox()))
+                and type(note) is int and 24 <= note <= 96 and type(flip) is bool):
             raise ValueError("Use increasing frame cues from zero, visible type, MIDI 24 to 96 and a boolean")
         last = start
     out.mkdir()

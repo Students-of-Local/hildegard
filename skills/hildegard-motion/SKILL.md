@@ -30,7 +30,7 @@ For custom edits skip the template steps. Mark the stressed syllable or contact 
 through cuts. Fill a word with the action it describes. Reverse colors on the payoff, then hold for reading.
 For 3D block the poses first with the Baku guide in **hildegard-3d**.
 
-In `cut.json` give frame, word, MIDI root and palette reversal. Add a local `"font"` path for custom type.
+In `cut.json` give frame, word (or `null` for text-free art), MIDI root and palette reversal. Add a local `"font"` path for custom type.
 
 ```json
 {"fps":30,"frames":90,"size":[1280,720],"colors":["#121221","#fff6e3","#ff592d"],"cues":[[0,"WAVE",45,false],[36,"FORM",52,false],[54,"PHASE",55,true]]}
