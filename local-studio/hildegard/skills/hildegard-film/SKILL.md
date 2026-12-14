@@ -61,6 +61,18 @@ If you read nothing else, do these steps.
 A plan is the deliverable when nothing can render here: the facts list, the shot list with a prompt for each shot, the
 cut and the sound plan, and what to set in the tool (aspect, length, seed).
 
+## Make the promise visible
+
+For a hype video, name the audience, desired feeling, platform and next action. Open at the point of change.
+Build anticipation with a sound or incomplete shape, escalate one beat at a time, then show the real action and
+its result. End on the benefit, terms and one legible invitation. In **hildegard-motion**, use the launch example
+to rehearse the timing with authorized captures. Avoid invented features, urgency or endorsements.
+
+[Simons and Chabris](https://doi.org/10.1068/p281059) found that observers concentrating on a counting task
+could miss a conspicuous event. Test the implication for this cut. Remove a competing flourish during the proof.
+Show the two silent cuts once each to different viewers. Ask what changed and what they can do next. Record
+missed details per version. Without viewers, report only what the encoded frames show.
+
 ## The shot list
 
 One line per shot, then its prompt:

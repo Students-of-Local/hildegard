@@ -74,6 +74,15 @@ Open `design.png` and look at it at full size. Then check each line, one at a ti
 If any check fails, fix the HTML (wider box, smaller size, shorter line, remove the extra) and render again. Never hand
 over a design you haven't rendered and read.
 
+## Test the reading order
+
+**Common region** groups elements inside a shared boundary. [Palmer](https://doi.org/10.1016/0010-0285%2892%2990014-S)
+studied grouping. [Rosenholtz and colleagues](https://doi.org/10.1167/7.2.17) compared clutter measures with
+visual search. Try one region for the date and venue, leave quiet space around the title and remove competing
+accents. Test a second layout with the same words at actual print size and thumbnail size. Ask readers to find
+the date and say where to go. Record wrong pairings and time to answer before explaining the design. A contrast
+check can reject illegible type. It cannot tell you which element people noticed first.
+
 ## Craft that makes it good
 
 - **One idea.** The design says one thing at a glance: what's happening, and why someone should care.
