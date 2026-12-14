@@ -493,12 +493,18 @@ export function normalizeAmericanNarration(input, opts = {}) {
     throw new TypeError('lexicon must be a plain JSON object mapping terms to spoken strings');
   }
   const custom = Object.create(null);
+  const byName = new Map();
   if (opts.lexicon) {
     for (const [k, v] of Object.entries(opts.lexicon)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
       if (!k.trim() || typeof v !== 'string' || !/[\p{L}\p{N}]/u.test(v))
         throw new TypeError('lexicon terms and spoken forms must be nonempty strings');
-      custom[k.normalize()] = v;
+      const key = k.normalize();
+      const folded = key.toLowerCase();
+      if (byName.has(folded) && byName.get(folded) !== v)
+        throw new TypeError(`conflicting pronunciations for "${key}" in lexicon`);
+      byName.set(folded, v);
+      custom[key] = v;
     }
   }
   const merged = Object.create(null);
@@ -513,11 +519,17 @@ export function normalizeAmericanNarration(input, opts = {}) {
   let marker = '@@HGLEX_';
   for (let id = 0; text.includes(marker); id++) marker = `@@HGLEX${id}_`;
   const customKeys = Object.keys(custom).sort((a, b) => b.length - a.length);
-  for (const rawKey of customKeys) {
-    const val = custom[rawKey];
-    const escaped = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${escaped}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+  if (customKeys.length) {
+    // Match the original text once. A subsequent rule for @ must never see an inserted slot.
+    const escaped = customKeys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const re = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${escaped})(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
     text = text.replace(re, (m) => {
+      // Unicode simple folding in /iu can differ from lowercasing (for example, final sigma).
+      const val =
+        byName.get(m.toLowerCase()) ??
+        custom[
+          customKeys.find((k) => new RegExp(`^${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'iu').test(m))
+        ];
       const idx = customSlots.length;
       customSlots.push(val);
       replacements.push({ from: m, to: val, source: 'custom' });

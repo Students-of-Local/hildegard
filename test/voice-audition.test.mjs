@@ -16,3 +16,23 @@ test('an override cannot erase a name or change literal marker text', () => {
   }
   assert.equal(read('@@HGLEX_0@@ Mei', { lexicon: { Mei: 'May' } }).text, '@@HGLEX_0@@ May');
 });
+
+test('canonically equivalent names cannot silently replace a requested pronunciation', () => {
+  for (const keys of [
+    ['Renée', 'Rene\u0301e'],
+    ['Rene\u0301e', 'Renée'],
+    ['Renée', 'RENÉE'],
+  ]) {
+    const lexicon = { [keys[0]]: 'ruh-NAY', [keys[1]]: 'RENN-ee' };
+    assert.throws(() => read('Renée', { lexicon }), /conflicting pronunciations/i);
+    lexicon[keys[1]] = 'ruh-NAY';
+    assert.equal(read('Rene\u0301e', { lexicon }).text, 'ruh-NAY');
+  }
+});
+
+test('later punctuation rules cannot rewrite a protected name or literal slot', () => {
+  const lexicon = { Niamh: 'Neev', '@': 'at', '.+': 'plus' };
+  const result = read('Niamh @ .+ Niamh', { lexicon });
+  assert.equal(result.text, 'Neev at plus Neev');
+  assert.equal(result.replacements.filter((hit) => hit.source === 'custom').length, 4);
+});
