@@ -72,19 +72,15 @@ describe('each skill, opened alone from its own zip', () => {
 });
 
 describe('the README skills table', () => {
-  // The Gemini web app takes at most 10 files per skill and no zips, so the column must follow each zip's real count.
-  it('lists every skill, and marks "upload" only where the zip has at most 10 files', () => {
+  it('links each packaged skill to its own folder exactly once in two columns', () => {
     const readme = readFileSync(join(root, 'README.md'), 'utf8');
-    const rows = new Map(
-      [
-        ...readme.matchAll(/^\| \[(hildegard[a-z0-9-]*)\]\(skills\/[^)]*\) \| .* \| (upload|folder) \|$/gm),
-      ].map((m) => [m[1], m[2]]),
-    );
-    expect([...rows.keys()].sort()).toEqual([...zips.keys()].sort());
-    for (const [skill, files] of zips)
-      expect(rows.get(skill), `${skill} has ${files.size} files`).toBe(
-        files.size <= 10 ? 'upload' : 'folder',
-      );
+    const table = readme.match(/^\| Skill \|[^\r\n]*(?:\r?\n\|[^\r\n]*)*/m)?.[0] ?? '';
+    const [heading, rule, ...rows] = table.split(/\r?\n/);
+    expect(heading).toBe('| Skill | What it is for |');
+    expect(rule).toBe('| --- | --- |');
+    expect(zips.size).toBe(17);
+    const links = rows.map((row) => row.match(/^\| (\[[^|]+\]\(skills\/[^)]+\)) \| [^|]+ \|$/)?.[1]);
+    expect(links.sort()).toEqual([...zips.keys()].map((name) => `[${name}](skills/${name}/)`).sort());
   });
 });
 
