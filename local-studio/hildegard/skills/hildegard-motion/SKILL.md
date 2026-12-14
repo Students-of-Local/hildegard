@@ -53,6 +53,17 @@ python3 -B <folder>/scripts/cues.py cut.json print --poster 84
 Match framerate to the spec. Cut or replace either stem separately. Inspect frames either side of every accent,
 then play at speed and muted. Check flicker and type at thumbnail size and final trim. Vary the contour math.
 
+## Launch spots and comprehension
+
+For a hype video, [cut a 12-second spot](references/hype.md) with `scripts/reel.py`. It pairs an original score
+and ink animation with the product in use. Change the type, timing and artwork to suit the brief.
+
+**Temporal contiguity** means presenting corresponding words and pictures together.
+[Mayer and Anderson](https://doi.org/10.1037/0022-0663.84.4.444) tested narrated mechanical explanations.
+Try placing each label on its change frame, then compare a delayed version. After one viewing ask which action
+produced the result. Repeat muted with captions. This is a hypothesis for a promo. The study did not test sales.
+For an interactive version provide a stationary equivalent and honor reduced motion.
+
 ## Quick path
 
 If you read nothing else, do these steps.

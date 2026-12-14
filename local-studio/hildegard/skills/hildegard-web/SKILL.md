@@ -82,6 +82,19 @@ Ask, then write it down:
 Write the copy before the layout, in the reader's words. Every section answers a question the reader has, in the
 order they have it. A section you can't say the purpose of goes.
 
+## Check what the visitor understood
+
+[Sweller](https://doi.org/10.1207/s15516709cog1202_4) studied cognitive load during problem solving.
+[Fogg and colleagues](https://doi.org/10.1145/997078.997097) recorded what people mentioned when judging website
+credibility. [Zuckerman and colleagues](https://doi.org/10.1177/014616727800400317) tested choice and motivation.
+Treat the following as design hypotheses. These studies cannot predict this site's conversion rate.
+
+Keep the chosen item, full fee and consequence together so no one has to remember another screen. Give a real
+choice to change or cancel. Distinguish a reservation from a charge. Show the source of a claim and never use a
+fake countdown. Compare two versions with the same offer, alternating which one people see first. Ask what they
+owe and when. Record first-try completion, errors and recovery separately from preference. Preserve visible focus,
+logical keyboard order, live feedback and a reduced-motion path in both. Label automated task runs separately.
+
 ## 2. A system, not a page
 
 Before any section, set the system as CSS custom properties, light and dark (`references/tokens.css` is a skeleton to
