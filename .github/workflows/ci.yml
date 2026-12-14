@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac_arch:
+        description: Hosted Mac architecture
+        type: choice
+        default: intel
+        options: [intel, arm64]
 
 permissions:
   contents: read
@@ -46,8 +52,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     # Branch protection requires the existing matrix names. Use GitHub's standard Intel Mac
-    # while the ARM pool cancels queued jobs. A manual dispatch exercises Apple Silicon.
-    runs-on: ${{ matrix.os == 'macos-latest' && github.event_name != 'workflow_dispatch' && 'macos-26-intel' || matrix.os }}
+    # while the ARM pool cancels queued jobs. Manual runs can select Apple Silicon.
+    runs-on: ${{ matrix.os == 'macos-latest' && inputs.mac_arch != 'arm64' && 'macos-26-intel' || matrix.os }}
     steps:
       - name: Record the hosted Mac architecture
         if: runner.os == 'macOS'
