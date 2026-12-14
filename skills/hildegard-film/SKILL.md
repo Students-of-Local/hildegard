@@ -1,6 +1,6 @@
 ---
 name: hildegard-film
-description: Use when planning or making a documentary from interviews, a generated video, an ad, reel, short film, scene, shot list, storyboard or video-model prompts.
+description: Use when planning or making a faceless YouTube essay, a narrated explainer, an interview documentary, generated video, an ad, reel, short film, scene, shot list, storyboard or video-model prompts.
 ---
 
 # Film
@@ -9,6 +9,10 @@ For a plan only, stop after planning on either route. Plan from the supplied mat
 For an interview documentary plan, return the story,
 the event timeline, proposed quotes with source credits, and gaps to verify. Mark unverified quotes
 as candidates. Stop before downloading, recording, generating footage or rendering.
+
+For a faceless documentary, narrated essay or visual history, start with
+[narrated films](references/narrated-films.md). Use the interview kit only for the recorded
+material that needs it. Keep a plan-only request at the planning stage.
 
 For generated footage, follow the Quick path. Review each clip before generating the next.
 For documentary production only, use the documentary kit below.

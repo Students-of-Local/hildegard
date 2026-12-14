@@ -27,6 +27,7 @@ image and video model.
 | Beat edits, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | A hype video, promotional launch spot or teaser | **hildegard-film** for story and proof, **hildegard-motion** for Launch spots and comprehension |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
+| A faceless YouTube documentary, narrated essay or visual history | **hildegard-film**, narrated films |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
 | Software or tech demo, app walkthrough, CLI screencast, product launch clip | **hildegard-video-edit**, product demo guide |
 | Edit footage you have: cut, trim, caption, reframe, color, export | **hildegard-video-edit** |
