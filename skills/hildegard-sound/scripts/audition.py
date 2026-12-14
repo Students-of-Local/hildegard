@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 import random
-import shutil
+import sys
 import subprocess
 import tempfile
 import unicodedata
@@ -29,9 +29,23 @@ VOICES = [Path(k).stem for k in PINS if k.startswith("voices/")]
 RATE = 24000
 
 
+def local_path(path):
+    for part in (path, *path.parents):
+        # macOS routes temporary paths through these system aliases.
+        if sys.platform == "darwin" and part in (Path("/tmp"), Path("/var")) and part != path:
+            continue
+        if part.is_symlink() or getattr(part, "is_junction", lambda: False)():
+            raise ValueError("use a local path without links")
+    return path
+
+
+def read_line(path):
+    return local_path(path).read_text(encoding="utf-8").removesuffix("\n")
+
+
 def verified(folder, name):
-    path = folder / Path(name).name
-    if not path.is_file() or path.is_symlink():
+    path = local_path(folder / Path(name).name)
+    if not path.is_file():
         raise ValueError(f"need a local file: {path.name}")
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != PINS[name]:
@@ -98,7 +112,7 @@ def match(folder, takes):
         wav = raw / (name + ".wav")
         write(wav, audio)
         stats[name] = meter(wav)
-    target = min(-19, min(lufs - peak - 2 for lufs, peak in stats.values()))
+    target = min(-19.1, min(lufs - peak - 2 for lufs, peak in stats.values()))
     order = list(takes)
     random.SystemRandom().shuffle(order)
     key = {}
@@ -108,7 +122,7 @@ def match(folder, takes):
         path = folder / (label + ".wav")
         write(path, takes[name] * 10**(gain/20))
         loudness, peak = meter(path)
-        if abs(loudness - target) > .19 or peak > -1.5:
+        if loudness > -19 or abs(loudness - target) > .19 or peak > -1.5:
             raise ValueError(f"listening level outside tolerance for {label}")
         key[label] = dict(voice=name, gain_db=gain, lufs=loudness, dbtp=peak,
                           samples=len(takes[name]), raw_sha256=hashlib.sha256(takes[name].tobytes()).hexdigest())
@@ -118,7 +132,7 @@ def match(folder, takes):
 def audition(folder, sequence, names, speed, out):
     if not 2 <= len(names) <= len(VOICES) or len(set(names)) != len(names) or not set(names) <= set(VOICES):
         raise ValueError("choose at least two distinct listed voices")
-    if out.exists() or out.is_symlink():
+    if local_path(out).exists():
         raise FileExistsError("use a fresh output folder")
     ids = tokens(sequence, json.loads(verified(folder, "tokenizer.json"))["model"]["vocab"])
     inputs = {v: feed(ids, verified(folder, f"voices/{v}.bin"), speed) for v in names}
@@ -139,9 +153,9 @@ def audition(folder, sequence, names, speed, out):
         report = dict(revision=BASE, speed=speed, phoneme_sha256=hashlib.sha256(sequence.encode()).hexdigest(),
                       rate=RATE, key=key)
         (stage / "private/key.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-        out.mkdir(mode=0o700)
-        for item in stage.iterdir():
-            shutil.move(str(item), str(out / item.name))
+        if local_path(out).exists():
+            raise FileExistsError("use a fresh output folder")
+        stage.rename(out)
 
 
 if __name__ == "__main__":
@@ -159,5 +173,5 @@ if __name__ == "__main__":
         for name, digest in PINS.items():
             print(digest, BASE + name)
     else:
-        text = args.phonemes.read_text(encoding="utf-8").removesuffix("\n")
+        text = read_line(args.phonemes)
         audition(args.folder, text, args.voices, args.speed, args.out)

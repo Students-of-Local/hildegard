@@ -34,7 +34,8 @@ image and video model.
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |
 | A music video, lyric video, visualizer, Spotify Canvas | `references/music-video.md` here, then **hildegard-motion** or **hildegard-film** |
 | A podcast episode or intro, audio documentary, audiobook | `references/podcast.md` here, then **hildegard-sound** |
-| Voice and narration, voiceover, dubbing, local voice auditions, local voice auditions | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
+| Voice and narration, voiceover, dubbing | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
+| Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, foley, cleanup, mixing, loudness | **hildegard-sound** (free effects: `HG/hildegard-sound/scripts/sfx.mjs`) |
 | A 3D model, sculpture, render or GLB | **hildegard-3d** |
 | 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |

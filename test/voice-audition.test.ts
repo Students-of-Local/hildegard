@@ -12,7 +12,7 @@ it('keeps phonemes, style and raw levels intact across a matched audition', () =
   ]);
 });
 const probe = String.raw`
-import hashlib, json, runpy, shutil, sys, tempfile
+import hashlib, json, runpy, shutil, sys, tempfile, types, wave
 from pathlib import Path
 import numpy as np
 lib=runpy.run_path(sys.argv[1])
@@ -38,19 +38,62 @@ for speed in [0,float('nan'),2.1]:reject('speed',feed,ids,profile.tobytes(),spee
 for x in [0.,1.,-1.,float('nan')]:reject('invalid',validate,np.full(12000,x))
 reject('mono',validate,np.ones(5999))
 with tempfile.TemporaryDirectory() as td:
-    root=Path(td)
+    root=Path(td).resolve()
+    attempts=[]
+    def offline(event,args):
+        if event in ('socket.connect','socket.getaddrinfo','socket.sendto'):
+            attempts.append(event)
+            raise PermissionError('offline')
+    sys.addaudithook(offline)
+    names=['af_heart','am_michael']
+    dest=root/'out'
+    reject('local file',lib['audition'],root,'tˈId',names,.93,dest)
+    assert not attempts and not dest.exists()
+    if sys.platform!='win32':
+        (root/'line').write_text('tˈId',encoding='utf8')
+        (root/'link').symlink_to(root/'line')
+        (root/'dir').symlink_to(root,target_is_directory=True)
+        reject('link',lib['read_line'],root/'link')
+        reject('link',lib['verified'],root/'dir','line')
+        reject('link',lib['read_line'],root/'dir'/'line')
     reject('local file',verified,root,'voices/af_heart.bin')
     (root/'af_heart.bin').write_bytes(b'wrong')
     reject('checksum',verified,root,'voices/af_heart.bin')
     if shutil.which('ffmpeg'):
         s=np.sin(np.arange(48000)*2*np.pi*440/24000).astype('float32')
-        takes={'one':s*.01,'two':s*.5}
+        takes={'af_heart':s*.01,'am_michael':np.roll(s,17)*.5}
+        files={'tokenizer.json':json.dumps({'model':{'vocab':vocab}}).encode(),'onnx/model_quantized.onnx':b'test'}
+        for i,name in enumerate(names):
+            files['voices/'+name+'.bin']=(profile+i).tobytes()
+        pins=lib['verified'].__globals__['PINS']
+        for name,b in files.items():
+            (root/Path(name).name).write_bytes(b)
+            pins[name]=hashlib.sha256(b).hexdigest()
+        class Session:
+            def __init__(self,model,sess_options,providers):
+                assert model==b'test' and providers==['CPUExecutionProvider']
+                self.pending=iter(enumerate(names))
+            def run(self,outputs,request):
+                i,name=next(self.pending)
+                np.testing.assert_array_equal(request['input_ids'],[ids])
+                np.testing.assert_array_equal(request['speed'],np.array([.93],np.float32))
+                np.testing.assert_array_equal(request['style'],profile[[4]]+i)
+                return [takes[name][None,:]]
+        sys.modules['onnxruntime']=types.SimpleNamespace(SessionOptions=types.SimpleNamespace,InferenceSession=Session)
         hashes={k:hashlib.sha256(v.tobytes()).hexdigest() for k,v in takes.items()}
-        key=match(root,takes)
+        lib['audition'](root,'tˈId',names,.93,dest)
+        assert not attempts
+        key=json.loads((dest/'private/key.json').read_text())['key']
+        assert sorted(item['voice'] for item in key.values())==names
         assert sorted(key)==['A','B']
         for k,item in key.items():
             name=item['voice']
             assert hashes[name]==item['raw_sha256']
-            np.testing.assert_array_equal(takes[name],np.load(root/'private'/(name+'.npy')))
-            assert item['dbtp']<=-1.5 and abs(item['lufs']+19)<.2
+            np.testing.assert_array_equal(takes[name],np.load(dest/'private'/(name+'.npy')))
+            assert item['dbtp']<=-1.5 and -19.4<item['lufs']<=-19
+            with wave.open(str(dest/(k+'.wav')),'rb') as wav:
+                pcm=np.frombuffer(wav.readframes(48000),dtype='<i2')
+                assert np.corrcoef(pcm,takes[name])[0,1]>.9999
+        match.__globals__['meter']=lambda path:(-18.95,-3)
+        reject('outside tolerance',match,root,takes)
 `;
