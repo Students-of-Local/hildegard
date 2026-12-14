@@ -11,7 +11,7 @@ test('a verified name survives accents, possessives and a conflicting built-in',
 });
 
 test('an override cannot erase a name or change literal marker text', () => {
-  for (const lexicon of [{ '': 'oops' }, { Mei: '  ' }, { Mei: null }, { Mei: ['May'] }]) {
+  for (const lexicon of [{ '': 'oops' }, { Mei: '  ' }, { Mei: null }, { Mei: '\u200b' }, { Mei: ['May'] }]) {
     assert.throws(() => read('Mei', { lexicon }), TypeError);
   }
   assert.equal(read('@@HGLEX_0@@ Mei', { lexicon: { Mei: 'May' } }).text, '@@HGLEX_0@@ May');

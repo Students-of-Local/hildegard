@@ -496,7 +496,7 @@ export function normalizeAmericanNarration(input, opts = {}) {
   if (opts.lexicon) {
     for (const [k, v] of Object.entries(opts.lexicon)) {
       if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      if (!k.trim() || typeof v !== 'string' || !v.trim())
+      if (!k.trim() || typeof v !== 'string' || !/[\p{L}\p{N}]/u.test(v))
         throw new TypeError('lexicon terms and spoken forms must be nonempty strings');
       custom[k.normalize()] = v;
     }

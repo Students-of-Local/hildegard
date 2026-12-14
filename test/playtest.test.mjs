@@ -31,9 +31,20 @@ test('a 120 Hz display still captures a stall at four seconds', async () => {
       cancelAnimationFrame() {},
     });
   const trace = start();
-  for (let i = 0; i <= 708; i++) tick((i * 1000) / 120 + (i >= 480 ? 100 : 0));
-  assert.equal(pacing(await trace).stalls, 1);
+  tick(0);
+  assert.equal(await trace.ready, true);
+  for (let i = 1; i <= 708; i++) tick((i * 1000) / 120 + (i >= 480 ? 100 : 0));
+  const times = await trace.done;
+  assert.equal(pacing(times).stalls, 1);
+  const first = start();
+  tick(0);
+  assert.equal(await first.ready, true);
+  for (let i = 1; i <= 550; i++) tick(500 + i * 10);
+  assert.equal(pacing(await first.done).stalls, 1);
+  const draws = Array.from({ length: 121 }, (_, i) => (i * 1000) / 30);
+  assert.equal(pacing(draws, 30, [0, 6000]).ok, false);
+  assert.equal(pacing(draws, 30, [0, 4000]).ok, true);
   const hidden = start();
   document.dispatchEvent(new Event('visibilitychange'));
-  await assert.rejects(hidden, /foreground/);
+  await assert.rejects(hidden.done, /foreground/);
 });

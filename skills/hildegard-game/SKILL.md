@@ -36,14 +36,19 @@ wire cloud-only asset generators (Tripo, Meshy, ElevenLabs, Runway, Gemini image
 
    ```js
    import { sampleFrames, pacing } from './scripts/playtest.mjs';
-   const [times] = await Promise.all([page.evaluate(sampleFrames), page.keyboard.press('ArrowRight', { delay: 5000 })]);
+   const trace = await page.evaluateHandle(sampleFrames);
+   if (!await trace.evaluate(t => t.ready)) throw new Error('Hidden page');
+   await page.keyboard.press('ArrowRight', { delay: 5000 });
+   const times = await trace.evaluate(t => t.done);
+   await trace.dispose();
    const result = pacing(times, 60);
    if (!result.ok) throw new Error(JSON.stringify(result));
    ```
 
    Report p95 milliseconds and stalls over six seconds including the five-second action. Aim for p95 within 10% over budget
    and zero gaps of three frame periods or more. This measures browser callbacks. For a capped render loop
-   pass its actual draw timestamps to `pacing` too. Check input response and foot sliding in a slow replay.
+   also require `pacing(draws, 30, times).ok` for a 30 fps target. Log draw timestamps from the same rAF clock
+   inside the measured window. Set a 15 s test timeout. Check input response and foot sliding in a slow replay.
 
 ## Engineering invariants (exact formulas)
 
