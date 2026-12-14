@@ -16,6 +16,8 @@ const files = new Set([
   'ui/style.css',
 ]);
 export function distributable(path) {
-  const suffix = /(?:^|\/)hildegard-web\/examples\/inkfield\/(.+)$/.exec(path);
-  return !suffix || files.has(suffix[1]);
+  const parts = path.split('/');
+  const i = parts.indexOf('hildegard-web');
+  if (i < 0 || parts[i + 1] !== 'examples' || parts[i + 2] !== 'inkfield') return true;
+  return files.has(parts.slice(i + 3).join('/'));
 }

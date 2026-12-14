@@ -61,10 +61,8 @@ ${
 export async function account(domain, key) {
   const target = document.querySelector('#account');
   const message = document.querySelector('#feedback');
-  const timer = setTimeout(() => {
-    if (target) message.textContent = 'Account loading slowly. Refresh to retry.';
-  }, 15000);
-  try {
+  let timer;
+  async function load() {
     for (const path of ['ui@1.47.5/dist/ui.browser.js', 'clerk-js@6.50.4/dist/clerk.browser.js']) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -77,7 +75,15 @@ export async function account(domain, key) {
       });
     }
     await Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-    if (!target) return;
+  }
+  try {
+    await Promise.race([
+      load(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Account load timed out')), 15000);
+      }),
+    ]);
+    if (!target) return true;
     message.textContent = '';
     if (location.pathname === '/sign-out') {
       const button = document.createElement('button');
@@ -91,8 +97,10 @@ export async function account(domain, key) {
     else if (location.pathname === '/sign-up')
       Clerk.mountSignUp(target, { signInUrl: '/sign-in', forceRedirectUrl: '/' });
     else Clerk.mountSignIn(target, { signUpUrl: '/sign-up', forceRedirectUrl: '/' });
+    return true;
   } catch {
     if (target) message.textContent = 'Account unavailable. Refresh to retry.';
+    return false;
   } finally {
     clearTimeout(timer);
   }
@@ -102,9 +110,11 @@ export function payment(key) {
   const form = document.querySelector('form');
   const [pay, cancel] = form.querySelectorAll('button');
   const message = document.querySelector('#feedback');
+  let attempt;
   const post = async (action) => {
     const r = await fetch('/checkout/' + action + '?id=' + form.dataset.id, {
       method: 'POST',
+      headers: action === 'cancel' ? { 'X-Inkfield-Attempt': attempt } : {},
       signal: AbortSignal.timeout(25000),
     });
     if (!r.ok) throw Error();
@@ -122,8 +132,10 @@ export function payment(key) {
       if (!actions) {
         message.textContent = 'Preparing secure payment...';
         const stripe = Stripe(key);
+        const session = await post('session');
+        attempt = session.attempt;
         const checkout = stripe.initCheckoutElementsSdk({
-          ...(await post('session')),
+          clientSecret: session.clientSecret,
           elementsOptions: {
             appearance: {
               variables: {

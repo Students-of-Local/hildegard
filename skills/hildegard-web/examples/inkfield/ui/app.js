@@ -20,6 +20,7 @@ export const copy = {
     cancel: 'Cancel reservation',
     checkout: 'Pay workshop fee',
     retry: 'Try again',
+    cookies: 'Enable cookies and check your reservation again.',
     full: 'That date is full. Choose another date.',
     loading: 'Checking your reservation…',
     saving: 'Saving…',
@@ -52,6 +53,7 @@ export const copy = {
     cancel: 'Cancelar reserva',
     checkout: 'Pagar el taller (en inglés)',
     retry: 'Volver a intentarlo',
+    cookies: 'Activa las cookies y vuelve a consultar tu reserva.',
     full: 'Esa fecha está completa. Elige otra.',
     loading: 'Consultando tu reserva…',
     saving: 'Guardando…',
@@ -87,6 +89,7 @@ export const copy = {
     cancel: 'إلغاء الحجز',
     checkout: 'ادفع رسوم الورشة (بالإنجليزية)',
     retry: 'حاول مجدداً',
+    cookies: 'فعّل ملفات تعريف الارتباط وتحقق من حجزك مجددًا.',
     full: 'هذا الموعد مكتمل. اختر تاريخًا آخر.',
     loading: 'جارٍ التحقق من الحجز…',
     saving: 'جارٍ الحفظ…',
@@ -158,6 +161,7 @@ if (typeof document !== 'undefined') {
     $('#checkout').hidden = true;
     status.textContent = t(payload ? 'saving' : 'loading');
     try {
+      if ($('script[src="/account.js"]') && !(await window.inkfieldAccount)) throw Error();
       const response = await fetch('/api/booking', {
         method,
         signal: AbortSignal.timeout(10000),
@@ -165,6 +169,12 @@ if (typeof document !== 'undefined') {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (response.status === 403 && (await response.text()) === 'cookies') {
+        status.textContent = t('cookies');
+        $('#retry').hidden = false;
+        focus($('#retry'));
+        return;
+      }
       if (response.status === 401) {
         form.hidden = saved.hidden = $('#signout').hidden = true;
         $('#signin').hidden = false;
@@ -209,6 +219,9 @@ if (typeof document !== 'undefined') {
     refresh('POST', { day: form.elements.day.value });
   };
   // A lost response can hide a completed mutation. Reconcile before offering another.
-  $('#check').onclick = $('#retry').onclick = () => refresh();
+  $('#check').onclick = $('#retry').onclick = async () => {
+    if ($('script[src="/account.js"]') && !(await window.inkfieldAccount)) return location.reload();
+    refresh();
+  };
   refresh();
 }

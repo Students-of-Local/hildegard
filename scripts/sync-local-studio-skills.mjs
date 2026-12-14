@@ -254,7 +254,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-web': [
-    'For a client app follow Client apps and integrations in a separate working folder. For a static site pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
+    'First pick the route. For a client app follow Client apps and integrations in a separate working folder. For a static site pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
     folder,
   ],
   'hildegard-loop': [

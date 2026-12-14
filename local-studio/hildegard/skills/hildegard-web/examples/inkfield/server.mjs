@@ -8,15 +8,29 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { createProviders, ordersSchema } from './providers/index.mjs';
 
-function guest(req, res) {
-  let token = /(?:^|; *)inkfield=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie)?.[1];
-  if (!token && !res) return null;
-  if (!token) {
-    token = randomBytes(32).toString('hex');
-    res.setHeader('Set-Cookie', 'inkfield=' + token + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
+function guest(db, req, res) {
+  const token = /(?:^|; *)inkfield=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie)?.[1];
+  const digest = (value) => 'guest:' + createHash('sha256').update(value).digest('hex');
+  if (token) {
+    const owner = digest(token);
+    if (db.prepare('SELECT 1 FROM guests WHERE owner=? AND expires>unixepoch()').get(owner)) return owner;
   }
-  return 'guest:' + createHash('sha256').update(token).digest('hex');
+  if (!res) return null;
+  const fresh = randomBytes(32).toString('hex');
+  const owner = digest(fresh);
+  db.exec('DELETE FROM guests WHERE expires<=unixepoch()');
+  db.prepare('INSERT INTO guests(owner,expires) VALUES(?,unixepoch()+86400)').run(owner);
+  res.setHeader('Set-Cookie', 'inkfield=' + fresh + '; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400');
+  return owner;
+}
+
+function reservation(db, owner) {
+  return db
+    .prepare(`SELECT id, day, state FROM bookings LEFT JOIN orders ON orders.booking=bookings.id
+    WHERE owner=?`)
+    .get(owner);
 }
 
 function calendar({ id, day }) {
@@ -53,13 +67,13 @@ async function read(req) {
   }
 }
 
-function change(db, owner, data, remove, capacity, providers) {
+function change(db, owner, data, remove, capacity) {
   db.exec('BEGIN IMMEDIATE');
   try {
-    const current = db.prepare('SELECT id, day FROM bookings WHERE owner=?').get(owner);
+    const current = reservation(db, owner);
     if (remove && current?.id !== data.id) return 404;
     if (!remove && current?.day === data.day) return 200;
-    if (current && (providers?.guard(current.id) || !remove)) return 409;
+    if (current && (!remove || ![null, 'failed', 'expired'].includes(current.state))) return 409;
     if (remove) db.prepare('DELETE FROM bookings WHERE owner=? AND id=?').run(owner, data.id);
     else {
       if (db.prepare('SELECT count(*) AS n FROM bookings WHERE day=?').get(data.day).n >= capacity)
@@ -73,11 +87,14 @@ function change(db, owner, data, remove, capacity, providers) {
   }
 }
 
-export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, stripe } = {}) {
+export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, stripe, clients } = {}) {
   if (!Number.isSafeInteger(capacity) || capacity < 1) throw Error('Invalid capacity');
   const db = new DatabaseSync(file);
   db.exec(
-    'PRAGMA busy_timeout=2000; CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, day TEXT NOT NULL)',
+    `PRAGMA busy_timeout=2000;
+    CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, day TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS guests(owner TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+    ${ordersSchema}`,
   );
   let origin, providers;
   const files = new Map([
@@ -90,7 +107,9 @@ export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, 
       let body = readFileSync(new URL('./ui' + path, import.meta.url));
       if (path === '/index.html' && clerk)
         body = Buffer.from(
-          body.toString().replace('<header>', '<script src="/account.js" defer></script><header>'),
+          body
+            .toString()
+            .replace('<script type="module"', '<script src="/account.js"></script><script type="module"'),
         );
       return [path, { body, gzip: gzipSync(body) }];
     }),
@@ -134,23 +153,24 @@ export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, 
     const download = /^\/api\/booking\/([a-f0-9-]{36})\/calendar\.ics$/.exec(path);
     if (path !== '/api/booking' && !(get && download)) return send(404);
     if (!get && req.headers.origin !== origin) return send(403);
-    const owner = clerk ? await providers.identity(req) : guest(req, res);
-    if (!owner) return send(401);
+    const remove = req.method === 'DELETE';
+    if (!get && !remove && req.method !== 'POST') return send(405);
+    const data = get ? null : await read(req);
+    const owner = clerk ? await providers.identity(req) : guest(db, req, get && !download && res);
+    if (!owner) return clerk ? send(401) : send(403, 'cookies');
     if (!get) {
-      const remove = req.method === 'DELETE';
-      if (!remove && req.method !== 'POST') return send(405);
-      const data = await read(req);
       if (
         !data ||
         Object.keys(data).length !== 1 ||
         (remove ? typeof data.id !== 'string' : !['2027-06-12', '2027-06-19'].includes(data.day))
       )
         return send(400);
-      const code = change(db, owner, data, remove, capacity, providers);
+      const code = change(db, owner, data, remove, capacity);
       if (code === 'full') return send(409, code);
       if (code !== 200) return send(code);
     }
-    const booking = db.prepare('SELECT id,day FROM bookings WHERE owner=?').get(owner) ?? null;
+    const record = reservation(db, owner);
+    const booking = record ? { id: record.id, day: record.day } : null;
     if (download) {
       if (download[1] !== booking?.id) return send(404);
       res.setHeader('Content-Disposition', 'attachment; filename="sunprint.ics"');
@@ -160,7 +180,7 @@ export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, 
       200,
       JSON.stringify({
         booking,
-        paymentState: booking ? (providers?.paymentState(booking.id) ?? null) : null,
+        paymentState: record?.state ?? null,
         checkout: !!providers?.checkout,
         signedIn: !!clerk,
       }),
@@ -181,12 +201,13 @@ export async function start({ port = 0, file = ':memory:', capacity = 8, clerk, 
       }),
     );
   try {
-    const hasOrders = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='orders'").get();
-    const create =
-      clerk || stripe || hasOrders ? (await import('./providers/index.mjs')).createProviders : null;
     await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve));
     origin = 'http://127.0.0.1:' + server.address().port;
-    if (create) providers = create({ db, origin, clerk, stripe, fallbackIdentity: (req) => guest(req) });
+    if (clerk || stripe)
+      providers = createProviders(
+        { db, origin, clerk, stripe, fallbackIdentity: (req) => guest(db, req) },
+        clients,
+      );
     return { origin, db, close };
   } catch (e) {
     await close();

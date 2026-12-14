@@ -7,6 +7,9 @@ import { account, page, payment, policy } from './pages.mjs';
 const require = createRequire(import.meta.url);
 const amount = 8500;
 const currency = 'usd';
+export const ordersSchema = `CREATE TABLE IF NOT EXISTS orders(
+    booking TEXT PRIMARY KEY, attempt TEXT UNIQUE NOT NULL, session TEXT UNIQUE,
+    state TEXT NOT NULL, started INTEGER NOT NULL DEFAULT(unixepoch()))`;
 const sessionEvents = new Set(
   ['completed', 'async_payment_succeeded', 'async_payment_failed', 'expired'].map(
     (name) => 'checkout.session.' + name,
@@ -65,9 +68,7 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     }
   }
 
-  db.exec(`CREATE TABLE IF NOT EXISTS orders(
-    booking TEXT PRIMARY KEY, attempt TEXT UNIQUE NOT NULL, session TEXT UNIQUE,
-    state TEXT NOT NULL, started INTEGER NOT NULL DEFAULT(unixepoch()))`);
+  db.exec(ordersSchema);
   const order = (id) => db.prepare('SELECT * FROM orders WHERE booking=?').get(id);
   const guard = (id) => ['open', 'pending', 'paid'].includes(order(id)?.state);
   const advance = db.prepare(`UPDATE orders SET state=? WHERE booking=? AND session=? AND
@@ -112,11 +113,24 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     return send(200);
   }
 
-  async function begin(id, send) {
-    db.prepare(`INSERT INTO orders(booking, attempt, state) VALUES (?, ?, 'open')
-      ON CONFLICT(booking) DO UPDATE SET attempt=excluded.attempt, session=NULL, started=unixepoch(),
-      state='open' WHERE state IN ('expired','failed')`).run(id, randomUUID());
-    const row = order(id);
+  function claim(id, owner) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (!db.prepare('SELECT 1 FROM bookings WHERE id=? AND owner=?').get(id, owner)) return null;
+      db.prepare(`INSERT INTO orders(booking, attempt, state) VALUES (?, ?, 'open')
+        ON CONFLICT(booking) DO UPDATE SET attempt=excluded.attempt, session=NULL, started=unixepoch(),
+        state='open' WHERE state IN ('expired','failed')`).run(id, randomUUID());
+      const row = order(id);
+      db.exec('COMMIT');
+      return row;
+    } finally {
+      if (db.isTransaction) db.exec('ROLLBACK');
+    }
+  }
+
+  async function begin(id, owner, send) {
+    const row = claim(id, owner);
+    if (!row) return send(404);
     if (row.state !== 'open') return send(409);
     // A lost create response is retryable only within Stripe's idempotency window.
     if (!row.session && Date.now() / 1000 - row.started >= 23 * 3600) return send(409);
@@ -146,7 +160,9 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     // A browser can beat the webhook back to the studio. Only a signed event grants admission.
     if (s.status === 'complete' || s.status === 'expired')
       record(id, s.id, s.status === 'complete' ? 'pending' : 'expired');
-    return s.status === 'open' && s.client_secret ? send(200, { clientSecret: s.client_secret }) : send(409);
+    return s.status === 'open' && s.client_secret
+      ? send(200, { clientSecret: s.client_secret, attempt: row.attempt })
+      : send(409);
   }
 
   async function handle(req, res, url) {
@@ -163,7 +179,11 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
       return true;
     }
     if (auth && route === 'GET /account.js')
-      return send(200, `(${account})('${domain}','${clerk.publishableKey}')`, 'text/javascript');
+      return send(
+        200,
+        `window.inkfieldAccount = (${account})('${domain}','${clerk.publishableKey}')`,
+        'text/javascript',
+      );
     if (auth && ['GET /sign-in', 'GET /sign-up', 'GET /sign-out'].includes(route))
       return send(200, page(true), 'text/html');
     if (!payments) return false;
@@ -182,8 +202,9 @@ export function createProviders({ db, origin, clerk, stripe, fallbackIdentity },
     if (changing.has(booking.id)) return send(409);
     changing.add(booking.id);
     try {
-      if (path === '/checkout/session') return await begin(booking.id, send);
-      if (!row?.session || row.state !== 'open') return send(409);
+      if (path === '/checkout/session') return await begin(booking.id, owner, send);
+      if (!row?.session || row.state !== 'open' || req.headers['x-inkfield-attempt'] !== row.attempt)
+        return send(409);
       const s = await sessions.expire(row.session);
       if (s.status !== 'expired' || s.id !== row.session) return send(409);
       return send(record(booking.id, s.id, 'expired') || order(booking.id)?.state === 'expired' ? 200 : 409);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -22,4 +22,18 @@ test('distribute the workshop without data, upload or journal files', (t) => {
   );
   for (const [file] of tree('skills/hildegard-web/examples/inkfield', ''))
     assert.ok(distributable(prefix + file), file);
+});
+
+test('reject external directory links and unusual filenames', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'workshop-links-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const prefix = 'hildegard-web/examples/inkfield/';
+  assert.equal(distributable(prefix + 'proof\nphoto.jpg'), false);
+  const content = join(root, 'app');
+  const outside = join(root, 'private');
+  mkdirSync(content);
+  mkdirSync(outside);
+  writeFileSync(join(outside, 'app.js'), 'private record');
+  symlinkSync(outside, join(content, 'ui'), 'junction');
+  assert.throws(() => tree(content, prefix), /symbolic link/);
 });

@@ -25,6 +25,44 @@ const clerk = {
 };
 const sign = (raw) => createHmac('sha256', stripe.webhookSecret).update(raw).digest('hex');
 
+test('a cancellation between lookup and checkout claim leaves no payable session', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'inkfield-'));
+  const db = new DatabaseSync(join(dir, 'db'));
+  const second = new DatabaseSync(join(dir, 'db'));
+  t.after(() => {
+    second.close();
+    db.close();
+    rmSync(dir, { recursive: true });
+  });
+  db.exec(
+    "CREATE TABLE bookings(id TEXT PRIMARY KEY,owner TEXT,day TEXT); INSERT INTO bookings VALUES('a','owner','2027-06-12')",
+  );
+  const create = t.mock.fn();
+  const api = createProviders(
+    { db, origin, stripe, fallbackIdentity: () => 'owner' },
+    { payments: { checkout: { sessions: { create } } } },
+  );
+  const url = new URL('/checkout/session?id=a', origin);
+  // The handler checks the submitted ID after its initial booking lookup.
+  t.mock.method(url.searchParams, 'get', () => {
+    second.exec("BEGIN IMMEDIATE; DELETE FROM bookings WHERE id='a'; COMMIT");
+    return 'a';
+  });
+  const req = { method: 'POST', headers: { origin } };
+  const res = {
+    writeHead(code) {
+      this.code = code;
+    },
+    end() {},
+  };
+  await api.handle(req, res, url);
+  assert.equal(second.prepare('SELECT count(*) AS n FROM bookings').get().n, 0);
+  assert.equal(res.code, 404);
+  assert.equal(create.mock.callCount(), 0);
+  assert.equal(api.paymentState('a'), null);
+  assert.equal(db.isTransaction, false);
+});
+
 test('owner, raw webhook, retries and durable unique admission', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'inkfield-'));
   let db,
@@ -42,6 +80,8 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
       return { isAuthenticated: !!userId, toAuth: () => ({ userId }) };
     },
   };
+  const remote = new Map();
+  const expire = t.mock.fn((id) => ({ id, status: 'expired' }));
   const payments = {
     webhooks: {
       constructEvent(raw, signature, secret) {
@@ -56,6 +96,8 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
           assert.equal(params.line_items[0].price_data.unit_amount, 8500);
           assert.equal(params.ui_mode, 'elements');
           assert.ok(opts.idempotencyKey);
+          assert.equal(db.isTransaction, false);
+          if (remote.has(opts.idempotencyKey)) return remote.get(opts.idempotencyKey);
           session = {
             livemode: false,
             id: 'cs_' + ++count,
@@ -66,10 +108,11 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
             amount_total: 8500,
             currency: 'usd',
           };
+          remote.set(opts.idempotencyKey, session);
           return session;
         },
         retrieve: () => session,
-        expire: (id) => ({ id, status: 'expired' }),
+        expire,
       },
     },
   };
@@ -84,11 +127,16 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   restart();
   assert.match(api.csp, /connect-src [^;]*https:\/\/\*\.protect\.clerk\.com:\*/);
   assert.throws(() => createProviders({ db, origin, stripe: { ...stripe, secretKey: 'invalid' } }));
-  async function request(url, user = 'owner', body = '', signature, from = origin) {
+  async function request(url, user = 'owner', body = '', signature, from = origin, attempt) {
     const req = Object.assign(Readable.from([Buffer.from(body)]), {
       url,
       method: url.includes('/checkout/') || signature ? 'POST' : 'GET',
-      headers: { origin: from, authorization: user, 'stripe-signature': signature },
+      headers: {
+        origin: from,
+        authorization: user,
+        'stripe-signature': signature,
+        'x-inkfield-attempt': attempt,
+      },
     });
     const res = {
       writeHead(code) {
@@ -109,7 +157,9 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   const create = sessions.create;
   const lost = Promise.withResolvers();
   const started = Promise.withResolvers();
-  sessions.create = (_, opts) => {
+  const cancel = (attempt) => request('/checkout/cancel?id=a', 'owner', '', null, origin, attempt);
+  sessions.create = (params, opts) => {
+    create(params, opts);
     started.resolve(opts.idempotencyKey);
     return lost.promise;
   };
@@ -119,16 +169,23 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   lost.reject(Error('lost response'));
   assert.equal((await first).code, 503);
   assert.equal(api.guard('a'), true);
-  sessions.create = (params, opts) => {
-    assert.equal(opts.idempotencyKey, attempt);
-    return create(params, opts);
-  };
-  assert.equal((await request(start)).code, 200);
+  assert.equal(remote.size, 1);
+  restart();
+  const created = db.prepare("SELECT started FROM orders WHERE booking='a'").get().started;
+  const clock = t.mock.method(Date, 'now', () => (created + 23 * 3600 - 1) * 1000);
+  sessions.create = t.mock.fn(create);
+  const retry = await request(start);
+  assert.equal(retry.code, 200);
+  assert.equal(JSON.parse(retry.body).attempt, attempt);
+  assert.equal(sessions.create.mock.callCount(), 1);
+  assert.equal(remote.size, 1);
+  clock.mock.restore();
   sessions.create = create;
   assert.equal((await request(start)).code, 200);
   assert.equal(count, 1);
   assert.ok(api.guard('a'));
-  assert.equal((await request('/checkout/cancel?id=a')).code, 200);
+  assert.equal((await cancel()).code, 409);
+  assert.equal((await cancel(attempt)).code, 200);
   assert.equal(api.guard('a'), false);
   async function hook(type, paid = false, patch = {}, tamper = false) {
     const raw = JSON.stringify(
@@ -144,7 +201,11 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
     return (await request('/stripe/webhook', null, raw + (tamper ? ' ' : ''), sign(raw))).code;
   }
   let event = 0;
-  await request(start);
+  const replacement = JSON.parse((await request(start)).body);
+  assert.notEqual(replacement.attempt, attempt);
+  assert.equal((await cancel(attempt)).code, 409);
+  assert.equal(expire.mock.callCount(), 1);
+  assert.equal(api.paymentState('a'), 'open');
   db.exec(
     "INSERT INTO bookings VALUES('b','second','2027-06-19'); INSERT INTO orders(booking,attempt,session,state) VALUES('b','another','cs_b','open')",
   );
@@ -181,7 +242,48 @@ test('owner, raw webhook, retries and durable unique admission', async (t) => {
   assert.equal((await request(start)).code, 409);
   assert.match((await request('/checkout')).body, /Payment confirmed/);
   assert.match((await request('/sign-up')).body, /account.js/);
+  const script = (await request('/account.js')).body;
+  const loaded = Promise.withResolvers();
+  const shell = {
+    window: {},
+    setTimeout,
+    clearTimeout,
+    document: {
+      querySelector: () => null,
+      createElement: () => ({ dataset: {} }),
+      head: { append: (s) => s.onload() },
+    },
+    Clerk: { load: () => loaded.promise },
+  };
+  runInNewContext(script, shell);
+  const ready = shell.window.inkfieldAccount;
+  assert.equal(typeof ready.then, 'function');
+  let waiting = true;
+  ready.then(() => {
+    waiting = false;
+  });
+  await new Promise(setImmediate);
+  assert.equal(waiting, true);
+  loaded.resolve();
+  assert.equal(await ready, true);
+  shell.Clerk.load = () => new Promise(() => {});
+  shell.setTimeout = (fn) => queueMicrotask(fn);
+  runInNewContext(script, shell);
+  assert.equal(await shell.window.inkfieldAccount, false);
   assert.equal(createProviders({ db, origin, fallbackIdentity: () => null }).guard('a'), true);
+  db.exec("INSERT INTO bookings VALUES('c','third','2027-06-19')");
+  sessions.create = (params, opts) => {
+    create(params, opts);
+    throw Error('lost response');
+  };
+  assert.equal((await request('/checkout/session?id=c', 'third')).code, 503);
+  restart();
+  sessions.create = t.mock.fn(create);
+  const startedAt = db.prepare("SELECT started FROM orders WHERE booking='c'").get().started;
+  t.mock.method(Date, 'now', () => (startedAt + 23 * 3600) * 1000);
+  assert.equal((await request('/checkout/session?id=c', 'third')).code, 409);
+  assert.equal(sessions.create.mock.callCount(), 0);
+  assert.equal(api.guard('c'), true);
 });
 
 test('a stalled Clerk verification cannot authenticate as a guest', async (t) => {
@@ -196,7 +298,7 @@ test('a stalled Clerk verification cannot authenticate as a guest', async (t) =>
   await assert.rejects(api.identity({ headers: {}, method: 'GET', url: '/api/booking' }), /timed out/);
 });
 
-test('decline leaves a usable payment form', async () => {
+test('decline leaves a usable form and the tab cancels only its own checkout attempt', async () => {
   const pay = {},
     cancel = {},
     status = {},
@@ -208,15 +310,22 @@ test('decline leaves a usable payment form', async () => {
     createPaymentElement: element,
     loadActions: async () => ({ type: 'success', actions }),
   };
+  let sent;
   runInNewContext(`(${payment})('fixture')`, {
     AbortSignal,
     Stripe: () => ({ initCheckoutElementsSdk: () => sdk }),
     document: { querySelector: (s) => (s === 'form' ? form : status) },
-    fetch: async () => Response.json({ clientSecret: 'fixture' }),
+    location: { reload() {} },
+    fetch: async (url, options) => {
+      if (url.startsWith('/checkout/cancel')) sent = options.headers['X-Inkfield-Attempt'];
+      return Response.json({ clientSecret: 'fixture', attempt: 'this-tab' });
+    },
   });
   for (let i = 0; i < 2; i++) await form.onsubmit({ preventDefault() {}, currentTarget: form });
   assert.equal(status.textContent, 'Declined');
   assert.equal(pay.disabled, false);
+  await cancel.onclick({ preventDefault() {}, currentTarget: cancel });
+  assert.equal(sent, 'this-tab');
 });
 
 test('Clerk actions load and sign-out requires an explicit confirmation', async () => {
