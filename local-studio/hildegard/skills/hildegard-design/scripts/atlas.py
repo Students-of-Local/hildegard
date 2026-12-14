@@ -43,6 +43,16 @@ def ids(values):
     return values
 
 
+def matches(row, needle):
+    tags = row.get('tags', [])
+    if not isinstance(tags, list):
+        raise ValueError
+    terms = [row[k] for k in ('title', 'topic', 'folder') if k in row] + tags
+    if any(map(invalid, terms)):
+        raise ValueError
+    return any(needle in term.casefold() for term in terms)
+
+
 def lookup(data, args):
     if data['version'] != '2.0' or not isinstance(data['directory'], dict) or not data['directory']:
         raise ValueError
@@ -52,7 +62,8 @@ def lookup(data, args):
 
     def cite(key):
         record = fields(entries[key], 'id category title source url rights')
-        if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(?::[0-9]+)?(?:[/?#][^\s\\]*)?', record['url']):
+        link = re.fullmatch(r'https?://[a-zA-Z0-9.-]+(?::([0-9]{1,5}))?(?:[/?#][^\s\\]*)?', record['url'])
+        if not link or (link[1] is not None and not 1 <= int(link[1]) <= 65535):
             raise ValueError
         return record
 
@@ -85,8 +96,7 @@ def lookup(data, args):
     keys = ids(group['start_here'])
     if args.query:
         needle = args.query.strip().casefold()
-        keys = [key for key, row in entries.items() if row['category'] == args.category and
-                needle in ' '.join(str(row.get(k, '')) for k in ('title', 'tags', 'topic', 'folder')).casefold()][:10]
+        keys = [key for key, row in entries.items() if row['category'] == args.category and matches(row, needle)][:10]
     selected = [cite(key) for key in keys]
     if not selected or any(row['category'] != args.category for row in selected):
         raise ValueError

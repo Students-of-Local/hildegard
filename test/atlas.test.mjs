@@ -68,6 +68,18 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
     read('--category', 'Art', '--query', 'cyan').entries.map((r) => r.id),
     ['a'],
   );
+  const boundary = structuredClone(data);
+  boundary.entries[0].topic = 'x'.repeat(8192);
+  boundary.entries[0].url = 'https://example.org:65535/a';
+  save(boundary);
+  assert.equal(read('--category', 'Art', '--query', 'xx').entries[0].id, 'a');
+  boundary.entries[0].topic += 'x';
+  save(boundary);
+  assert.equal(run('--category', 'Art', '--query', 'xx').status, 2);
+  boundary.entries[0].topic = 'x';
+  boundary.entries[0].tags = { hidden: 'cyan' };
+  save(boundary);
+  assert.equal(run('--category', 'Art', '--query', 'cyan').status, 2);
   const many = structuredClone(data);
   many.entries.unshift({ ...entry, category: 'Other', id: 'x', title: 'cyan' });
   many.entries.push(...Array.from({ length: 11 }, (_, i) => ({ ...entry, id: String(i), tags: ['Cyan'] })));
@@ -111,6 +123,9 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
     (d) => {
       d.engineering.formulas = [];
       d.engineering.quick_sheets[0].formula_ids = [0];
+    },
+    (d) => {
+      d.entries[0].url = 'https://example.org:65536/study';
     },
     (d) => {
       d.entries[0].url = 'file:///private';
