@@ -15,9 +15,13 @@ def unique(pairs):
     return result
 
 
+def invalid(value):
+    return not isinstance(value, str) or not value.strip() or len(value) > 8192
+
+
 def fields(record, names):
     result = {name: record[name] for name in names.split()}
-    if any(not isinstance(value, str) or not value.strip() or len(value) > 8192 for value in result.values()):
+    if any(map(invalid, result.values())):
         raise ValueError
     return result
 
@@ -34,13 +38,15 @@ def index(rows, key):
 def ids(values):
     if not isinstance(values, list) or len(values) > 64:
         raise ValueError
-    if any(not isinstance(i, str) or not i.strip() for i in values) or len(set(values)) != len(values):
+    if any(map(invalid, values)) or len(set(values)) != len(values):
         raise ValueError
     return values
 
 
 def lookup(data, args):
     if data['version'] != '2.0' or not isinstance(data['directory'], dict) or not data['directory']:
+        raise ValueError
+    if any(map(invalid, data['directory'])):
         raise ValueError
     entries = index(data['entries'], 'id')
 
@@ -100,10 +106,15 @@ def main():
     if args.query is not None and (not args.category or not args.query.strip()):
         parser.error('Use a nonempty --query with --category')
     try:
-        if not args.atlas.is_file() or args.atlas.stat().st_size > 64 * 1024 * 1024:
+        if not args.atlas.is_file():
             raise ValueError
-        with args.atlas.open(encoding='utf-8') as f:
-            result = lookup(json.load(f, object_pairs_hook=unique), args)
+        limit = 64 * 1024 * 1024
+        with args.atlas.open('rb') as f:
+            raw = f.read(limit + 1)
+        # Bound container and element counts before decoding, including unused sections.
+        if len(raw) > limit or sum(raw.count(token) for token in (b'{', b'[', b',')) > 1000000:
+            raise ValueError
+        result = lookup(json.loads(raw.decode('utf-8'), object_pairs_hook=unique), args)
         chunks = []
         remaining = 1024 * 1024
         for piece in json.JSONEncoder(indent=2).iterencode(result):

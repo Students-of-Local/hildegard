@@ -4,7 +4,7 @@ Start with the question the viewer should be able to answer and the smallest del
 
 ## Optional local reference lookup
 
-Set `design` to the absolute path of the design skill folder. Use a separate, private working directory outside the plugin and repository. Supply a Design Atlas v2 JSON file (up to 64 MiB) with `--atlas`, set `DESIGN_ATLAS_PATH`, or put `Design-Atlas-v2.json` in the working directory, in that order of precedence. Prefer an explicit path in Local Studio. The lookup caps fields at 8192 characters, each ID list at 64 and the JSON result at 1 MiB. Without a catalog, work from the brief and primary sources. Never invent an ID.
+Set `design` to the absolute path of the design skill folder. Use a separate, private working directory outside the plugin and repository. Supply a Design Atlas v2 JSON file (up to 64 MiB) with `--atlas`, set `DESIGN_ATLAS_PATH`, or put `Design-Atlas-v2.json` in the working directory, in that order of precedence. Prefer an explicit path in Local Studio. The input budget allows one million commas and opening brackets or braces combined, including those in strings. The lookup caps fields at 8192 characters, each ID list at 64 and the JSON result at 1 MiB. Without a catalog, work from the brief and primary sources. Never invent an ID.
 
 ```sh
 python3 -B "$design/scripts/atlas.py" --categories

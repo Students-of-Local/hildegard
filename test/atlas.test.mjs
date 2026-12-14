@@ -80,11 +80,24 @@ test('offline design lookup preserves attribution and rejects broken joins', (t)
   assert.equal(read('--id', 'b').rights, 'CC0');
   const [s] = read('--figure').sheets;
   assert.equal(s.references[0].url, entry.url);
+  assert.equal(s.references[0].id, 'b');
+  assert.equal(s.references[0].rights, 'CC0');
+  save({ ...data, directory: { ['x'.repeat(8192)]: data.directory.Art } });
+  assert.equal(read('--categories')[0].length, 8192);
+  save({ ...data, directory: { ['x'.repeat(8193)]: data.directory.Art } });
+  assert.equal(run('--categories').status, 2);
+  writeFileSync(path, JSON.stringify(data).replace('{', `{"unused":[${'{},'.repeat(500000)}0],`));
+  assert.equal(run('--figure').status, 2);
   assert.equal(s.research[0].id, 'a');
   assert.equal(s.formulas[0].expression, expression);
   assert.equal(existsSync(join(dir, 'executed')), false);
   for (const change of [
     (d) => d.entries.push(d.entries[0]),
+    (d) => {
+      const key = 'x'.repeat(8193);
+      d.engineering.formulas[key] = d.engineering.formulas.ratio;
+      d.engineering.quick_sheets[0].formula_ids = [key];
+    },
     (d) => {
       const ids = ['c', 'd', 'e', 'f', 'g'];
       for (const id of ids) d.entries.push({ ...entry, id, title: 'a'.repeat(8000) });
