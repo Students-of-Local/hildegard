@@ -23,3 +23,63 @@
    For game assets, also run `python3 -B <folder>/scripts/check_game_asset.py model.glb`. A warm render looks convincing even when faces are inside out or the scale is off by 1000x; never skip `review_mesh.py` and the 8-view contact sheet.
 5. **For 3D film shots:** lock frame rate, camera lens, and color management (`AgX` or `Standard` sRGB) across every shot, render frame sequences or MP4s, and inspect the contact sheet before cutting them into the edit.
 6. **Release GPU memory when idle:** let Baku's idle parking release VRAM, or stop the daemon when finished if another local model shares the GPU.
+
+## Compare a layered model in place
+
+Open a copy in a uniquely named Baku session. Keep a record of the model revision, license,
+attribution, units, neutral pose and modifications. With an atlas, check rights per structure.
+The [Z-Anatomy source](https://github.com/Z-Anatomy/Models-of-human-anatomy) and
+[seven-layer atlas](https://github.com/SeemaBansal1/3d-human-body-anatomy) illustrate why.
+Keep the layers registered. Never center each imported file separately. If Baku lacks the
+Draco decoder, import the compressed GLBs in desktop Blender and open its saved copy once.
+
+List the actual names in the active view layer. Blender may append `.001` on import.
+Use disjoint groups of meshes. Check left and right from the subject’s perspective.
+For a knee study, trace the patella against the femur in profile, then check the sweep
+of the quadriceps from the front. Repeat after posing. A neutral atlas gives landmarks,
+not proof of joint motion or tissue deformation.
+
+Copy `scripts/layers.js` to the work folder. Run there with an existing session.
+Use a new output folder each round. The script writes numbered stills and a labeled sheet.
+
+```sh
+ba --session study script - <<'JS'
+return Array.from(C.view_layer.objects, o => o.name).filter(n => /femur|patella|vastus/i.test(n))
+JS
+mkdir round1
+ba --session study script - --module_paths "$PWD" --params "{\"out\":\"$PWD/round1\"}" <<'JS'
+import { proof } from './layers.js'
+const layers = {
+  Bone: ['Femur.l.001', 'Patella.l.001'],
+  Muscle: ['Vastus lateralis muscle.l.001', 'Vastus medialis muscle.l.001']
+}
+return await proof({bpy, Vector, ba}, layers, params.out)
+JS
+```
+
+Read each column down at the same scale. Compare front, side, top and oblique contours.
+The helper uses evaluated world bounds in scene units and restores the camera and object
+render flags. Use a single view layer with visible collections, no visibility drivers,
+square pixels and no render border. Check for blank tiles in the cells file. Workbench
+shows shape. Judge finish, reflections and seams separately under the final lights.
+
+## Show a PCB fit report
+
+For a product study, have engineering run Gantrel’s `enclosure --envelopes` check.
+Put its complete JSON output beside the helper as `fit.json`. Resolve missing references
+first. Use a fresh, empty metre scene. Red shows the boxes that failed a clearance check.
+
+```sh
+mkdir tray
+ba --session tray-study script - --module_paths "$PWD" --params "{\"out\":\"$PWD/tray\"}" <<'JS'
+import { stageTray, proof } from './layers.js'
+import report from './fit.json' with { type: 'json' }
+const layers = stageTray(bpy, report)
+return await proof({bpy, Vector, ba}, layers, params.out)
+JS
+```
+
+The diagram uses rectangular bounds, including square bounds for round bosses. Inspect
+the actual component and enclosure geometry in CAD. For final product art, replace the
+boxes with approved geometry such as a [pcb2blender](https://github.com/30350n/pcb2blender)
+export. Check board width and two asymmetric mount centers before setting materials.
