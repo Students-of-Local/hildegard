@@ -226,6 +226,10 @@ test('blank references and unsupported controls fail before dispatch', async () 
   const clone = { engine: 'chatterbox', text, out, ref, consent };
   const fx = { prompt: 'Wind', out };
   for (const [mod, flags, flag] of [
+    [voice, { engine: 'local', text, out, voice: '  ' }, '--voice'],
+    [voice, { engine: 'auto', text, out, model: '' }, '--model'],
+    [voice, { ...clone, speed: 0.85 }, '--speed'],
+    [voice, { ...clone, engine: 'f5', speed: 1.2 }, '--speed'],
     [voice, { ...clone, ref: '' }, '--ref'],
     [voice, { ...clone, engine: 'f5', ref: '  ' }, '--ref'],
     [voice, { ...clone, 'ref-text': 'Unused' }, '--ref-text'],

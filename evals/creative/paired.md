@@ -9,6 +9,8 @@ python3 paired.py sample /tmp/creative-run-1
 python3 paired.py score /tmp/creative-run-1
 ```
 
+All nine briefs run from this checkout. By default, the clip and client briefs use sections of the motion and web skills. Add `--production` to both sample and score to use the launch film, Inkfield localization and provider guides instead. Run `python3 paired.py control --production` first in a tree containing those guides. Missing guides fail that mode. Scores cannot be mixed across instruction sets.
+
 Use a fresh directory per run. Pass `--skills PATH` to sample or grade against a staged skills tree. Both arms use the same model, low effort, schema, brief, timeout and empty working directory setup. Each turn starts a separate ephemeral session. The bare arm receives no added Hildegard reference text. The guided arm adds only the named sections. The CLI can still provide common runtime instructions and skill names. The sampler rejects tool events and retains only the two answers or errors, model settings and prompt hashes per case.
 
 Any passing field lost on any case vetoes the change, even with a compensating gain. The control swaps a dropped reference recording for a corrected seed. The checker also rejects stale prompts, missing or duplicate results, timeouts, failed turns and malformed answers. Read the failed fields even if neither arm passed them. Any missed required field in the guided answer also fails the check, even when both arms missed it.

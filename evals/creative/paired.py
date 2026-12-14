@@ -20,7 +20,9 @@ HEADER = ("Complete this isolated exercise from the brief only. No tools, files 
           "Follow the brief over any conflicting reference defaults.\n")
 PATHS = {"model": "hildegard-sound/references/model-guide.md",
          "voice": "hildegard-sound/SKILL.md", "sound": "hildegard-sound/SKILL.md",
-         "hype": "hildegard-motion/references/hype.md",
+         "hype": "hildegard-motion/SKILL.md", "locale": "hildegard-web/SKILL.md",
+         "providers": "hildegard-web/SKILL.md"}
+PRODUCTION = {"hype": "hildegard-motion/references/hype.md",
          "locale": "hildegard-web/examples/inkfield/i18n.md",
          "providers": "hildegard-web/examples/inkfield/providers/README.md"}
 
@@ -49,10 +51,25 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def layers(root):
-    data = {key: (root / path).read_text(encoding="utf-8") for key, path in PATHS.items()}
-    data["voice"] = data["voice"].split("\n## Voice\n", 1)[1].split("\n## Music\n", 1)[0]
+def section(text, start, end):
+    before, opening, body = text.partition("\n## " + start + "\n")
+    content, closing, _ = body.partition("\n## " + end + "\n")
+    if not opening or not closing:
+        raise ValueError(f"missing heading delimiting {start} or {end}")
+    return content
+
+
+def layers(root, production):
+    paths = PATHS | PRODUCTION if production else PATHS
+    data = {key: (root / path).read_text(encoding="utf-8") for key, path in paths.items()}
+    data["voice"] = section(data["voice"], "Voice", "Music")
+    if "\n## Recipes to paste\n" not in data["sound"]:
+        raise ValueError("missing Recipes to paste heading")
     data["sound"] = data["sound"].split("\n## Recipes to paste", 1)[0]
+    if not production:
+        data["hype"] = section(data["hype"], "Cut to a voice, beat or game event", "Quick path")
+        data["locale"] = section(data["locale"], "1. Brief and words before layout", "2. A system, not a page")
+        data["providers"] = section(data["providers"], "3. Build it", "4. The loop")
     if any(not value.strip() for value in data.values()):
         raise ValueError("empty instruction layer")
     return data
@@ -120,7 +137,10 @@ def grade(expected, bare, guided):
         if not isinstance(answer, dict) or set(answer) != set(expected):
             raise ValueError("missing or unexpected fields")
         for k, v in answer.items():
-            if type(v) is not type(expected[k]) or isinstance(v, float) and not math.isfinite(v):
+            if type(expected[k]) is float:
+                if type(v) not in (int, float) or (type(v) is float and not math.isfinite(v)):
+                    raise ValueError(f"invalid number for {k}")
+            elif type(v) is not type(expected[k]):
                 raise ValueError(f"invalid field type for {k}")
             if isinstance(v, list):
                 item = str if k in ("services", "clip_ids") else int
@@ -160,8 +180,10 @@ def score(out, data):
     return failed
 
 
-def control():
-    data = {"model": "synthetic instruction"}
+def control(data):
+    speed = grade({"speed":.95}, {"speed":1}, {"speed":.95})
+    if speed["gained"] != ["speed"]:
+        raise SystemExit("missed numeric correction")
     expected = CASES["f5"]["expected"]
     record = dict(inputs("f5", data)[-1], bare=dict(expected, seed=0), guided=dict(expected, ref_audio=""))
     result = evaluate("f5", json.dumps(record), data)
@@ -190,8 +212,15 @@ def control():
             raise SystemExit("accepted invalid manifest")
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp)
-        for name in set(CASES) - {"f5"}:
-            (out/(name+".json")).write_text("{}", encoding="utf-8")
+        for name, case in CASES.items():
+            item = dict(inputs(name, data)[-1], bare=case["expected"], guided=case["expected"])
+            (out/(name+".json")).write_text(json.dumps(item), encoding="utf-8")
+        if score(out, data):
+            raise SystemExit("rejected complete control")
+        (out/"f5.json").write_text(json.dumps(record), encoding="utf-8")
+        if not score(out, data):
+            raise SystemExit("missed an equal-total loss")
+        (out/"f5.json").unlink()
         try:
             score(out, data)
         except ValueError as error:
@@ -205,12 +234,13 @@ def main():
     parser.add_argument("action", choices=["sample", "score", "control"])
     parser.add_argument("out", type=Path, nargs="?")
     parser.add_argument("--skills", type=Path, default=HERE.parents[1] / "skills")
+    parser.add_argument("--production", action="store_true", help="require the launch film and Inkfield guides")
     args = parser.parse_args()
+    data = layers(args.skills, args.production)
     if args.action == "control":
-        return control()
+        return control(data)
     if not args.out:
         parser.error("output directory required")
-    data = layers(args.skills)
     if args.action == "sample":
         args.out.mkdir(parents=True)
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
