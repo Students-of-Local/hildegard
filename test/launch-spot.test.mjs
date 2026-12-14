@@ -35,9 +35,25 @@ with TemporaryDirectory() as folder:
     else:
         raise AssertionError('hidden pixels')
     reel.Image.new('RGB',(390,844),(80,0,0)).save(root/'selected.png')
+    times = [n/30 for n in range(360)]
+    reel.check_clock(times)
+    times[135] += .015
+    try:
+        reel.check_clock(times)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('drifting cut')
     reel.score(root/'mix.wav')
     with wave.open(str(root/'mix.wav')) as wav:
         assert wav.getnframes() == 12*48000 and wav.getnchannels() == 2
+    shots[0].save(root/'selected.png', format='JPEG')
+    try:
+        reel.proof(root, [504]*3)
+    except OSError:
+        pass
+    else:
+        raise AssertionError('non-PNG input')
     for bad, expected in ((194, 'crop center'), (504, 'duplicate')):
         if bad == 504:
             (root/'selected.png').write_bytes((root/'start.png').read_bytes())

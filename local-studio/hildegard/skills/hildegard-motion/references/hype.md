@@ -20,7 +20,7 @@ Use Python 3.10+, Pillow, NumPy and FFmpeg with ffprobe, libx264, AAC and loudno
 Capture one real test reservation in a 390 by 844 CSS pixel viewport at device scale 1. Choose English, wait for the content to settle and save opaque PNG files named `start.png`, `selected.png` after selecting June 19, 2027 and `confirmed.png` after the server accepts it. Keep personal data out of frame. Confirm permission for every capture. Never pass off a mockup as evidence of a working product.
 
 ```sh
-python3 "$MOTION/scripts/reel.py" captures take --font "$BOLD" --serif "$SERIF" --centers 504 504 504
+python3 -B "$MOTION/scripts/reel.py" captures take --font "$BOLD" --serif "$SERIF" --centers 504 504 504
 ```
 
 Set `BOLD` and `SERIF` to font paths. Use a new output directory. Each center is a vertical pixel coordinate for a square crop of the corresponding image. Adjust it to show the entire decision, fee and outcome. As a failing control, set the first center to 194. The crop must be rejected before encoding. Duplicate crops must also fail. Distinct pixels alone cannot establish a successful booking.

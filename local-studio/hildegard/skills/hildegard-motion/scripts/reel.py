@@ -19,7 +19,7 @@ CUTS = (0, 45, 90, 135, 180, 225, 270)
 def proof(folder, centers):
     photos = []
     for name, cy in zip(("start", "selected", "confirmed"), centers):
-        with Image.open(folder / (name + ".png")) as shot:
+        with Image.open(folder / (name + ".png"), formats=("PNG",)) as shot:
             if shot.size != (390, 844) or not 195 <= cy <= 649:
                 raise ValueError(f"{name}: need 390x844 and a crop center in 195..649")
             if shot.convert("RGBA").getchannel("A").getextrema() != (255, 255):
@@ -135,11 +135,16 @@ def frame(n, shots, grain, font, serif):
     else:
         line("INKFIELD", 345, 306)
         line("Sunprint Studio", 496, 884, face=serif)
-        line("SCREEN PRINTING WORKSHOP", 608, 653)
+        line("PRINT WORKSHOP", 608, 653)
         d.rectangle((0, 1300, 1080, 1920), INK)
         line("JUNE 19, 2027   /   $85", 1377, 644, GOLD)
         line("Reserve a seat", 1515, 810, PAPER)
     return ImageChops.multiply(img, grain)
+
+
+def check_clock(times):
+    if len(times) != 360 or any(not abs(float(t)-n/FPS) <= .001 for n, t in enumerate(times)):
+        raise ValueError("uneven frame timing")
 
 
 def inspect(out):
@@ -150,6 +155,9 @@ def inspect(out):
         raise ValueError("wrong frame geometry or timing")
     if a["channels"] != 2 or max(abs(float(s["duration"])-12) for s in (v, a)) > 1/FPS:
         raise ValueError("wrong audio duration or channel count")
+    times = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", movie])
+    check_clock([f["best_effort_timestamp_time"] for f in json.loads(times)["frames"]])
     log = subprocess.run(["ffmpeg", "-i", movie, "-af", "loudnorm=print_format=json",
                           "-f", "null", "-"], stderr=subprocess.PIPE, check=True, text=True).stderr
     levels = json.loads(log[log.rindex("{"):log.rindex("}")+1])
