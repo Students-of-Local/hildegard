@@ -1,6 +1,6 @@
 ---
 name: hildegard-film
-description: Use when planning or making a documentary from interviews, a generated video, an ad, reel, short film, scene, shot list, storyboard or video-model prompts.
+description: Use when planning or making a faceless YouTube essay, a narrated explainer, an interview documentary, generated video, an ad, reel, short film, scene, shot list, storyboard or video-model prompts.
 ---
 
 # Film
@@ -18,13 +18,20 @@ For an interview documentary plan, return the story,
 the event timeline, proposed quotes with source credits, and gaps to verify. Mark unverified quotes
 as candidates. Stop before downloading, recording, generating footage or rendering.
 
+For a faceless documentary, narrated essay or visual history, start with
+[narrated films](references/narrated-films.md). Use the interview kit only for the recorded
+material that needs it. Keep a plan-only request at the planning stage.
+
 For generated footage, follow the Quick path. Review each clip before generating the next.
 For documentary production only, use the documentary kit below.
 
 To produce a film from real recordings, start with the [documentary kit](https://github.com/Students-of-Local/hildegard/tree/main/tools/documentary/plutarch).
 It needs a Hildegard checkout with its fonts. From the project folder run
 `python3 -B /absolute/path/to/hildegard/tools/documentary/plutarch/scripts/next.py`.
-Follow one step at a time. Stop on missing dependencies. Use original recordings, a stock narrator and sourced facts.
+Follow one step at a time. Stop on missing dependencies. Use original recordings and sourced facts.
+Keep the supplied performance, language, approved pronunciations and locked timings.
+Use a stock narrator only if narration is wanted, no compatible take exists and the brief permits it.
+If a tool cannot retain the performance, keep the original track and use a compatible workflow.
 Only hand over the MP4 after the final check passes. Report any visual or listening checks you could not do.
 
 You direct; the user's video model renders. That is whatever they already use (a hosted tool such as Veo, Kling, Runway
@@ -141,7 +148,7 @@ Keep each final clip's seed and prompt so it can be rendered again.
 
 ## Sound
 
-Some video models make sound with the picture (LTX-2 does; Wan 2.2 doesn't). For narration, free:
+Some video models make sound with the picture (LTX-2 does; Wan 2.2 doesn't). For optional new English narration:
 `node "$HG/hildegard-sound/scripts/voice.mjs" --file vo.txt --out vo.wav` (Kokoro, Apache-2.0). Effects:
 `node "$HG/hildegard-sound/scripts/sfx.mjs" --engine freesound --prompt "door creaks open" --seconds 3 --out door.wav`
 (CC0, free key), or `--engine mmaudio --video clip.mp4` for foley that follows a clip (non-commercial only). Engines and
@@ -152,9 +159,12 @@ the loudness with **hildegard-video-edit**.
 
 When shots are drawn in code (a title, a chart, a lyric, a Rust or HTML renderer), use **hildegard-motion**; fframes, for
 custom motion graphics in Rust, is in `HG/hildegard-motion/references/fframes.md`. For scripted 3D shots in Blender
-(including an optional warm headless daemon via Baku `ba` when installed), use **hildegard-3d**. When a film or documentary needs real archival footage, open-licensed photos, or CC0 B-roll/audio, search with [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<query>" --sources assets|broll|sfx --json`, `lss decide`) and keep attribution in `credits.txt`; otherwise make shots programmatically. Derive every cut and sound hit from
-one clock (`frames_per_beat = fps * 60 / bpm`, a sound 1 frame after its picture), render a loop that closes cleanly over frames 0
-to N-1, keep 1 to 3 things moving at once, and validate the contract with
+(including an optional warm headless daemon via Baku `ba` when installed), use **hildegard-3d**. When a film or documentary needs real archival footage, open-licensed photos, or CC0 B-roll/audio, search with [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<query>" --sources assets|broll|sfx --json`, `lss decide`) and keep attribution in `credits.txt`; otherwise make shots programmatically.
+
+For narrated work, use the recorded timing and specified cue placement, including simultaneous
+picture and sound. Only for beat-locked work, derive the beat grid from `frames_per_beat = fps * 60 / bpm`.
+Delay an impact by one frame only if requested. Close frames 0 through N-1 cleanly for a requested loop.
+For a camera contract in the motion skill, validate with
 `python3 -B <folder>/scripts/check_sync.py --camera spec.json`.
 
 ## Neon notes

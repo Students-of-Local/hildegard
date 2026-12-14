@@ -1,13 +1,22 @@
-# Master Explainer, Documentary, and Editorial Motion Styles
+# Choosing motion for an explainer
 
-Production blueprints for building cinema-grade educational, documentary, engineering, and historical videos programmatically with Hildegard. Pair every visual lane below with General American English SOTA narration via **hildegard-sound** (`--engine auto --accent en-US`), a loudness-checked programmatic music bed via **hildegard-music**, and sample-accurate editorial SFX via **hildegard-music**.
+Choose the technique that makes the claim easier to check. These are optional examples.
+Keep the user's language, existing footage, requested camera treatment, audio and model controls.
+For a full narrated essay, use the narrated films lesson in the film skill if available.
 
-## 1. Visual rhythm & non-negotiables (every archetype)
+## 1. Set the pace from the material
 
-- **Zero static slides:** trigger a purposeful visual change (camera push, unit maneuver, equation morph, highlight pulse, cutaway layer, or beat cut) every **1.5 to 3.0 seconds**.
-- **Narration cadence:** write for the ear at **145 to 165 words per minute** in natural General American English. Run the **hildegard-sound** pronunciation audit (`--audit-pronunciation`) first so zero technical acronyms, foreign names, historical battles, units, or math symbols are mispronounced.
-- **Audio-visual lock:** every visual transition gets a subtle frame-locked SFX hit (`map_slide`, `data_tick`, `whoosh`, `battle_clash`, `chapter_gong`, `bubble_pop`), ducking music to `-18` to `-22 dB` under speech with final broadcast loudness at `-14 LUFS` / `-1 dBTP`.
-- **Deterministic frames:** every HTML/Canvas/SVG/WebGL builder exposes `window.render(t)` and `?t=<seconds>` so `render_web.mjs` captures jitter-free 60fps PNG sequences at 1080p or 4K.
+- Hold a map, quote or diagram until a first-time viewer can locate and read the relevant detail.
+  In a rapid montage, try changes every 1.5 to 3 seconds. Remove moves that interrupt a comparison.
+- If an English scratch read helps, try 145 to 165 words per minute. Time the final edit to
+  the actual performance. The sound skill offers `--engine auto --accent en-US` for requested
+  American English and `--audit-pronunciation` to find words to check by ear.
+- Mark a few audible events. Use silence where the audience needs to think. Try `map_slide`,
+  `data_tick`, `whoosh` or `bubble_pop` only when they clarify an action. Duck by ear under
+  speech. Measure the delivery against its destination. A web preview might start at -14 LUFS
+  and -1 dBTP. Keep any supplied delivery target.
+- For deterministic web renders expose `window.render(t)` and `?t=<seconds>` where supported.
+  Match the requested frame rate and resolution. Inspect the encoded result at playback size.
 
 ## 2. Seven master production archetypes
 
