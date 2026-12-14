@@ -35,7 +35,7 @@ Use a local Python with NumPy, ONNX Runtime CPU and FFmpeg with loudnorm. The op
 Supply one short, reviewed line in Kokoro's phoneme alphabet. This is a model-specific spelling,
 not ordinary text. A valid symbol can still be wrong. For example, the capital I in `tˈId`
 carries the diphthong in “tide”. Compare the stressed word in context against the approved pronunciation.
-Use `voice.mjs` for normal text. Never guess a person's name from the letters alone.
+For ordinary text, use a verified offline text engine or stop if none is available. Never guess a person's name from the letters alone.
 
 ```sh
 printf '%s\n' 'ðə sˈiː lˈiːvz ə mˈɑɹk. bʌt juː kæn ˈOnli ɹˈiːd ɪt fɹəm əbˈʌv.' > "$work/line.txt"

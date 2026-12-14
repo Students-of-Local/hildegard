@@ -20,9 +20,10 @@ did not get.
 1. **Set the targets.** Copy every number in the request (length, loudness, where each sound lands). Defaults: speech
    and podcasts -16 LUFS stereo (-19 mono) with true peak -1.5 dBTP; film and online video -14 LUFS, -1 dBTP. A spoken
    script runs about 2.5 words per second, so 20 s of voice over music holds 40 to 50 words.
-2. **Get the voice.** For an offline stock voice comparison with approved phonemes, go straight to
-   [level-matched auditions](references/auditions.md). Skip automatic narration and hosted fallback.
-   Keep private material on verified local engines only. If unavailable, stop and report the gap.
+2. **Get the voice.** For every offline or private request, never use automatic or hosted fallback.
+   For offline stock voice comparisons, start with [level-matched auditions](references/auditions.md).
+   Only run the ONNX helper with approved phonemes. Without approved phonemes, use a verified offline
+   text engine that supports the requested controls or stop and report the missing input.
    Preserve supplied performances and explicit controls. For the user's own recording, clean it with
    `python3 scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). For generated speech, follow **Voice** below before the full render.

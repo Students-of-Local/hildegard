@@ -176,6 +176,11 @@ def audition(folder, sequence, names, speed, out):
         raise ValueError("choose at least two distinct listed voices")
     if local_path(out).exists():
         raise FileExistsError("use a fresh output folder")
+    # Check all mounts before opening even the first input. Recheck each file at use.
+    for filename in ("tokenizer.json", "model_quantized.onnx", *(v + ".bin" for v in names)):
+        local_path(folder / filename)
+    if isinstance(sequence, Path):
+        sequence = read_line(sequence)
     ids = tokens(sequence, json.loads(verified(folder, "tokenizer.json"))["model"]["vocab"])
     inputs = {v: feed(ids, verified(folder, f"voices/{v}.bin"), speed) for v in names}
     model = verified(folder, "onnx/model_quantized.onnx")
@@ -217,5 +222,4 @@ if __name__ == "__main__":
     else:
         if args.speed and len(args.speed) > 1:
             ap.error("specify --speed only once")
-        text = read_line(args.phonemes)
-        audition(args.folder, text, args.voices, args.speed[0] if args.speed else 1, args.out)
+        audition(args.folder, args.phonemes, args.voices, args.speed[0] if args.speed else 1, args.out)
