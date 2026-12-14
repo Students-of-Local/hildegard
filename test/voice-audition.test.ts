@@ -3,13 +3,12 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { it } from 'node:test';
 
-it('keeps phonemes, style and raw levels intact across a matched audition', () => {
-  execFileSync(process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'), [
-    '-I',
-    '-c',
-    probe,
-    resolve(import.meta.dirname, '../skills/hildegard-sound/scripts/audition.py'),
-  ]);
+it('keeps phonemes, style and raw levels intact across a matched audition', (t) => {
+  const result = execFileSync(
+    process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3'),
+    ['-I', '-c', probe, resolve(import.meta.dirname, '../skills/hildegard-sound/scripts/audition.py')],
+  );
+  if (result.toString().includes('NO_FFMPEG')) t.skip('FFmpeg unavailable for listening copies');
 });
 const probe = String.raw`
 import hashlib, json, runpy, shutil, sys, tempfile, types, wave
@@ -49,6 +48,9 @@ with tempfile.TemporaryDirectory() as td:
     dest=root/'out'
     reject('local file',lib['audition'],root,'tˈId',names,.93,dest)
     assert not attempts and not dest.exists()
+    for path in ['//server/share/files',r'\\host\share\file',r'\\?\UNC\host\share']:
+        reject('network',lib['local_path'],Path(path))
+    reject('regular',lib['read_line'],root)
     if sys.platform!='win32':
         (root/'line').write_text('tˈId',encoding='utf8')
         (root/'link').symlink_to(root/'line')
@@ -59,7 +61,9 @@ with tempfile.TemporaryDirectory() as td:
     reject('local file',verified,root,'voices/af_heart.bin')
     (root/'af_heart.bin').write_bytes(b'wrong')
     reject('checksum',verified,root,'voices/af_heart.bin')
-    if shutil.which('ffmpeg'):
+    if not shutil.which('ffmpeg'):
+        print('NO_FFMPEG')
+    else:
         s=np.sin(np.arange(48000)*2*np.pi*440/24000).astype('float32')
         takes={'af_heart':s*.01,'am_michael':np.roll(s,17)*.5}
         files={'tokenizer.json':json.dumps({'model':{'vocab':vocab}}).encode(),'onnx/model_quantized.onnx':b'test'}

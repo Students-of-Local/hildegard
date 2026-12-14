@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import random
+import stat
 import sys
 import subprocess
 import tempfile
@@ -30,17 +31,32 @@ RATE = 24000
 
 
 def local_path(path):
-    for part in (path, *path.parents):
+    # Reject network and device namespaces before making any filesystem calls.
+    if str(path).replace("\\", "/").startswith("//"):
+        raise ValueError("network paths are not supported")
+    if sys.platform == "win32":
+        import ctypes
+        drive = path.absolute().anchor
+        if not drive or drive.startswith("\\\\") or ctypes.windll.kernel32.GetDriveTypeW(drive) != 3:
+            raise ValueError("use a fixed local drive")
+    for part in (*reversed(path.parents), path):
         # macOS routes temporary paths through these system aliases.
         if sys.platform == "darwin" and part in (Path("/tmp"), Path("/var")) and part != path:
             continue
-        if part.is_symlink() or getattr(part, "is_junction", lambda: False)():
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             raise ValueError("use a local path without links")
     return path
 
 
 def read_line(path):
-    return local_path(path).read_text(encoding="utf-8").removesuffix("\n")
+    if not local_path(path).is_file():
+        raise ValueError("expected a regular phoneme file")
+    with path.open(encoding="utf-8") as src:
+        return src.read(511).removesuffix("\n")
 
 
 def verified(folder, name):
@@ -166,7 +182,7 @@ if __name__ == "__main__":
     run.add_argument("folder", type=Path)
     run.add_argument("phonemes", type=Path)
     run.add_argument("out", type=Path)
-    run.add_argument("--voices", choices=VOICES, nargs="+", required=True)
+    run.add_argument("--voices", action="extend", choices=VOICES, nargs="+", required=True)
     run.add_argument("--speed", type=float, default=1)
     args = ap.parse_args()
     if args.action == "sources":
