@@ -11,7 +11,8 @@ it('keeps phonemes, style and raw levels intact across a matched audition', (t) 
   if (result.toString().includes('NO_FFMPEG')) t.skip('FFmpeg unavailable for listening copies');
 });
 const probe = String.raw`
-import hashlib, json, runpy, shutil, sys, tempfile, types, wave
+import hashlib, json, runpy, shutil, subprocess, sys, tempfile, types, wave
+from unittest import mock
 from pathlib import Path
 import numpy as np
 lib=runpy.run_path(sys.argv[1])
@@ -46,6 +47,25 @@ with tempfile.TemporaryDirectory() as td:
     sys.addaudithook(offline)
     names=['af_heart','am_michael']
     dest=root/'out'
+    guide=(Path(sys.argv[1]).parents[1]/'SKILL.md').read_text(encoding='utf8')
+    assert guide.index('references/auditions.md') < guide.index('--engine auto')
+    for first in ['0','.94']:
+        cli=[sys.executable,sys.argv[1],'render',str(root),str(root/'line'),str(dest),
+             '--voices',*names,'--speed',first,'--speed','1.2']
+        bad=subprocess.run(cli,capture_output=True,text=True)
+        assert bad.returncode==2 and '--speed only once' in bad.stderr
+    share=root/'share'
+    share.mkdir()
+    remote=share/'af_heart.bin'
+    remote.touch()
+    with mock.patch.dict(verified.__globals__,local_storage=lambda path,dev: path!=remote):
+        with mock.patch.object(Path,'open',side_effect=AssertionError('remote bytes read')):
+            reject('local',lib['read_line'],remote)
+            reject('local',verified,share,'voices/af_heart.bin')
+    with mock.patch.dict(verified.__globals__,local_storage=lambda path,dev: path!=share):
+        with mock.patch.object(tempfile,'TemporaryDirectory',side_effect=AssertionError('remote staging')):
+            reject('local',lib['audition'],root,'tˈId',names,.93,share/'out')
+    assert not (share/'out').exists()
     reject('local file',lib['audition'],root,'tˈId',names,.93,dest)
     assert not attempts and not dest.exists()
     for path in ['//server/share/files',r'\\host\share\file',r'\\?\UNC\host\share']:
