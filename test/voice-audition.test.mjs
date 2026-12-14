@@ -36,3 +36,19 @@ test('later punctuation rules cannot rewrite a protected name or literal slot', 
   assert.equal(result.text, 'Neev at plus Neev');
   assert.equal(result.replacements.filter((hit) => hit.source === 'custom').length, 4);
 });
+
+test('Unicode matching and conflict checks agree on final sigma', () => {
+  for (const [a, b] of [
+    ['σ', 'ς'],
+    ['ς', 'σ'],
+  ]) {
+    assert.throws(() => read('Σ ς', { lexicon: { [a]: 'one', [b]: 'two' } }), /conflicting pronunciations/);
+    assert.equal(read('Σ ς', { lexicon: { [a]: 'one', [b]: 'one' } }).text, 'one one');
+  }
+});
+
+test('a longer name wins even if the overlapping phrase starts earlier', () => {
+  const lexicon = { 'St. John': 'Saint John', 'John Smith': 'Jon Smyth' };
+  const result = read('St. John Smith', { lexicon });
+  assert.match(result.text, /Jon Smyth$/);
+});
