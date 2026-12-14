@@ -1,6 +1,6 @@
 ---
 name: hildegard-3d
-description: Use when making a 3D model, sculpture, figurine, game asset, relief or lithophane in Blender, OpenSCAD or code, checked each round for views, watertightness and size.
+description: Use for creative 3D modeling, sculpture, anatomy, figurines, product visualization, game assets, reliefs or lithophanes in Blender, Baku or OpenSCAD. Check views, size and mesh quality each round.
 ---
 
 # Modeling in 3D, in rounds
@@ -73,6 +73,13 @@ parameters** (`build.py`, `model.scad`), seeded, so each round is a small edit y
 `scripts/mesh_kit.py` (read it from this skill's folder) is plain numpy: watertight
 primitives (box, sphere, cylinder), transforms, signed-distance modeling, and writers for OBJ, STL and GLB, so a
 model can be made and saved from any Python, including a chatbot's.
+
+### Existing Blender scenes, anatomy and assemblies
+
+Use [Baku layer proofs](references/baku.md) and `scripts/layers.js` to compare named parts in place.
+Keep a character’s skeleton, muscle masses and costume separate until the silhouette works in profile.
+For product design, take dimensions and fit decisions from engineering. Gantrel’s Backplane envelope
+report can stage a color-coded tray in a fresh scene. Keep that study separate from the final meshes.
 
 ### Blender by script
 
