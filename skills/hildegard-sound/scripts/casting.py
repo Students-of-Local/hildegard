@@ -3,10 +3,10 @@
 """Render a short stock English take locally or compare authorized mono WAVs blind."""
 import argparse
 import hashlib
-import io
 import json
 from pathlib import Path
 import re
+import struct
 import subprocess
 import tempfile
 import wave
@@ -109,35 +109,63 @@ def render(root, style, script, out, seed):
         wav.writeframes(np.rint(raw[:samples] * 32767).astype("<i2").tobytes())
 
 
+def pcm_chunks(data):
+    """Read one mono PCM stream. RIFF padding is never part of a frame."""
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE" or int.from_bytes(data[4:8], "little") != len(data) - 8:
+        raise ValueError("inconsistent WAV header")
+    fmt = raw = None
+    pos = 12
+    while pos < len(data):
+        if len(data) - pos < 8:
+            raise ValueError("incomplete WAV chunk header")
+        tag, size = struct.unpack_from("<4sI", data, pos)
+        start = pos + 8
+        end = start + size
+        pos = end + size % 2
+        if pos > len(data):
+            raise ValueError("truncated WAV chunk")
+        if tag == b"fmt ":
+            if fmt is not None or size not in (16, 18, 40):
+                raise ValueError("invalid WAV format chunk")
+            fmt = data[start:end]
+        elif tag == b"data":
+            if fmt is None or raw is not None:
+                raise ValueError("expected one WAV stream after the format")
+            raw = data[start:end]
+    if fmt is None or not raw:
+        raise ValueError("missing WAV format or samples")
+    tag, channels, rate, byte_rate, width, bits = struct.unpack_from("<HHIIHH", fmt)
+    if tag == 0xfffe and len(fmt) == 40:
+        size, valid, mask = struct.unpack_from("<HHI", fmt, 16)
+        pcm = bytes.fromhex("0100000000001000800000aa00389b71")
+        # Mono may omit the speaker position or name one of the 18 WAVE speaker bits.
+        if mask >= 1 << 18 or mask.bit_count() > 1:
+            raise ValueError("invalid mono speaker mask")
+        if size != 22 or valid != bits or fmt[24:] != pcm:
+            raise ValueError("invalid extensible PCM header")
+    elif tag != 1 or fmt[16:] not in (b"", b"\0\0"):
+        raise ValueError("expected integer PCM")
+    if channels != 1 or bits not in (16, 24) or width != bits // 8 or byte_rate != rate * width:
+        raise ValueError("expected mono PCM16 or packed PCM24")
+    if not 16000 <= rate <= 96000 or len(raw) % width or not .4 <= len(raw) / (rate * width) <= 30:
+        raise ValueError("expected a short WAV with complete frames")
+    return rate, bits, raw
+
+
 def read_take(path):
     import numpy as np
-    if not audio.local_path(path).is_file() or path.stat().st_size > 6_000_000:
+    if not audio.local_path(path).is_file() or path.stat().st_size > 9_000_000:
         raise ValueError("use a short local WAV")
     data = path.read_bytes()
-    if int.from_bytes(data[4:8], "little") != len(data) - 8:
-        raise ValueError("inconsistent WAV length")
-    # Python wave rounds an odd partial frame down. Inspect container boundaries first.
-    pos = 12
-    sizes, formats = [], []
-    while pos < len(data):
-        size = int.from_bytes(data[pos+4:pos+8], "little")
-        if data[pos:pos+4] == b"fmt ":
-            formats.append(data[pos+8:pos+8+size])
-        if data[pos:pos+4] == b"data":
-            sizes.append(size)
-        pos += 8 + size + size % 2
-    if pos != len(data) or len(sizes) != 1 or sizes[0] % 2:
-        raise ValueError("broken WAV chunk")
-    if len(formats) != 1 or len(formats[0]) < 16 or formats[0][:2] != b"\x01\x00" or formats[0][14:16] != b"\x10\x00":
-        raise ValueError("expected a PCM16 format header")
-    with wave.open(io.BytesIO(data)) as wav:
-        rate, count = wav.getframerate(), wav.getnframes()
-        if (wav.getnchannels(), wav.getsampwidth()) != (1, 2) or not 16000 <= rate <= 96000 or not .4 <= count/rate <= 30:
-            raise ValueError("expected a short mono PCM16 WAV")
-        raw = wav.readframes(count)
-    if len(raw) != count*2 or np.abs(np.frombuffer(raw, "<i2").astype(float)).max() >= 32767:
-        raise ValueError("truncated or clipped source")
-    cmd = ["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "pipe:0",
+    rate, bits, raw = pcm_chunks(data)
+    # Left-align each signed sample in a 32-bit word, then sign-extend before checking peaks.
+    width = bits // 8
+    words = np.zeros((len(raw) // width, 4), dtype=np.uint8)
+    words[:, -width:] = np.frombuffer(raw, np.uint8).reshape(-1, width)
+    values = words.view("<i4") >> (32 - bits)
+    if np.abs(values).max() >= (1 << (bits - 1)) - 1:
+        raise ValueError("clipped source")
+    cmd = ["ffmpeg", "-v", "error", "-f", f"s{bits}le", "-ar", str(rate), "-ac", "1", "-i", "pipe:0",
            "-ar", str(audio.RATE), "-f", "f32le", "pipe:1"]
     samples = np.frombuffer(subprocess.run(cmd, input=raw, capture_output=True, check=True,
                                             timeout=30).stdout, "<f4")
