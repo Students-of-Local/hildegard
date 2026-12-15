@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A preview never reads credentials. A matching digest binds the request, not the user's consent.
 import { createHash } from 'node:crypto';
-import { linkSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { request } from 'node:https';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -87,9 +97,16 @@ async function waveform(response) {
     }
     if (name === 'data') {
       requireThat(fmt && !data && length >= 12000 && length % 2 === 0);
-      let peak = 0;
-      for (let k = start; k < end; k += 2) peak = Math.max(peak, Math.abs(b.readInt16LE(k)));
-      requireThat(peak > 32 && peak < 32767);
+      let sum = 0,
+        active = 0;
+      for (let k = start; k < end; k += 2) {
+        const x = b.readInt16LE(k);
+        requireThat(Math.abs(x) < 32767);
+        sum += x;
+      }
+      const mean = sum / (length / 2);
+      for (let k = start; k < end; k += 2) if (Math.abs(b.readInt16LE(k) - mean) > 32) active++;
+      requireThat(active >= 240);
       data = true;
     }
   }
@@ -97,7 +114,23 @@ async function waveform(response) {
   return b;
 }
 
-export async function synthesize(args, env = process.env, send = fetch) {
+// A fresh HTTP/1.1 request has no automatic redirect or 421 replay.
+function post(url, { method, headers, signal, body }) {
+  return new Promise((accept, reject) => {
+    const req = request(url, { method, headers, signal, agent: false, rejectUnauthorized: true }, (res) => {
+      if (res.statusCode !== 200) {
+        res.destroy();
+        reject(new Error('Provider refused request'));
+        return;
+      }
+      accept({ status: res.statusCode, body: res });
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+export async function synthesize(args, env = process.env, send = post) {
   const { v, out, body, url, summary, digest, eleven } = plan(args);
   if (v.approve === undefined && !v['allow-credits'])
     return {
@@ -110,7 +143,9 @@ export async function synthesize(args, env = process.env, send = fetch) {
       v['allow-credits'] &&
       !env.NODE_DEBUG &&
       !env.NODE_DEBUG_NATIVE &&
-      !env.SSLKEYLOGFILE,
+      !env.SSLKEYLOGFILE &&
+      env.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
+      !/--tls[-_]keylog/.test([env.NODE_OPTIONS, ...process.execArgv].join(' ')),
   );
   const key = env[eleven ? 'ELEVENLABS_API_KEY' : 'FISH_API_KEY'];
   requireThat(key && /^[!-~]+$/.test(key));
@@ -126,7 +161,6 @@ export async function synthesize(args, env = process.env, send = fetch) {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-      redirect: 'error',
       signal: AbortSignal.timeout(45000),
     });
     const wav = await waveform(response);
@@ -142,7 +176,12 @@ export async function synthesize(args, env = process.env, send = fetch) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  import.meta.main ??
+  (process.argv[1] &&
+    existsSync(process.argv[1]) &&
+    realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
+) {
   try {
     console.log(JSON.stringify(await synthesize(process.argv.slice(2))));
   } catch {

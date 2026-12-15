@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -71,7 +71,6 @@ for (const provider of ['elevenlabs', 'fish']) {
           ? 'https://api.fish.audio/v1/tts'
           : 'https://api.elevenlabs.io/v1/text-to-speech/stock?output_format=wav_24000',
       );
-      assert.equal(opt.redirect, 'error');
       assert.equal(opt.method, 'POST');
       assert.ok(opt.signal instanceof AbortSignal);
       assert.deepEqual(opt.headers, {
@@ -124,6 +123,16 @@ test('declines drift, unsupported controls and unapproved charges before sending
   await reject(all.slice(0, -1));
   await reject([...args, '--allow-credits']);
   await reject(all, {});
+  for (const flags of [
+    { NODE_TLS_REJECT_UNAUTHORIZED: '0' },
+    { NODE_OPTIONS: '--tls-keylog=trace' },
+    { NODE_OPTIONS: '--tls_keylog=trace' },
+  ])
+    await reject(all, { ...env, ...flags });
+  await reject(args.map((x) => (x === 's3-pro' ? 'typo' : x)));
+  writeFileSync(file, 'a'.repeat(2001));
+  await reject(args);
+  writeFileSync(file, spoken);
   await reject(all, { ...env, NODE_DEBUG: '*' });
   for (const extra of [
     ['--speed', '1'],
@@ -154,6 +163,10 @@ test('declines drift, unsupported controls and unapproved charges before sending
 test('ambiguous and corrupt replies reserve the destination and disclose no upstream content', async (t) => {
   const clipped = wave();
   clipped.writeInt16LE(-32768, 48);
+  const dc = wave(300, 0),
+    click = wave(300, 0);
+  dc.fill(4, 44);
+  click.writeInt16LE(30000, 200);
   const wrong = wave();
   wrong.writeUInt32LE(48000, 24);
   for (const bad of [
@@ -162,7 +175,7 @@ test('ambiguous and corrupt replies reserve the destination and disclose no upst
     },
     () => new Response(upstream, { status: 401 }),
     () => new Response(null, { status: 302 }),
-    ...[wave().subarray(0, -2), wave(500, 0), wrong, clipped, new Uint8Array(16777217)].map(
+    ...[wave().subarray(0, -2), wave(500, 0), dc, click, wrong, clipped, new Uint8Array(16777217)].map(
       (b) => () => new Response(b),
     ),
   ]) {
@@ -181,4 +194,37 @@ test('ambiguous and corrupt replies reserve the destination and disclose no upst
     assert.equal(count, 1);
     assert.equal(existsSync(out), false);
   }
+});
+test('a linked installation previews and refuses HTTP 421 without a second POST or log disclosure', async (t) => {
+  const { args, env, dir, out } = setup(t);
+  const link = join(dir, 'linked');
+  symlinkSync(script, link, 'junction');
+  const entry = join(link, 'connected_voice.mjs');
+  const preview = spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8', env });
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.equal(JSON.parse(preview.stdout).digest, (await synthesize(args, {})).digest);
+  const preload = join(dir, 'simulate.cjs');
+  writeFileSync(
+    preload,
+    `
+ const https=require('node:https');
+ const {EventEmitter}=require('node:events');
+ global.fetch=()=>{throw Error('unexpected transport')};
+ https.request=(url, options, next)=>{
+ if(options.agent!==false || options.rejectUnauthorized!==true) throw Error('insecure');
+ const r=new EventEmitter();
+ r.end=()=>{console.log("post");next({statusCode:421,statusMessage:"SERVICE_CANARY",destroy(){}})};
+ return r;
+ };
+ require('node:module').syncBuiltinESMExports();
+ `,
+  );
+  const cli = spawnSync(process.execPath, ['--require', preload, entry, ...(await approval(args))], {
+    encoding: 'utf8',
+    env,
+  });
+  assert.equal(cli.status, 1);
+  assert.equal(cli.stdout.trim(), 'post');
+  assert.doesNotMatch(cli.stdout + cli.stderr, /CANARY/);
+  assert.equal(existsSync(out), false);
 });
