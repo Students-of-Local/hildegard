@@ -31,6 +31,23 @@ def mount(kind):
 assert mount(b'ext4')
 for kind in [b'nfs4',b'cifs',b'fuse',b'unknown']:
     assert not mount(kind)
+if sys.platform.startswith('linux'):
+    # A subvolume's st_dev can differ from the mount table device.
+    with tempfile.TemporaryDirectory() as directory:
+        p=Path(directory)
+        dev=p.stat().st_dev
+        def subvolume(mount_id,kind=b'btrfs'):
+            table=b'35 2 0:32 /@ / rw - '+kind+b' disk rw\n61 35 0:32 / /nested rw - nfs4 server rw\n'
+            def proc(name,mode):
+                if name=='/proc/self/mountinfo':return io.BytesIO(table)
+                assert name.startswith('/proc/self/fdinfo/')
+                return io.BytesIO(b'pos:\t0\nmnt_id:\t'+mount_id+b'\n')
+            with mock.patch('builtins.open',side_effect=proc), mock.patch.object(os,'minor',return_value=59):
+                return lib['local_storage'](p,dev)
+        assert subvolume(b'35')
+        assert not subvolume(b'61')
+        assert not subvolume(b'350')
+        assert not subvolume(b'35',b'fuse')
 import ctypes
 def mac_storage(flags,status):
     def statfs(path,buf):

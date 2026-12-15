@@ -50,6 +50,21 @@ def local_storage(path, device):
         key = f"{os.major(device)}:{os.minor(device)}".encode()
         with open("/proc/self/mountinfo", "rb") as mounts:
             types = {line.split(b" - ", 1)[1].split()[0] for line in mounts if line.split()[2] == key}
+        if not types:
+            # Btrfs subvolumes have their own st_dev. Match the kernel mount ID
+            # of this exact path so a nested network mount cannot inherit trust.
+            fd = os.open(path, os.O_PATH | os.O_NOFOLLOW)
+            try:
+                info = os.fstat(fd)
+                if info.st_dev != device or stat.S_ISLNK(info.st_mode):
+                    return False
+                with open(f"/proc/self/fdinfo/{fd}", "rb") as details:
+                    mount_id = next((line[7:].strip() for line in details if line.startswith(b"mnt_id:")), None)
+                with open("/proc/self/mountinfo", "rb") as mounts:
+                    return any(line.split()[0] == mount_id and line.split(b" - ", 1)[1].split()[0] == b"btrfs"
+                               for line in mounts)
+            finally:
+                os.close(fd)
         return bool(types) and types <= {b"ext2", b"ext3", b"ext4", b"xfs", b"btrfs", b"tmpfs",
                                          b"zfs", b"f2fs", b"vfat", b"exfat", b"ntfs3", b"overlay"}
     return False
