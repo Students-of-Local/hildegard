@@ -171,8 +171,10 @@ def compare(out, reviewed, paths):
         stage = Path(folder) / "blind"
         stage.mkdir(mode=0o700)
         key = audio.match(stage, takes)
+        if len({hashlib.sha256((stage / (label + ".wav")).read_bytes()).digest() for label in key}) != len(key):
+            raise ValueError("duplicate listening copies after gain matching")
         levels = [v["lufs"] for v in key.values()]
-        if max(levels) - min(levels) > .2:
+        if round(max(levels) - min(levels), 6) > .2:
             raise ValueError("listening levels differ by more than 0.2 LU")
         for entry in key.values():
             entry["input_number"] = list(takes).index(entry["voice"]) + 1

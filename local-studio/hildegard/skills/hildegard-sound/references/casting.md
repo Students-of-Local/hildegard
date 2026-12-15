@@ -27,8 +27,8 @@ under `weights/voice_styles/`, preserving names. Verify the checksums. No setup 
 run during synthesis. Use an existing Python 3.11+ environment with NumPy and ONNX Runtime.
 
 ```sh
-python3 "$CAST" sources
-python3 "$CAST" render weights F5 line.txt 432 take.wav
+python3 -B "$CAST" sources
+python3 -B "$CAST" render weights F5 line.txt 432 take.wav
 ```
 
 Use a reviewed English line of up to 160 ASCII characters with final punctuation. Spell out numbers,
@@ -47,11 +47,11 @@ listen through. Write the same two fields to its own record, such as `take.wav.t
 direction. The tool checks the records. It cannot hear a mismatch or prove who made a recording.
 
 ```sh
-python3 "$CAST" compare blind brief.txt original.wav take.wav
+python3 -B "$CAST" compare blind brief.txt original.wav take.wav
 ```
 
 FFmpeg makes 24 kHz listening copies. The tool applies constant gain, randomizes labels and checks
-the measured spread is at most 0.2 LU with peaks at or below -1.5 dBTP. Share only the lettered
+the measured spread is at most 0.2 LU with peaks at or below -1.5 dBTP. Discard an interrupted set without its key. Share only the lettered
 WAVs. Keep `private/key.json` closed until votes are recorded. Input numbers start at one. The
 voice field holds the SHA-256 of the source file. Keep the private folder off shared drives.
 

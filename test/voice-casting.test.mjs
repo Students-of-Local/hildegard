@@ -71,6 +71,15 @@ with tempfile.TemporaryDirectory() as d:
     other=root/'second'
     with patch.object(c.audio,'meter',side_effect=[(-22,-6),(-22,-6),(-19.25,-4),(-19.01,-4)]):
         reject(c.compare,other,brief,[a,b])
+    tone(a,24000,26000)
+    almost=bytearray(a.read_bytes())
+    almost[44]=1
+    b.write_bytes(almost)
+    try:c.compare(other,brief,[a,b])
+    except ValueError as err:assert 'duplicate listening' in str(err),err
+    else:raise AssertionError('identical playback passed')
+    assert not other.exists()
+    a.write_bytes(original[0])
     wrong_bits=bytearray(original[1])
     wrong_bits[34:36]=b'\x0c\x00'
     for bad in [wrong_bits, original[0],original[1][:-1],original[1][:44]+bytes(len(original[1])-44),original[1][:44]+b'\xff\x7f'+original[1][46:]]:
