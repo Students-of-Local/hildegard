@@ -127,6 +127,7 @@ test('declines drift, unsupported controls and unapproved charges before sending
     { NODE_TLS_REJECT_UNAUTHORIZED: '0' },
     { NODE_OPTIONS: '--tls-keylog=trace' },
     { NODE_OPTIONS: '--tls_keylog=trace' },
+    { NODE_OPTIONS: '--tls"-keylog"=trace' },
   ])
     await reject(all, { ...env, ...flags });
   await reject(args.map((x) => (x === 's3-pro' ? 'typo' : x)));
@@ -167,6 +168,14 @@ test('ambiguous and corrupt replies reserve the destination and disclose no upst
     click = wave(300, 0);
   dc.fill(4, 44);
   click.writeInt16LE(30000, 200);
+  const burst = wave(300, 0);
+  for (let i = 0; i < 30; i++) burst.writeInt16LE(30000, 44 + 2 * i);
+  const badFormat = Buffer.concat([wave().subarray(0, 36), Buffer.alloc(2), wave().subarray(36)]);
+  badFormat.writeUInt32LE(17, 16);
+  badFormat.writeUInt32LE(badFormat.length - 8, 4);
+  const oversized = Buffer.concat([wave(), Buffer.from('JUNK'), Buffer.alloc(4 + 16777216)]);
+  oversized.writeUInt32LE(oversized.length - 8, 4);
+  oversized.writeUInt32LE(16777216, wave().length + 4);
   const wrong = wave();
   wrong.writeUInt32LE(48000, 24);
   for (const bad of [
@@ -175,7 +184,7 @@ test('ambiguous and corrupt replies reserve the destination and disclose no upst
     },
     () => new Response(upstream, { status: 401 }),
     () => new Response(null, { status: 302 }),
-    ...[wave().subarray(0, -2), wave(500, 0), dc, click, wrong, clipped, new Uint8Array(16777217)].map(
+    ...[wave().subarray(0, -2), wave(500, 0), dc, click, wrong, clipped, burst, badFormat, oversized].map(
       (b) => () => new Response(b),
     ),
   ]) {

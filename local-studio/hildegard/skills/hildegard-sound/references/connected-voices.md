@@ -11,7 +11,7 @@ timing or reference controls on a compatible route if this helper cannot carry t
 
 ## Preview from the sound folder
 
-Use Node 22 or later, a trusted local folder and a fresh WAV name. Replace the ID with the
+Use a clean Node 22.18 or later process without tracing or NODE_OPTIONS, a trusted local folder and a fresh WAV name. Replace the ID with the
 authorized account voice. Each preview reads the UTF-8 file locally without accessing credentials.
 
 ```sh

@@ -85,7 +85,7 @@ async function waveform(response) {
     if (name === 'fmt ') {
       requireThat(
         !fmt &&
-          length >= 16 &&
+          (length === 16 || (length === 18 && u16(start + 16) === 0)) &&
           u16(start) === 1 &&
           u16(start + 2) === 1 &&
           u32(start + 4) === 24000 &&
@@ -97,16 +97,21 @@ async function waveform(response) {
     }
     if (name === 'data') {
       requireThat(fmt && !data && length >= 12000 && length % 2 === 0);
-      let sum = 0,
-        active = 0;
-      for (let k = start; k < end; k += 2) {
-        const x = b.readInt16LE(k);
-        requireThat(Math.abs(x) < 32767);
-        sum += x;
+      // Require signal in ten separate 10 ms windows. A DC offset or a single pop is not a take.
+      let active = 0;
+      for (let offset = start; offset < end; offset += 480) {
+        let low = 32767,
+          high = -32768;
+        const stop = Math.min(offset + 480, end);
+        for (let k = offset; k < stop; k += 2) {
+          const sample = b.readInt16LE(k);
+          low = Math.min(low, sample);
+          high = Math.max(high, sample);
+        }
+        requireThat(low > -32767 && high < 32767);
+        if (high - low > 64) active++;
       }
-      const mean = sum / (length / 2);
-      for (let k = start; k < end; k += 2) if (Math.abs(b.readInt16LE(k) - mean) > 32) active++;
-      requireThat(active >= 240);
+      requireThat(active >= 10);
       data = true;
     }
   }
@@ -145,7 +150,8 @@ export async function synthesize(args, env = process.env, send = post) {
       !env.NODE_DEBUG_NATIVE &&
       !env.SSLKEYLOGFILE &&
       env.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
-      !/--tls[-_]keylog/.test([env.NODE_OPTIONS, ...process.execArgv].join(' ')),
+      !env.NODE_OPTIONS &&
+      !/--tls[-_]keylog/.test(process.execArgv.join(' ')),
   );
   const key = env[eleven ? 'ELEVENLABS_API_KEY' : 'FISH_API_KEY'];
   requireThat(key && /^[!-~]+$/.test(key));
