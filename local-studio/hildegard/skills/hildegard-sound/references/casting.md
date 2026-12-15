@@ -62,3 +62,58 @@ voice field holds the SHA-256 of the source file. Keep the private folder off sh
    performance and every requirement must survive. A single regression vetoes that replacement.
    On a tie keep the original if it clears the brief. If neither works, redirect or record a person.
    Without a listener, deliver candidates marked unreviewed. Never infer realism from loudness or ASR.
+
+## Direct a performance locally
+
+When timing and intent matter more than throughput, audition a directed take too. On Apple silicon
+with MLX Audio 0.6.10 already available, use the [Qwen3 VoiceDesign conversion](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit)
+at revision `5c390979e4b93af5f2932f90742ca99c7dd04687`. Verify the model card, rights and
+file digests. Stage the JSON, TXT and safetensors files under `design/`, including the speech tokenizer,
+before taking the workspace offline. Use a trusted, local, unsynced project folder. Keep networking
+disabled for private work. Skip this route if the runtime or local files are missing.
+
+Write one short approved line in `line.txt` and acting notes in `direction.txt`. Try this for a
+suspense scene. “An American woman in her early thirties, low-mid pitch, close mic. A hushed
+private warning to a friend. An actual moment of listening after Wait. An anxious little catch on
+Maya, the question hushed, the final thought almost whispered, no theatrics.” For a reveal,
+try “An adult American man, deep and resonant, warm documentary voice, natural grain, conversational
+with a subtle hint of awe rather than an announcer. A measured first thought and brief reflective
+pause. Stress only then let above settle, read pronounced reed.” These directions fit different
+scenes. Keep the brief fixed when comparing models on one scene.
+
+Run this Python example in that folder. It uses no reference speaker. For another take, change the
+seed and output name. Test the next line too. A seed cannot guarantee the same actor across shots.
+
+```python
+import os
+from pathlib import Path
+import wave
+
+os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+import mlx.core as mx
+import numpy as np
+from mlx_audio.tts.utils import load_model
+
+folder = Path("design").resolve(strict=True)
+line, notes = [Path(name + ".txt").read_text(encoding="utf-8").removesuffix("\n")
+               for name in ("line", "direction")]
+out = Path("directed.wav")
+if not folder.is_dir() or out.exists() or not line.strip() or not notes.strip() or "\n" in line:
+    raise ValueError("check the local model, line, direction and fresh output")
+model = load_model(str(folder))
+mx.random.seed(182)
+parts = list(model.generate_voice_design(text=line, language="English", instruct=notes,
+                                         temperature=.82, max_tokens=155))
+if not parts or any(t.sample_rate != 24000 for t in parts):
+    raise ValueError("expected 24 kHz speech")
+samples = np.concatenate([np.asarray(t.audio, dtype=np.float32).reshape(-1) for t in parts])
+if not 9600 <= samples.size < 240000 or not .001 < np.abs(samples).max() < .99998:
+    raise ValueError("check for silence, clipping or a truncated line")
+with out.open("xb") as handle, wave.open(handle, "wb") as wav:
+    wav.setparams((1, 2, 24000, 0, "NONE", ""))
+    wav.writeframes(np.rint(samples * 32767).astype("<i2").tobytes())
+```
+
+Check the last syllable and the pauses. If it speaks the direction, loses a word or invents a sound,
+reject the take. Keep notes out of the captions. A compelling voice for a single line may still fail
+a conversation. With an approved character voice, use an engine that preserves that identity.
