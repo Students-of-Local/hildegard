@@ -7,25 +7,28 @@ For a documentary, let a discovery sound small. Try moving the stress from “on
 Listen for a change in pitch, the length of the vowel and the pause before the reveal.
 
 Keep the user's original, requested voice, reference, dialect, pacing and controls. An explicit
-voice, an approved recording or an input the challenger cannot honor takes priority. For an open
-casting call include a good Kokoro reading and, where available, a directed local model and a
-stock alternative. Keep the same words, intended performance and listening conditions. Log the
+voice, an approved recording or an input the challenger cannot honor takes priority. Only run an audition on request.
+Compare with the existing take. Include Kokoro only as a requested draft or an existing
+baseline the user chose. Try a directed local model and a stock alternative when compatible. Keep the same words, intended performance and listening conditions. Log the
 actual model revision, speaker, directions it accepted, seed, speed and any pronunciation edits.
 Change one thing per retake. Stock voices have no acting prompt. Never insert a direction into
 the spoken text or claim the model followed a control it lacks.
 
 ## Stock voices without a service
 
-Use a private, unsynced folder on a trusted local disk. The public CDN distributes model files.
+For every example below, start in a private, unsynced project folder on a trusted local disk
+outside all checkouts, plugins and skill folders. Keep model data, scripts, takes, notes and results
+there. Use ordinary files and directories without links. Set CAST to the absolute path of the
+installed sound skill's `scripts/casting.py`. Stay in the project folder. The public CDN distributes model files.
 It never needs the script. Check the [Supertonic 3 model card and license](https://huggingface.co/Supertone/supertonic-3)
-and rights for the release. From the sound folder, list the pinned URLs and SHA-256 hashes.
+and rights for the release. List the pinned URLs and SHA-256 hashes.
 When downloads are permitted, save the six files under `weights/onnx/` and chosen style files
 under `weights/voice_styles/`, preserving names. Verify the checksums. No setup or downloads
 run during synthesis. Use an existing Python 3.11+ environment with NumPy and ONNX Runtime.
 
 ```sh
-python3 scripts/casting.py sources
-python3 scripts/casting.py render weights F5 line.txt 432 take.wav
+python3 "$CAST" sources
+python3 "$CAST" render weights F5 line.txt 432 take.wav
 ```
 
 Use a reviewed English line of up to 160 ASCII characters with final punctuation. Spell out numbers,
@@ -44,7 +47,7 @@ listen through. Write the same two fields to its own record, such as `take.wav.t
 direction. The tool checks the records. It cannot hear a mismatch or prove who made a recording.
 
 ```sh
-python3 scripts/casting.py compare blind brief.txt original.wav take.wav
+python3 "$CAST" compare blind brief.txt original.wav take.wav
 ```
 
 FFmpeg makes 24 kHz listening copies. The tool applies constant gain, randomizes labels and checks
@@ -94,7 +97,11 @@ import mlx.core as mx
 import numpy as np
 from mlx_audio.tts.utils import load_model
 
-folder = Path("design").resolve(strict=True)
+folder = Path("design").absolute()
+if any(p.is_symlink() for p in [folder, Path("line.txt"), Path("direction.txt"), Path("directed.wav")]):
+    raise ValueError("use local paths without links")
+if not folder.is_dir() or any(p.is_symlink() for p in folder.rglob("*")):
+    raise ValueError("use a complete local model without links")
 line, notes = [Path(name + ".txt").read_text(encoding="utf-8").removesuffix("\n")
                for name in ("line", "direction")]
 out = Path("directed.wav")

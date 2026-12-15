@@ -61,12 +61,19 @@ with tempfile.TemporaryDirectory() as d:
     assert abs(x['lufs']-y['lufs'])<=.2 and max(x['dbtp'],y['dbtp'])<=-1.5
     for label,result in info['key'].items():
         assert result['voice']==hashlib.sha256(original[result['input_number']-1]).hexdigest()
-        with wave.open(str(out/(label+'.wav'))) as f:assert f.getframerate()==24000
+        with wave.open(str(out/(label+'.wav'))) as f:
+            assert f.getframerate()==24000
+            heard=f.readframes(f.getnframes())
+        import numpy as np
+        before,_=c.read_take([a,b][result['input_number']-1])
+        assert heard==np.rint(before*10**(result['gain_db']/20)*32767).astype('<i2').tobytes()
     reject(c.compare,out,brief,[a,b])
     other=root/'second'
     with patch.object(c.audio,'meter',side_effect=[(-22,-6),(-22,-6),(-19.25,-4),(-19.01,-4)]):
         reject(c.compare,other,brief,[a,b])
-    for bad in [original[0],original[1][:-1],original[1][:44]+bytes(len(original[1])-44),original[1][:44]+b'\xff\x7f'+original[1][46:]]:
+    wrong_bits=bytearray(original[1])
+    wrong_bits[34:36]=b'\x0c\x00'
+    for bad in [wrong_bits, original[0],original[1][:-1],original[1][:44]+bytes(len(original[1])-44),original[1][:44]+b'\xff\x7f'+original[1][46:]]:
         b.write_bytes(bad)
         reject(c.compare,other,brief,[a,b])
         assert not other.exists()

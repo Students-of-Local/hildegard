@@ -11,8 +11,9 @@ envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
 
-For realistic narration or dialogue, [compare the same line blind](references/casting.md).
-Keep the original if a new voice loses words, intent, pronunciation or timing. Keep private speech local.
+For a requested voice audition, [compare the same line blind](references/casting.md).
+Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
+only for a requested draft or a user-selected baseline. Keep private speech local.
 
 **No shell or tools here** (a chat, or tools turned off)? Then you are writing a plan: give the user the commands
 in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you

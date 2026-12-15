@@ -118,14 +118,18 @@ def read_take(path):
         raise ValueError("inconsistent WAV length")
     # Python wave rounds an odd partial frame down. Inspect container boundaries first.
     pos = 12
-    sizes = []
+    sizes, formats = [], []
     while pos < len(data):
         size = int.from_bytes(data[pos+4:pos+8], "little")
+        if data[pos:pos+4] == b"fmt ":
+            formats.append(data[pos+8:pos+8+size])
         if data[pos:pos+4] == b"data":
             sizes.append(size)
         pos += 8 + size + size % 2
     if pos != len(data) or len(sizes) != 1 or sizes[0] % 2:
         raise ValueError("broken WAV chunk")
+    if len(formats) != 1 or len(formats[0]) < 16 or formats[0][:2] != b"\x01\x00" or formats[0][14:16] != b"\x10\x00":
+        raise ValueError("expected a PCM16 format header")
     with wave.open(io.BytesIO(data)) as wav:
         rate, count = wav.getframerate(), wav.getnframes()
         if (wav.getnchannels(), wav.getsampwidth()) != (1, 2) or not 16000 <= rate <= 96000 or not .4 <= count/rate <= 30:
@@ -177,7 +181,11 @@ def compare(out, reviewed, paths):
         (stage / "private/key.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         if audio.local_path(out).exists():
             raise FileExistsError("choose a fresh folder")
-        stage.rename(out)
+        # Reserve the directory exclusively. The identity report appears last.
+        out.mkdir(mode=0o700)
+        for label in key:
+            (stage / (label + ".wav")).rename(out / (label + ".wav"))
+        (stage / "private").rename(out / "private")
 
 
 if __name__ == "__main__":
