@@ -99,6 +99,15 @@ with tempfile.TemporaryDirectory() as d:
     for offset,value in [(0,3),(2,2),(8,0),(12,2),(16,20),(18,20),(20,3),(24,3),(39,0)]:
         write_pcm(fmt[:offset]+bytes([value])+fmt[offset+1:],raw)
         reject(c.read_take,b)
+    write_pcm(fmt[:20]+struct.pack('<I',1<<30)+fmt[24:],raw)
+    reject(c.read_take,b)
+    longest=raw[:24000*3]*120
+    for rate,payload,frames in [(16000,raw[:6400*3],9600),(96000,longest,720000)]:
+        write_pcm(header(24,rate=rate),payload)
+        assert len(c.read_take(b)[0])==frames
+    for rate,payload in [(15999,raw),(96001,longest),(16000,raw[:6399*3]),(96000,longest+raw[:3])]:
+        write_pcm(header(24,rate=rate),payload)
+        reject(c.read_take,b)
     for malformed in (fmt[:-1],fmt+b'x',header(24,False)+b'\x01\0'):
         write_pcm(malformed,raw)
         reject(c.read_take,b)

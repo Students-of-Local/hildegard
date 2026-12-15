@@ -138,7 +138,10 @@ def pcm_chunks(data):
     if tag == 0xfffe and len(fmt) == 40:
         size, valid, mask = struct.unpack_from("<HHI", fmt, 16)
         pcm = bytes.fromhex("0100000000001000800000aa00389b71")
-        if size != 22 or valid != bits or mask.bit_count() > 1 or fmt[24:] != pcm:
+        # Mono may omit the speaker position or name one of the 18 WAVE speaker bits.
+        if mask >= 1 << 18 or mask.bit_count() > 1:
+            raise ValueError("invalid mono speaker mask")
+        if size != 22 or valid != bits or fmt[24:] != pcm:
             raise ValueError("invalid extensible PCM header")
     elif tag != 1 or fmt[16:] not in (b"", b"\0\0"):
         raise ValueError("expected integer PCM")
