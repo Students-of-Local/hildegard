@@ -11,7 +11,7 @@ voice, an approved recording or an input the challenger cannot honor takes prior
 Compare with the existing take. Include Kokoro only as a requested draft or an existing
 baseline the user chose. Try a directed local model and a stock alternative when compatible. Keep the same words, intended performance and listening conditions. Log the
 actual model revision, speaker, directions it accepted, seed, speed and any pronunciation edits.
-Change one thing per retake. Stock voices have no acting prompt. Never insert a direction into
+Change one thing per retake. The Supertonic helper takes a style and seed. Never insert a direction into
 the spoken text or claim the model followed a control it lacks.
 
 ## Stock voices without a service
@@ -36,9 +36,35 @@ check names and review contractions. Styles F1 through F5 and M1 through M5 are 
 The last number sets the seed. Keep the native 44.1 kHz master. For other languages, phonemes or
 directed delivery use a compatible engine, then bring its authorized WAV to the listening test.
 
+## Give a stock speaker a scene
+
+A stock speaker can take direction if the engine supports it. With a verified local copy of
+`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit` in MLX Audio, try this three-line
+sound check. Use the same private, offline setup and rights checks as for VoiceDesign below.
+Record the installed revision and file hashes. Skip this example if the model is missing.
+The stock speaker supplies the voice. No reference recording is needed.
+
+| Spoken line | Speaker and seed | Acting note |
+| --- | --- | --- |
+| “Can you see the rings?” | Aiden, 57 | Ask the friend leaning into the telescope. Warm, close, curious. Keep your voice down so they can concentrate. |
+| “The next tour starts at dome three.” | Serena, 57 | Address the whole observatory in a level, clear voice. Put the useful stress on three. |
+| “Wait, we're in two.” | Aiden, 27 | Turn back to the same friend. Let the realization land on two without raising your voice. |
+
+For each line, set `mx.random.seed(seed)` and call the loaded model's
+`generate_custom_voice(text=line, speaker=speaker, language="English", instruct=note, temperature=0.75, top_p=0.92, max_tokens=260)`.
+Keep the acting note out of the dialogue. These are starting settings. Compare each line blind
+against its own baseline with the same speaker and brief. Change just the note or just the seed.
+
+Play the question, announcement and reaction together.
+Check that the returning speaker sounds like the same person at the same distance. Have a listener
+repeat both dome numbers in order. Keep the dry takes. On a separate mix copy, try the
+announcement 6% faster with a short PA echo if the scene needs it. Replay the encoded scene
+on a phone. If the echo blurs “three” or masks the next entrance, shorten it or take it out.
+Praise for the scene belongs to the scene until a listener picks a specific performance.
+
 ## Listen without seeing the engine
 
-Use 2 to 12 distinct mono PCM16 WAVs, 16 to 96 kHz, each 0.4 to 30 seconds. Keep originals.
+Use 2 to 12 distinct mono PCM16 or packed PCM24 WAVs, 16 to 96 kHz, each 0.4 to 30 seconds. Keep originals.
 In `brief.txt` put the approved spoken line and on the next line the intended delivery.
 For example, “The sea leaves a mark. But you can only read it from above.” and “Quiet discovery.
 Land on above.” Keep each on one line. For each take, independently check the source record and
