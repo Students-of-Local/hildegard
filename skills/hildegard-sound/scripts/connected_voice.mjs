@@ -146,12 +146,17 @@ export async function synthesize(args, env = process.env, send = post) {
   requireThat(
     v.approve === digest &&
       v['allow-credits'] &&
-      !env.NODE_DEBUG &&
-      !env.NODE_DEBUG_NATIVE &&
-      !env.SSLKEYLOGFILE &&
-      env.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
-      !env.NODE_OPTIONS &&
-      !/--tls[-_]keylog/.test(process.execArgv.join(' ')),
+      [process.env, env].every(
+        (runtime) =>
+          !runtime.NODE_DEBUG &&
+          !runtime.NODE_DEBUG_NATIVE &&
+          !runtime.SSLKEYLOGFILE &&
+          runtime.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
+          !runtime.NODE_OPTIONS,
+      ) &&
+      !process.execArgv.some((arg) =>
+        /^--(?:tls[-_]keylog|env[-_]file(?:[-_]if[-_]exists)?)(?:=|$)/.test(arg),
+      ),
   );
   const key = env[eleven ? 'ELEVENLABS_API_KEY' : 'FISH_API_KEY'];
   requireThat(key && /^[!-~]+$/.test(key));

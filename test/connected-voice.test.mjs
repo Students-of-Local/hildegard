@@ -228,6 +228,34 @@ test('a linked installation previews and refuses HTTP 421 without a second POST 
  require('node:module').syncBuiltinESMExports();
  `,
   );
+  const config = join(dir, 'options.txt');
+  writeFileSync(config, 'UNRELATED=fixture');
+  const flags = spawnSync(
+    process.execPath,
+    [`--env-file=${config}`, '--require', preload, entry, ...(await approval(args))],
+    { env, encoding: 'utf8' },
+  );
+  assert.equal(flags.status, 1);
+  assert.equal(flags.stdout, '');
+  assert.match(flags.stderr, /No confirmed take/);
+  const debug = spawnSync(
+    process.execPath,
+    [
+      '--require',
+      preload,
+      '--input-type=module',
+      '-e',
+      `
+     import {synthesize} from ${JSON.stringify(new URL('../skills/hildegard-sound/scripts/connected_voice.mjs', import.meta.url).href)};
+     try { await synthesize(${JSON.stringify(await approval(args))},{FISH_API_KEY:"INJECTED_CANARY"}); }
+     catch { console.log('refused'); }
+  `,
+    ],
+    { encoding: 'utf8', env: { ...env, NODE_DEBUG: 'http' } },
+  );
+  assert.equal(debug.status, 0, debug.stderr);
+  assert.equal(debug.stdout.trim(), 'refused');
+  assert.equal(existsSync(`${out}.request`), false);
   const traced = spawnSync(process.execPath, ['--require', preload, entry, ...(await approval(args))], {
     cwd: dir,
     encoding: 'utf8',
