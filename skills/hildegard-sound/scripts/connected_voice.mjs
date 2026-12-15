@@ -14,7 +14,7 @@ import {
 import { request } from 'node:https';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { debuglog, parseArgs } from 'node:util';
 
 function requireThat(ok) {
   if (!ok) throw new Error('Invalid request or response');
@@ -154,6 +154,7 @@ export async function synthesize(args, env = process.env, send = post) {
           runtime.NODE_TLS_REJECT_UNAUTHORIZED !== '0' &&
           !runtime.NODE_OPTIONS,
       ) &&
+      !['http', 'https', 'tls', 'net'].some((name) => debuglog(name).enabled) &&
       !process.execArgv.some((arg) =>
         /^--(?:tls[-_]keylog|env[-_]file(?:[-_]if[-_]exists)?)(?:=|$)/.test(arg),
       ),

@@ -247,6 +247,7 @@ test('a linked installation previews and refuses HTTP 421 without a second POST 
       '-e',
       `
      import {synthesize} from ${JSON.stringify(new URL('../skills/hildegard-sound/scripts/connected_voice.mjs', import.meta.url).href)};
+     delete process.env.NODE_DEBUG;
      try { await synthesize(${JSON.stringify(await approval(args))},{FISH_API_KEY:"INJECTED_CANARY"}); }
      catch { console.log('refused'); }
   `,
