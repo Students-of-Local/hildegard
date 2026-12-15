@@ -228,6 +228,15 @@ test('a linked installation previews and refuses HTTP 421 without a second POST 
  require('node:module').syncBuiltinESMExports();
  `,
   );
+  const traced = spawnSync(process.execPath, ['--require', preload, entry, ...(await approval(args))], {
+    cwd: dir,
+    encoding: 'utf8',
+    env: { ...env, NODE_OPTIONS: '--tls"-keylog"=trace.log' },
+  });
+  assert.equal(traced.status, 1);
+  assert.equal(traced.stdout, '');
+  assert.match(traced.stderr, /No confirmed take/);
+  assert.equal(existsSync(`${out}.request`), false);
   const cli = spawnSync(process.execPath, ['--require', preload, entry, ...(await approval(args))], {
     encoding: 'utf8',
     env,
