@@ -117,7 +117,7 @@ round.
 Run the build with every path absolute; a failing build exits 1 with its line and error:
 `blender --background --factory-startup --python-exit-code 1 --python "$PWD/build.py" -- --out "$PWD/out"`.
 
-For faster multi-round iteration or 3D film shots on macOS/Linux when the user has [Baku](https://github.com/anomalyco/baku) (`ba`, GPL-3.0-or-later, external process) installed, see `references/baku.md` for the warm headless Blender daemon route; still grade every exported GLB/STL with `scripts/review_mesh.py --strict`. For cinema-grade Blender lighting, kinetic UI-to-3D-to-UI emblem edits, architectural volumetric environments, and historical multi-stage construction timelapses, read `references/blender-cinema.md`.
+For faster multi-round iteration, pre-render scene linting (`ba lint`, `ba.camera.project`), GPU fluids/hair (`ba fluid`), or 3D film shots on Linux, macOS, or Windows when the user has [Baku](https://anoma.ly/baku/) (`ba`, GPL-3.0-or-later, external process) installed, see `references/baku.md` for the warm headless Blender Psychoscript route; still grade every exported GLB/STL with `scripts/review_mesh.py --strict`. For cinema-grade Blender lighting, kinetic UI-to-3D-to-UI emblem edits, architectural volumetric environments, and historical multi-stage construction timelapses, read `references/blender-cinema.md`.
 
 ## 3. Rounds: big to small, one change each
 
