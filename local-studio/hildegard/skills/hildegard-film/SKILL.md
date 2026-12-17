@@ -44,6 +44,8 @@ default here. For footage they already have, use **hildegard-video-edit**; for t
 
 ## Quick path
 
+For cinema-grade investigative documentaries and high-retention narrated essays (2:1 Univisium framing, cold-open reversal hooks with silence drops, atmospheric Blender/Baku 3D dioramas, 2.5D living archival documents with highlight sweeps, and 4-layer foley + L/J-cut audio), read `references/cinematic-documentary-craft.md`.
+
 If you read nothing else, do these steps.
 
 1. **Facts first.** List every fact the brief gives: names, what happens, numbers, places, lines to be spoken. Voice-over

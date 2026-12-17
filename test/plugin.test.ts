@@ -193,13 +193,13 @@ describe('the skill packs', () => {
       'hildegard-print/scripts/print_kit.py',
       'hildegard-print/scripts/review_mesh.py',
     ]);
-    // The design skill carries its references and scripts so it works alone.
+    // The design skill carries poster research and distilled craft references so it works alone.
     const design = [...unzip(readFileSync(join(out, 'skill-hildegard-design.zip'))).keys()].sort();
     expect(design).toEqual(
       expect.arrayContaining([
         'hildegard-design/SKILL.md',
-        'hildegard-design/references/editorial-heroes.md',
-        'hildegard-design/scripts/check_design.py',
+        'hildegard-design/references/poster-craft-distillation.md',
+        'hildegard-design/scripts/poster_research.py',
       ]),
     );
   });

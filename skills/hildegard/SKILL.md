@@ -1,6 +1,6 @@
 ---
 name: hildegard
-description: Use for /hildegard, /art, /vus, /mus, /suno and any request to make, edit or write creative work; routes images, video, sound, music, 3D, games, web and every kind of writing.
+description: Use for /hildegard, /art, /vus, /mus, /suno and pure creative work; routes posters, print, logos, film, motion, photo/video edits, audio, music, creative 3D, games and writing.
 ---
 
 # Hildegard
@@ -22,8 +22,7 @@ image and video model.
 | Edit a photo: retouch, color fix, cutout or background removal, composite, restoration | **hildegard-photo-edit** |
 | Scientific figures, quantitative diagrams, visual reference searches | **hildegard-design** |
 | Design: poster, flyer, logo, book or album cover layout, social graphic, menu, sign, brand kit | **hildegard-design** |
-| A client web app, booking flow, localization, Clerk, Stripe or API integration | **hildegard-web**, Client apps and integrations |
-| A web page or site, landing page, app screen mockup | **hildegard-web** |
+| A web page, site, responsive UI/UX, client web app, software, or AI/ML engineering | Hop to **Kolbe** (`Students-of-Local/kolbe`, `kolbe-web` / `kolbe-systems`) |
 | Beat edits, terrain reveals, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | A hype video, promotional launch spot or teaser | **hildegard-film** for story and proof, **hildegard-motion** for Launch spots and comprehension |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
@@ -52,7 +51,7 @@ image and video model.
 | Nonfiction, research writing, an academic paper (APA, Chicago, MLA) | `references/nonfiction-academic.md` here |
 | A whole book | `references/books.md` here |
 | Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/method.md` |
-| Choosing the right workflow for Small (1B-9B), Medium (14B-35B), or Frontier models, or wiring Hildegard's pre/post enforcement hooks | `references/model-tiers.md` here |
+| Choosing the right workflow for `DeepSeek-V4.1-Flash-1214` through Frontier models, or wiring Hildegard's pre/post enforcement hooks | `references/model-tiers.md` here |
 
 For iterative work, combine the medium’s skill with **hildegard-loop**. Start with `--research`, record the
 source and observation behind each change, then check the render against both the brief and the reference.
@@ -172,3 +171,20 @@ Scripts here: `contact_sheet.py`, `animatic.py` (panels timed to audio), `edit.p
   asset, and disclose AI-generated images, music, voices and text.
 - **No weapons** in any medium, including 3D-printable firearm parts.
 - **Sacred subjects** get the care the user gives them: conventions researched, texts and tunes verified.
+
+## Saint domain boundaries, cross-hops, and default tooling (LSS / LSB / LSC)
+
+Hildegard (`Hildegard (Creative)`) owns **pure creative works** in the 6-saint [Students of Local](https://github.com/Students-of-Local) suite (model floor: `DeepSeek-V4.1-Flash-1214`; `<=3B` models live in `project-90-public`):
+
+| Saint | Easy name | Owns |
+| --- | --- | --- |
+| **hildegard** (this pack) | Hildegard (Creative) | Posters, print & graphic design, logos, illustration, film, documentaries, motion/Baku, photo/video editing, music, SFX, voice, creative 3D, creative writing |
+| **kolbe** | Kolbe (Software & AI) | Web design & UI/UX, full-stack software, AI/ML & agents, ultrafast performance, reliability, security |
+| **dunstan** | Dunstan (Physical & Hardware) | Hardware, RTL/FPGA, KiCad PCBs/Backplane, dimensioned CAD, 3D printing, DFM, BOMs, enclosures, architecture |
+| **ivo** | Ivo (Business & Law) | Business operations, personal finance, tax, contracts, US state law, career, legal prep |
+| **aquinas** | Aquinas (Academic) | Academic research, citations, courses, exams, flashcards, Socratic study |
+| **albertus** | Albertus (Science) | Frontier chemistry, biology, physics, and algorithmic discovery |
+
+- **Cross-hop `hildegard` <-> `kolbe`:** On creative web showcases or browser games, Hildegard owns visual art direction, posters, SVG brand marks, illustration, film/motion renders, and audio; Kolbe owns HTML/CSS/JS/TS architecture, responsive grids, Core Web Vitals, SEO/Agent-Native Web, performance, and security (sharing one `:root` token contract).
+- **Cross-hop `hildegard` <-> `dunstan`:** On physical product visualization, Dunstan owns authoritative CAD/STEP dimensions, PCB fit, DFM, and slicing; Hildegard owns Baku/Blender studio lookdev, lighting, and promotional film (any dimension change goes back through Dunstan).
+- **Default tooling stack:** Use **LSS** (`local-studio-search` / `lss`) for archival/media/poster research, **LSB** (`local-studio-use` browser) for live rendered visual checks, and **LSC** (`local-studio-use` computer use) for native app inspection, falling back cleanly to local CLI/Chromium tools when absent.

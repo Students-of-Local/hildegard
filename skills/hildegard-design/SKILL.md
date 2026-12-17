@@ -13,6 +13,8 @@ For scientific figures, use [the figure workflow](references/figures.md) in plac
 
 ## Quick path
 
+For poster structural craft distilled from public museum archives (Swiss Modular Grid, WPA Flat-Plane Silhouette, NASA JPL Scale-Contrast Horizon, Polish Metaphoric Isolation, Museum Broadside), read `references/poster-craft-distillation.md` and run `python3 scripts/poster_research.py canon` / `python3 scripts/poster_research.py audit-brief --spec brief.json` (plus `queries --query "..."` / `distill --archive cma|loc-wpa` for live CC0/PD visual research, or `lss` when installed). Full responsive websites and web apps belong in `Kolbe (Software & AI)` (`kolbe-web`).
+
 For a series of procedural posters use **hildegard-motion** and its poster export. Keep one typographic axis fixed, vary one shape rule per print and check the smallest reproduction.
 
 1. **Copy deck first.** Before any layout, write out every piece of text that will appear, copied from the brief:
@@ -96,7 +98,7 @@ check can reject illegible type. It cannot tell you which element people noticed
 - **Numbers that matter, big.** A sale's "20%" or an event's date can be the headline if it is the reason to come.
 - **Print and screen.** For print, keep 0.125 in bleed past the trim if asked and no text near it; for screen, check
   the design still reads at phone size.
-- **Editorial heroes, posters, multi-section showcase sites, and visual hillclimbing.** For high-craft landing heroes, procedural focal visuals, and blind pairwise iteration rounds, see `references/editorial-heroes.md`. Small and fast models can generate a `:root`-tokenized, grain-textured obsidian or vellum editorial poster (`"mode": "poster"`), hero site (`"mode": "site"`), or full multi-section interactive showcase site with layered SVG landscape hero, fact strip, filterable cards, native `<dialog>` dossier modal, and contrasting schematic chapter (`"mode": "showcase"`) directly from a compact JSON spec with `node scripts/build_editorial.mjs spec.json out.html`, then verify with `python3 scripts/check_design.py --html out.html`.
+- **Editorial heroes, posters, multi-section showcase sites, and visual hillclimbing.** For high-craft landing heroes, procedural focal visuals, and blind pairwise iteration rounds, see `references/editorial-heroes.md`. Models starting at `DeepSeek-V4.1-Flash-1214` can generate a `:root`-tokenized, grain-textured obsidian or vellum editorial poster (`"mode": "poster"`), hero site (`"mode": "site"`), or full multi-section interactive showcase site with layered SVG landscape hero, fact strip, filterable cards, native `<dialog>` dossier modal, and contrasting schematic chapter (`"mode": "showcase"`) directly from a compact JSON spec with `node scripts/build_editorial.mjs spec.json out.html`, then verify with `python3 scripts/check_design.py --html out.html`.
 
 ## Pictures
 

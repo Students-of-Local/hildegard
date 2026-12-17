@@ -43,7 +43,7 @@ names.
 | [hildegard-art](skills/hildegard-art/) | Art, illustration, key art, mood boards and a visual style |
 | [hildegard-blog](skills/hildegard-blog/) | Blog posts, newsletters, emails, bios and announcements in a person's own voice, learned from their samples and edits |
 | [hildegard-craft](skills/hildegard-craft/) | The brief before a piece and the review after it: lint the prompt, score against the rubric, decide whether to deliver |
-| [hildegard-design](skills/hildegard-design/) | Posters, flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG and verified |
+| [hildegard-design](skills/hildegard-design/) | Posters (with public archive craft distillation via `poster_research.py`), flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG and verified |
 | [hildegard-film](skills/hildegard-film/) | Shot lists for video and the [documentary kit](tools/documentary/plutarch/) for real recordings. The kit needs the full checkout |
 | [hildegard-game](skills/hildegard-game/) | Interactive 3D scenes and browser games in Three.js, with procedural effects, a fixed-timestep simulation and spatial audio |
 | [hildegard-loop](skills/hildegard-loop/) | Several rounds on one piece: generate, render, critique and refine, by hand or as an agent run |
