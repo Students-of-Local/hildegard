@@ -36,3 +36,11 @@ Before handing over any rendered film or documentary:
 - Inspect a multi-frame contact sheet covering the opening hook, every chapter title, archival callout, 3D diorama, and final hold (verify readable contrast, zero clipping/cutoff text, zero black frames).
 - Verify audio loudness (`-14` to `-16 LUFS`), true peak (`<= -1.0 dBTP`), zero dead-air gaps outside intentional `< 1.0 s` dramatic pauses, and frame-accurate cut sync (`check_sync.py`, `review_media.py --strict`).
 - Confirm every date, quote, name, and archival image attribution traces to an opened primary source (researched via `lss` or verified public archives).
+
+## 6. Broadcast color spaces, HDR mastering, and delivery standards
+
+- **SDR vs HDR container discipline:**
+  - *1080p SDR:* Conform and tag in `ITU-R BT.709-6` (D65 white, studio display reference `ITU-R BT.1886` EOTF). Never pass BT.709 SDR footage through Rec.2020 or PQ transforms without explicit color-space conversion.
+  - *UHD / HDR:* Conform 10- or 12-bit masters in `ITU-R BT.2020` primaries (`D65` white) under `ITU-R BT.2100` (`PQ` EOTF for streaming HDR, `HLG` for broadcast TV compatibility). Never apply an SDR/sRGB transfer curve to PQ or HLG code values, and watch saturated graphics when converting between sRGB and Rec.2020.
+- **Broadcast loudness & master delivery:** Verify integrated loudness and true peak (`<= -1.0 dBTP`) against `EBU R 128 v5.0` (broadcast/web) or `ATSC A/85` (US television). For multi-territory studio mastering, follow `SMPTE ST 2067-21` (IMF Application #2E).
+- **Rights hygiene for archival media:** Distinguish `reusable_asset` (`CC0-1.0`, `PD-USGov`, verified `PD-pre1931`) from `study_benchmark` (`In Copyright`, `CC BY-NC/ND`, or unclear rights: analyze and cite only, never redistribute). Note that public-domain silent/vintage films can still carry separately copyrighted restored scores or voice tracks.

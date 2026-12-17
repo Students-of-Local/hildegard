@@ -31,3 +31,11 @@ Set `BOLD` and `SERIF` to font paths. Use a new output directory. Each center is
 2. Play `inkfield.mp4` once muted and once with sound. Check pacing, readable type, flicker, click timing, distortion and the tail. Keep the action legible without sound. Attach `sound.vtt` for the non-speech track, caption any added dialogue and supply a text alternative with the booking link. Offer a still for reduced motion.
 3. Read `report.json`. This mix targets -14 LUFS integrated loudness with true peak below -1 dBTP after AAC. These are production choices. Check the destination's own requirements. The encoder keeps `mix.wav` for revision.
 4. Show one of two openings to each new viewer once. Ask what they can make, which date they saw and how to reserve. Record correct answers and completed reservations per variant with denominators. Without viewers, report only technical checks and your own observations.
+
+## Product and app reveal laws
+
+Distilled from landmark live software and hardware demos:
+1. **Demonstrate before naming:** Open with the product or interface operating on a real user problem before naming features or giving a menu tour.
+2. **One capability per beat, cause and effect in one frame:** Keep the user gesture/trigger and the live on-screen result visible in the same frame, with the demo subject large and centered.
+3. **Readable live holds:** Keep every live tool invocation, command output, or confirmation state on screen long enough to read cleanly before cutting to the next beat.
+4. **Silent end-state proof:** Leave the finished file, artifact, or confirmed UI state visible on the closing hold so the demo proves its outcome even with audio muted.

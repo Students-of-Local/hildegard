@@ -73,3 +73,15 @@ python3 -B "$HG/hildegard-sound/scripts/cinema_sfx.py" --preset room_ambience --
 2. Render a **4-view look-dev sheet** plus a **5-frame contact strip** (`N-2 .. N+2`) around every impact, footstep, and practical flash at low sample count before final rendering.
 3. Inspect pixels directly for foot sliding, floating geometry, unlit flashes, plastic materials, or dead static segments.
 4. Run **hildegard-film**'s documentary, sync, and media checkers on the finished encode before delivering.
+
+---
+
+## 6. Studio Look-Dev, ACES 2.0 / OCIO Color & Asset Pipeline
+
+Distilled from open-movie production pipelines, solo CG benchmarks, and normative interchange/color standards:
+
+1. **Silent-read staging first:** Block every animated shot without dialogue or music first. If pose, silhouette, and camera intent do not read muted, fix the staging before touching shaders or audio.
+2. **In-render optical physics & long-take pacing:** Compute motion blur and depth of field inside the renderer rather than faking them in post (reserve post for beauty and depth/atmosphere passes). On long single takes, introduce a fresh visual beat roughly every 7 seconds via secondary moving trajectories, and loosen or tighten camera stability as tension shifts. Budget per-frame workstation render cost and recycle camera-seen geometry instead of simulating unseen detail.
+3. **2D/3D stylized discipline:** Lock painterly value shapes, brush scale, or ink/halftone treatment layers before final animation so surfaces read as illustration rather than uniform plastic noise. Reserve high-detail facial animation for emotional close-ups while keeping wide action silhouettes unmistakable.
+4. **ACES 2.0 & single-config OCIO color pipeline:** Render CG/VFX in linear `ACEScg (AP1)`, write archive/interchange masters in linear `ACES2065-1 (AP0)`, and grade in `ACEScct`. Route every transform through one version-controlled OpenColorIO config (selecting output transform per display, e.g., separate HDR and SDR grades) rather than hand-stacking ad-hoc LUTs.
+5. **Interchange, rigging & sculptural prep:** Round-trip real-time and print assets through normative formats (`glTF 2.0`, `OpenUSD`, `KTX 2.0`, `3MF`). Share one skeleton across modular rigged character/creature parts so animations retarget without re-rigging. For sculptural/relief models, enforce relief depth hierarchy (highest plane for primary figure, lower for attendants), keep slab backs or feet joined into one flat Z-up bed footprint in millimeters, verify recorded `H:W:D` proportions, and audit overhangs past 45 degrees before export.
