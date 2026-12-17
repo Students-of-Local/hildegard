@@ -11,7 +11,7 @@ The person's request is at the top of this message and after `</skill>`.
 
 First write the brief (section 1), then build in one script and check each round with `python3 -B <folder>/scripts/review_mesh.py spec.json` (section 3).
 
-In Local Studio, printing belongs to the Gantrel plugin: when it is installed, use its /plan and /print commands (Gantrel owns slicing, printer checks and printing). Without Gantrel, hand the person the mesh file (STL or 3MF) and stop there.
+In Local Studio, printing belongs to the Dunstan plugin: when it is installed, use its /plan and /print commands (Dunstan owns slicing, printer checks and printing). Without Dunstan, hand the person the mesh file (STL or 3MF) and stop there.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
@@ -91,7 +91,7 @@ the person to allow the plugin again.
 
 Use [Baku layer proofs](references/baku.md) and `scripts/layers.js` to compare named parts in place.
 Keep a character’s skeleton, muscle masses and costume separate until the silhouette works in profile.
-For product design, take dimensions and fit decisions from engineering. Gantrel’s Backplane envelope
+For product design, take dimensions and fit decisions from engineering. Dunstan’s Backplane envelope
 report can stage a color-coded tray in a fresh scene. Keep that study separate from the final meshes.
 
 ### Blender by script
@@ -170,7 +170,7 @@ Six rounds is the default for a model. If a check still fails at the end, say so
   on a test print, or use 0.2 mm per side for a sliding fit), never a guessed number.
   A part that has to work (a replacement, a bracket, a clip, anything measured off a photo or a listing) needs
   evidence for every dimension and its fits measured.
-- **Slicing and printing:** In Local Studio, printing belongs to the Gantrel plugin: when it is installed, use its /plan and /print commands (Gantrel owns slicing, printer checks and printing). Without Gantrel, hand the person the mesh file (STL or 3MF) and stop there.
+- **Slicing and printing:** In Local Studio, printing belongs to the Dunstan plugin: when it is installed, use its /plan and /print commands (Dunstan owns slicing, printer checks and printing). Without Dunstan, hand the person the mesh file (STL or 3MF) and stop there.
 - **Overhangs:** at most 45° from vertical, or plan supports, or chamfer the undersides. Reorient before redesigning.
 - **The base** is part of the work: a plinth, real contact, the centre of mass over it (`balance`).
 - **Hollow parts** (resin): drain holes.

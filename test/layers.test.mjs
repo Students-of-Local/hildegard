@@ -21,7 +21,7 @@ const report = {
   outer_mm: [30, 20, 12],
   bosses: [{ x_mm: 7, y_mm: 8, boss_od_mm: 4 }],
   fit: {
-    schema: 'gantrel.fit.v1',
+    schema: 'dunstan.fit.v1',
     wall_mm: 2,
     board: { min_mm: [3, 3, 5], max_mm: [27, 17, 6.6] },
     missing: [],

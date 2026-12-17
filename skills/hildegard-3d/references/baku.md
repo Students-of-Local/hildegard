@@ -80,7 +80,7 @@ shows shape. Judge finish, reflections and seams separately under the final ligh
 
 ## Show a PCB fit report
 
-For a product study, have engineering run Gantrel’s `enclosure --envelopes` check.
+For a product study, have engineering run Dunstan’s `enclosure --envelopes` check.
 Put its complete JSON output beside the helper as `fit.json`. Resolve missing references
 first. Use a fresh, empty metre scene. Red shows the boxes that failed a clearance check.
 
