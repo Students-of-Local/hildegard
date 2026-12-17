@@ -44,7 +44,7 @@ default here. For footage they already have, use **hildegard-video-edit**; for t
 
 ## Quick path
 
-For cinema-grade investigative documentaries, animated historical documentaries, and high-retention narrated essays (The Armchair Historian 2.33:1 CinemaScope multi-plane 2.5D parallax, diagonal graphic-novel split panels, and 3D tilted relief maps; LEMMiNO 2:1 Univisium atmospheric silence drops and 2.5D archival highlights; Epic History TV, Vox/Johnny Harris, Kurzgesagt, fern), read `references/documentary-legends-craft.md` and `references/cinematic-documentary-craft.md`. Build deterministic sequences with `HG/hildegard-motion/scripts/build_doc_scene.mjs` and `HG/hildegard-motion/scripts/render_web.mjs`, and gate both storyboard and rendered MP4 with `python3 -B <folder>/scripts/check_documentary.py --spec doc.json --video doc.mp4`.
+For cinema-grade documentaries, animated visual essays, and studio short films (real visual medium mandate with zero programmer-art clipart, multi-plane 2.5D parallax over art-directed plates, 3D perspective-tilted relief maps, diagonal split panels, 2.5D archival highlights, silence-drop pacing, and 4-layer audio), read `references/documentary-legends-craft.md` and `references/cinematic-documentary-craft.md`. Composite real art plates with `HG/hildegard-motion/scripts/build_doc_scene.mjs` and `HG/hildegard-motion/scripts/render_web.mjs`, and gate both storyboard and rendered MP4 with `python3 -B <skill>/scripts/check_documentary.py --spec doc.json --video doc.mp4`.
 
 If you read nothing else, do these steps.
 

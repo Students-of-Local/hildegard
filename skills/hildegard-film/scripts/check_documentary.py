@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Pre-render and post-render anti-slop gate for Hildegard animated documentaries.
+"""Pre-render and post-render anti-slop gate for Hildegard animated documentaries and cinema.
 
-Checks documentary storyboards (`--spec doc.json`) and rendered MP4s (`--video film.mp4`)
-against broadcast documentary craft standards (The Armchair Historian, LEMMiNO, Epic History TV,
-Vox, Kurzgesagt, fern):
-  - Locked art_bible (aspect ratio, 3..7 hex palette colors, locked visual style)
+Enforces universal studio craft invariants across any genre or subject:
+  - Locked art_bible (aspect ratio, 3..7 hex palette colors, locked visual medium & style)
+  - Real visual plates (refuses programmer-art Canvas/SVG cartoon placeholders on parallax,
+    tilted_map, and split_panel scenes unless --allow-blocking is passed for rough animatics)
   - Shot-grammar rotation (no >2 consecutive scenes of the same shot kind)
-  - Real 2.5D motion / state-change density (blocks flat static AI slideshows)
+  - Real motion / state-change density (blocks static slideshows)
   - Primary-source provenance on every archival_doc scene
-  - Post-render frame-to-frame motion energy check via ffmpeg (catches frozen runs & blackouts)
+  - Post-render frame-to-frame motion delta & blackout audit via ffmpeg
 
 Usage:
-  python3 check_documentary.py --spec doc.json [--json]
+  python3 check_documentary.py --spec doc.json [--allow-blocking] [--json]
   python3 check_documentary.py --video doc.mp4 [--spec doc.json] [--max-static-s 2.5] [--json]
 """
 
@@ -41,13 +41,15 @@ def _scene_has_motion(scene: dict) -> bool:
         pt = scene.get("particles") or {}
         has_particles = pt.get("kind", "none") != "none" and int(pt.get("density", 0)) > 0
         has_rack = bool(scene.get("rack_focus"))
-        layers = scene.get("layers") or []
-        has_layer_speed = any(abs(float(l.get("speed", 0.0))) > 0.001 for l in layers if isinstance(l, dict))
-        return zoom_delta > 0.01 or pan_delta > 0.005 or has_particles or has_rack or has_layer_speed
+        return zoom_delta > 0.01 or pan_delta > 0.005 or has_particles or has_rack
     return False
 
 
-def audit_spec(spec_path: Path) -> list[dict]:
+def _has_image_ref(val: object) -> bool:
+    return isinstance(val, str) and bool(val.strip())
+
+
+def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
     findings: list[dict] = []
     if not spec_path.is_file():
         return [{"check": "spec_file", "status": "FIX", "detail": f"Spec not found: {spec_path}"}]
@@ -85,7 +87,7 @@ def audit_spec(spec_path: Path) -> list[dict]:
                 "detail": f"Locked {aspect} palette ({len(valid_hex)} colors) and style bible.",
             })
 
-    # 2. Scenes array & shot grammar variety
+    # 2. Scenes array, real visual plates, shot grammar variety, motion, sources
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         findings.append({"check": "scenes", "status": "FIX", "detail": "scenes must be a non-empty list."})
@@ -95,10 +97,10 @@ def audit_spec(spec_path: Path) -> list[dict]:
     streak_len = 0
     max_streak = 0
     bad_kinds: list[str] = []
+    plate_violations: list[str] = []
     static_violations: list[str] = []
     source_violations: list[str] = []
     caption_violations: list[str] = []
-    parallax_layer_violations: list[str] = []
 
     for i, sc in enumerate(scenes):
         if not isinstance(sc, dict):
@@ -115,10 +117,21 @@ def audit_spec(spec_path: Path) -> list[dict]:
         max_streak = max(max_streak, streak_len)
 
         dur = float(sc.get("duration", 0))
-        if kind == "parallax":
-            layers = sc.get("layers")
-            if not isinstance(layers, list) or len(layers) < 2:
-                parallax_layer_violations.append(f"scenes[{i}] ({sc.get('id', i)}): needs >=2 depth planes")
+        if not allow_blocking:
+            if kind == "parallax":
+                layers = sc.get("layers")
+                real_imgs = [l for l in (layers or []) if isinstance(l, dict) and _has_image_ref(l.get("image"))]
+                if not real_imgs:
+                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): parallax needs >=1 real art image plate")
+            elif kind == "tilted_map":
+                if not _has_image_ref(sc.get("map_image")):
+                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): tilted_map needs real shaded relief map_image")
+            elif kind == "split_panel":
+                left = sc.get("left") if isinstance(sc.get("left"), dict) else {}
+                right = sc.get("right") if isinstance(sc.get("right"), dict) else {}
+                if not _has_image_ref(left.get("image")) or not _has_image_ref(right.get("image")):
+                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): split_panel needs real left.image and right.image plates")
+
         if kind != "chapter_card" and (not _scene_has_motion(sc) or dur > 12.0):
             static_violations.append(f"scenes[{i}] ({sc.get('id', i)}): static or too long ({dur:.1f}s)")
         if kind == "archival_doc" and not str(sc.get("source", "")).strip():
@@ -132,6 +145,11 @@ def audit_spec(spec_path: Path) -> list[dict]:
     else:
         findings.append({"check": "scene_kinds", "status": "OK", "detail": f"{len(scenes)} valid studio scenes."})
 
+    if plate_violations:
+        findings.append({"check": "real_art_plates", "status": "FIX", "detail": "; ".join(plate_violations)})
+    else:
+        findings.append({"check": "real_art_plates", "status": "OK", "detail": "All visual scenes use real art-directed plates or relief maps."})
+
     if max_streak > 2:
         findings.append({
             "check": "shot_variety",
@@ -141,11 +159,10 @@ def audit_spec(spec_path: Path) -> list[dict]:
     else:
         findings.append({"check": "shot_variety", "status": "OK", "detail": f"Max consecutive identical shot kind: {max_streak} (<=2)."})
 
-    if parallax_layer_violations or static_violations:
-        issues = parallax_layer_violations + static_violations
-        findings.append({"check": "motion_density", "status": "FIX", "detail": "; ".join(issues)})
+    if static_violations:
+        findings.append({"check": "motion_density", "status": "FIX", "detail": "; ".join(static_violations)})
     else:
-        findings.append({"check": "motion_density", "status": "OK", "detail": "All scenes have real multi-plane or state motion."})
+        findings.append({"check": "motion_density", "status": "OK", "detail": "All scenes have real camera, depth, or state motion."})
 
     if source_violations:
         findings.append({"check": "primary_sources", "status": "FIX", "detail": "; ".join(source_violations)})
@@ -184,7 +201,6 @@ def audit_video(video_path: Path, max_static_s: float = 2.5) -> list[dict]:
     h = int(streams[0].get("height", 0))
     findings.append({"check": "video_stream", "status": "OK", "detail": f"{w}x{h} ({w / max(1, h):.2f}:1)"})
 
-    # Sample 160x90 grayscale frames at 2 fps to measure real frame-to-frame motion delta
     sw, sh = 160, 90
     sample_fps = 2.0
     raw = subprocess.run(
@@ -251,6 +267,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Anti-slop documentary storyboard and video gate.")
     parser.add_argument("--spec", type=Path, help="Path to documentary JSON spec")
     parser.add_argument("--video", type=Path, help="Path to rendered documentary MP4")
+    parser.add_argument("--allow-blocking", action="store_true", help="Allow missing art plates for rough timing animatics only")
     parser.add_argument("--max-static-s", type=float, default=2.5, help="Max allowed consecutive static seconds in video")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit JSON output")
     args = parser.parse_args(argv)
@@ -260,7 +277,7 @@ def main(argv: list[str]) -> int:
 
     findings: list[dict] = []
     if args.spec:
-        findings.extend(audit_spec(args.spec))
+        findings.extend(audit_spec(args.spec, allow_blocking=args.allow_blocking))
     if args.video:
         findings.extend(audit_video(args.video, max_static_s=args.max_static_s))
 

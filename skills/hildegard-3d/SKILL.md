@@ -16,9 +16,9 @@ mesher `mesh_sdf` also needs `scikit-image`). Without them, take the size from t
 
 If you have them, the **hildegard** skill (its sculpture and figure-anatomy references) gives the method and the
 anatomy for any figure, face, hand or animal, and **hildegard-craft** the brief and the slop to avoid. Here,
-`references/slop.md` is the slop catalogue. For solo 3D cinema, heavy-impact combat/action animation (Astartes /
-Fortiche / Blender Studio bar: asymmetric recoil/contact physics, zero foot-sliding, 2.39:1 anamorphic framing,
-chiaroscuro practical flashes, and 5-layer procedural SFX), read `references/cinema-3d-astartes-craft.md`.
+`references/slop.md` is the slop catalogue. For 3D cinema, physical weight and impact animation (asymmetric
+impact curves, zero foot-sliding, anamorphic lens grammar, layered PBR micro-wear, practical flashes, and
+5-layer procedural SFX), read `references/cinema-3d-animation-craft.md`.
 
 ## Quick path
 

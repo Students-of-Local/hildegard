@@ -38,7 +38,7 @@ image and video model.
 | Natural speech, acting and blind listening | **hildegard-sound** (`HG/hildegard-sound/references/casting.md`) |
 | Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, procedural cinema SFX, foley, cleanup, mixing, loudness | **hildegard-sound** (5-layer procedural cinema SFX: `HG/hildegard-sound/scripts/cinema_sfx.py`; CC0/Freesound: `HG/hildegard-sound/scripts/sfx.mjs`) |
-| A 3D model, sculpture, render, solo 3D cinema animation (Astartes-class weight & impact), or GLB | **hildegard-3d** (see its solo 3D cinema and heavy-impact animation reference) |
+| A 3D model, sculpture, render, 3D cinema animation (physical weight, contact curves, and lighting), or GLB | **hildegard-3d** (see its 3D cinema and physical weight animation reference) |
 | 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |
 | A parametric part in OpenSCAD: bracket, hook, case, mount | **hildegard-openscad** |
 | A browser game, interactive 3D scene, real-time effects | **hildegard-game** |
