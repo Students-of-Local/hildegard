@@ -18,10 +18,11 @@ For a full narrated essay, use the narrated films lesson in the film skill if av
 - For deterministic web renders expose `window.render(t)` and `?t=<seconds>` where supported.
   Match the requested frame rate and resolution. Inspect the encoded result at playback size.
 
-## 2. Seven master production archetypes
+## 2. Eight master production archetypes
 
 | Archetype | Reference craft bar | Primary Hildegard route | Palette & camera grammar | Music & SFX pairing |
 | --- | --- | --- | --- | --- |
+| **Illustrated historical documentaries** | The Armchair Historian, LEMMiNO, Vox, Johnny Harris | `scripts/build_doc_scene.mjs` (`chapter_card`, `parallax`, `tilted_map`, `split_panel`, `archival_doc`) -> `render_web.mjs`, gated by `HG/hildegard-film/scripts/check_documentary.py` | `2.33:1` CinemaScope (`1920x822`) or `2:1` Univisium; unified bande-dessinee ink + cel-shaded art bible, multi-plane 2.5D parallax with rack focus & live particles, diagonal graphic-novel split panels, 3D perspective-tilted maps with expanding territory & upright pawns, tilted archival highlight sweeps | `war_room_march.json` or `investigative_noir.json` + silence drops, `map_slide`, `battle_clash`, `page_turn` |
 | **Tactical battle & geopolitical maps** | Kings and Generals, HistoryMarche, Epic History TV | `scripts/build_battle_map.mjs` (`parchment` or `slate`), `render_web.mjs` | Topographic relief contours, rivers/cities, NATO infantry/cavalry/artillery blocks gliding along cubic Bezier maneuver paths, dashed flanking arrows, clash rings, phase HUD | `war_room_march.json` + `map_slide`, `battle_clash`, `data_tick`, `chapter_gong` |
 | **Math, physics & visual proofs** | 3Blue1Brown, Physics and Animation | `scripts/build_math_proof.mjs` (or Manim CE when installed) | Deep slate canvas (`#0c1017`), smooth linear/nonlinear grid morphing, color-coded basis vectors (`#58c4dd`, `#fc6255`, `#ffff00`, `#83c167`), progressive visual intuition before formal equations | `math_contemplation.json` + `data_tick`, `ui_click` |
 | **3D engineering & silicon cutaways** | Branch Education, Eugene Khutoryansky | **hildegard-3d** (Blender 5+ / optional warm Baku `ba` daemon) or Three.js WebGL | Exploded mechanical/PCB/transistor assemblies, glowing emissive signal/current/EM-field streamlines, smooth macro camera fly-throughs, floating hairline leader callouts | `explainer_pulse.json` or `math_contemplation.json` + `whoosh`, `data_tick` |

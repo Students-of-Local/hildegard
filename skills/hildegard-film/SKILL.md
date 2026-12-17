@@ -36,7 +36,7 @@ default here. For footage they already have, use **hildegard-video-edit**; for t
 
 ## Quick path
 
-For cinema-grade investigative documentaries and high-retention narrated essays (2:1 Univisium framing, cold-open reversal hooks with silence drops, atmospheric Blender/Baku 3D dioramas, 2.5D living archival documents with highlight sweeps, and 4-layer foley + L/J-cut audio), read `references/cinematic-documentary-craft.md`.
+For cinema-grade investigative documentaries, animated historical documentaries, and high-retention narrated essays (The Armchair Historian 2.33:1 CinemaScope multi-plane 2.5D parallax, diagonal graphic-novel split panels, and 3D tilted relief maps; LEMMiNO 2:1 Univisium atmospheric silence drops and 2.5D archival highlights; Epic History TV, Vox/Johnny Harris, Kurzgesagt, fern), read `references/documentary-legends-craft.md` and `references/cinematic-documentary-craft.md`. Build deterministic sequences with `HG/hildegard-motion/scripts/build_doc_scene.mjs` and `HG/hildegard-motion/scripts/render_web.mjs`, and gate both storyboard and rendered MP4 with `python3 <skill>/scripts/check_documentary.py --spec doc.json --video doc.mp4`.
 
 If you read nothing else, do these steps.
 
