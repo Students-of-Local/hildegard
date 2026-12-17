@@ -36,7 +36,7 @@ default here. For footage they already have, use **hildegard-video-edit**; for t
 
 ## Quick path
 
-For cinema-grade investigative documentaries and high-retention narrated essays (2:1 Univisium framing, cold-open reversal hooks with silence drops, atmospheric Blender/Baku 3D dioramas, 2.5D living archival documents with highlight sweeps, and 4-layer foley + L/J-cut audio), read `references/cinematic-documentary-craft.md`.
+For cinema-grade documentaries, animated visual essays, and studio short films (real visual medium mandate with zero programmer-art clipart, multi-plane 2.5D parallax over art-directed plates, 3D perspective-tilted relief maps, diagonal split panels, 2.5D archival highlights, silence-drop pacing, and 4-layer audio), read `references/documentary-legends-craft.md` and `references/cinematic-documentary-craft.md`. Composite real art plates with `HG/hildegard-motion/scripts/build_doc_scene.mjs` and `HG/hildegard-motion/scripts/render_web.mjs`, and gate both storyboard and rendered MP4 with `python3 -B <skill>/scripts/check_documentary.py --spec doc.json --video doc.mp4`.
 
 If you read nothing else, do these steps.
 

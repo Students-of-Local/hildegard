@@ -34,7 +34,7 @@ image and video model.
 | Beat edits, terrain reveals, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | A hype video, promotional launch spot or teaser | **hildegard-film** for story and proof, **hildegard-motion** for Launch spots and comprehension |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
-| A faceless YouTube documentary, narrated essay or visual history | **hildegard-film**, narrated films |
+| A faceless YouTube documentary, animated historical documentary, narrated essay or visual history | **hildegard-film** (documentary legends craft and narrated films) and **hildegard-motion** (animated documentary scene builder) |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
 | Software or tech demo, app walkthrough, CLI screencast, funny UI edit, product launch clip | **hildegard-video-edit**, product demo and UI capture guides |
 | Edit footage you have: cut, trim, caption, reframe, color, export | **hildegard-video-edit** |
@@ -45,8 +45,8 @@ image and video model.
 | Voice and narration, voiceover, dubbing | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
 | Natural speech, acting and blind listening | **hildegard-sound** (`HG/hildegard-sound/references/casting.md`) |
 | Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
-| Sound design, sound effects, foley, cleanup, mixing, loudness | **hildegard-sound** (free effects: `HG/hildegard-sound/scripts/sfx.mjs`) |
-| A 3D model, sculpture, render or GLB | **hildegard-3d** |
+| Sound design, sound effects, procedural cinema SFX, foley, cleanup, mixing, loudness | **hildegard-sound** (5-layer procedural cinema SFX: `HG/hildegard-sound/scripts/cinema_sfx.py`; CC0/Freesound: `HG/hildegard-sound/scripts/sfx.mjs`) |
+| A 3D model, sculpture, render, 3D cinema animation (physical weight, contact curves, and lighting), or GLB | **hildegard-3d** (see its 3D cinema and physical weight animation reference) |
 | 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Dunstan's /plan and /print when the Dunstan plugin is installed, else hand over the mesh |
 | A browser game, interactive 3D scene, real-time effects | **hildegard-game** |
 | A model change, reference-conditioned generation or comparison against a base model | **hildegard-sound**, Preserve model inputs, then the target craft's own output checks |

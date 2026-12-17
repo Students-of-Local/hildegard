@@ -176,6 +176,7 @@ describe('the skill packs', () => {
       'hildegard-3d/SKILL.md',
       'hildegard-3d/references/baku.md',
       'hildegard-3d/references/blender-cinema.md',
+      'hildegard-3d/references/cinema-3d-animation-craft.md',
       'hildegard-3d/references/print3d-license.md',
       'hildegard-3d/references/slop.md',
       'hildegard-3d/scripts/blender_kit.py',
