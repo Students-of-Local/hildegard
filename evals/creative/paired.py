@@ -20,11 +20,11 @@ HEADER = ("Complete this isolated exercise from the brief only. No tools, files 
           "Follow the brief over any conflicting reference defaults.\n")
 PATHS = {"model": "hildegard-sound/references/model-guide.md",
          "voice": "hildegard-sound/SKILL.md", "sound": "hildegard-sound/SKILL.md",
-         "hype": "hildegard-motion/SKILL.md", "locale": "hildegard-web/SKILL.md",
-         "providers": "hildegard-web/SKILL.md"}
+         "hype": "hildegard-motion/SKILL.md", "locale": "hildegard-design/SKILL.md",
+         "providers": "hildegard-design/SKILL.md"}
 PRODUCTION = {"hype": "hildegard-motion/references/hype.md",
-         "locale": "hildegard-web/examples/inkfield/i18n.md",
-         "providers": "hildegard-web/examples/inkfield/providers/README.md"}
+         "locale": "hildegard-design/references/poster-craft-distillation.md",
+         "providers": "hildegard-design/references/identity-and-brand-craft.md"}
 
 
 def unique(pairs):
@@ -68,8 +68,8 @@ def layers(root, production):
     data["sound"] = data["sound"].split("\n## Recipes to paste", 1)[0]
     if not production:
         data["hype"] = section(data["hype"], "Cut to a voice, beat or game event", "Quick path")
-        data["locale"] = section(data["locale"], "1. Brief and words before layout", "2. A system, not a page")
-        data["providers"] = section(data["providers"], "3. Build it", "4. The loop")
+        data["locale"] = section(data["locale"], "Quick path", "Render and read it back")
+        data["providers"] = section(data["providers"], "Craft that makes it good", "Pictures")
     if any(not value.strip() for value in data.values()):
         raise ValueError("empty instruction layer")
     return data

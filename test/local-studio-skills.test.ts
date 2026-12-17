@@ -162,9 +162,9 @@ describe('the Local Studio plugin’s craft skills', { timeout: 60_000 }, () => 
 
   it.skipIf(!unix)('refuse a link in skills/ or in the plugin', () => {
     const repo = scratch();
-    symlinkSync('/etc/hostname', join(repo, 'skills', 'hildegard-web', 'references', 'out.md'));
-    expect(() => expected(repo)).toThrow(/skills\/hildegard-web\/references\/out\.md is a link/);
-    rmSync(join(repo, 'skills', 'hildegard-web', 'references', 'out.md'));
+    symlinkSync('/etc/hostname', join(repo, 'skills', 'hildegard-design', 'references', 'out.md'));
+    expect(() => expected(repo)).toThrow(/skills\/hildegard-design\/references\/out\.md is a link/);
+    rmSync(join(repo, 'skills', 'hildegard-design', 'references', 'out.md'));
     const copy = join(repo, PLUGIN, 'skills', 'hildegard-art', 'SKILL.md');
     rmSync(copy);
     symlinkSync(join(root, PLUGIN, 'skills', 'hildegard-art', 'SKILL.md'), copy);

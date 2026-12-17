@@ -168,7 +168,9 @@ describe('the privacy page and the skills', () => {
   });
 
   it('is right that the page templates load nothing from another site', () => {
-    for (const [f, body] of all.filter(([f]) => f.startsWith(join('skills', 'hildegard-web', 'templates'))))
+    for (const [f, body] of all.filter(([f]) =>
+      f.startsWith(join('skills', 'hildegard-design', 'templates')),
+    ))
       expect(body, f).not.toMatch(
         /(?:src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|@import\s+(?:url\()?["']?https?:/i,
       );

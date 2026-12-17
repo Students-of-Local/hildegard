@@ -28,7 +28,6 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { distributable } from './inkfield-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -51,7 +50,6 @@ export const CRAFT = [
   'hildegard-photo-edit',
   'hildegard-sound',
   'hildegard-video-edit',
-  'hildegard-web',
 ];
 
 /** Skills in skills/ the plugin leaves out, and why. */
@@ -253,10 +251,6 @@ export const FIRST = {
     GANTREL,
     folder,
   ],
-  'hildegard-web': [
-    'First pick the route. For a client app follow Client apps and integrations in a separate working folder. For a static site pick the template that fits from `<folder>/templates/`, copy its folder into a new `site/` folder in the working folder, and work there, never in `<folder>`.',
-    folder,
-  ],
   'hildegard-loop': [
     'First write the brief and pick the `kind` (model, web, image, video or audio), then run `python3 -B <folder>/scripts/loop.py start --research` with the brief in the Quick path. Record a source before each change.',
     folder,
@@ -366,7 +360,7 @@ export function expected(repo = root) {
     problems.push(...p);
     for (const f of files) {
       const path = `skills/${skill}/${f}`;
-      if (distributable(path)) out.set(path, canon(readFileSync(join(repo, base, f))));
+      out.set(path, canon(readFileSync(join(repo, base, f))));
     }
   }
   for (const [i, e] of EDITS.entries()) {

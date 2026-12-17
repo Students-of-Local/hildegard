@@ -199,7 +199,6 @@ describe('the privacy and terms pages', () => {
       expect(html).not.toContain('[Owner');
       expect(html).not.toContain('noindex');
       expect(html).toContain('https://github.com/Students-of-Local/hildegard/issues');
-      expect(html).toContain('mailto:support@dbaney.com');
       expect(html).toContain('Last updated: December 4, 2026');
       expect(html).not.toMatch(/[–—]/);
     });
@@ -297,7 +296,7 @@ describe('the install page', () => {
     ].map((m) => [strip(m[1]), strip(m[2])]);
     expect(asked.map(([question]) => question)).toEqual([
       'Which agents can use the skills?',
-      'Do I need all 17?',
+      'Do I need all 16?',
       'Can I use the free voices and effects commercially?',
     ]);
     expect(faq, 'FAQPage node').toBeDefined();
@@ -310,9 +309,13 @@ describe('the install page', () => {
   });
 
   it('is what the privacy and terms pages say they are about', () => {
-    const ids = [...html.matchAll(/"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"/g)].map((m) => m[1]);
+    const ids = [
+      ...html.matchAll(/"@id":"https:\/\/students-of-local\.github\.io\/hildegard\/(#[^"]+)"/g),
+    ].map((m) => m[1]);
     for (const f of ['site/privacy/index.html', 'site/terms/index.html']) {
-      const about = read(f).match(/"about":\{"@id":"https:\/\/dbaney\.com\/hildegard\/(#[^"]+)"\}/)?.[1];
+      const about = read(f).match(
+        /"about":\{"@id":"https:\/\/students-of-local\.github\.io\/hildegard\/(#[^"]+)"\}/,
+      )?.[1];
       expect(ids, `${f} about ${about}`).toContain(about);
     }
   });

@@ -7,9 +7,29 @@
 
 </div>
 
-Hildegard is a collection of creative-craft skills and scripts for AI agents: Gemini Neon, Codex, DeepSeek, Qwen, LFM
-and other local or frontier models. Each skill tells an agent how to do one kind of creative work well, and its scripts
+Hildegard (`Hildegard (Creative)`) is a collection of pure creative-craft skills and verification scripts for AI agents starting at `DeepSeek-V4.1-Flash-1214` through frontier models (Gemini 4 Neon, GPT-6.3 Astra). Small `<=3B` local models live in [project-90-public](https://github.com/Students-of-Local/project-90-public). Each skill tells an agent how to do one kind of creative work well, and its scripts
 measure the result (size, loudness, contrast, fit) so the agent checks the piece before you see it.
+
+
+## 1-Minute Install & Default Stack (LSS / LSB / LSC)
+
+```sh
+npx skills add Students-of-Local/hildegard
+```
+
+Hildegard pairs with the open-source Students of Local default stack (with graceful fallbacks):
+- **LSS** ([local-studio-search](https://github.com/Students-of-Local/local-studio-search)): default search, archival poster/reference discovery, and CC0 media sourcing (`lss`).
+- **LSB** ([local-studio-use](https://github.com/Students-of-Local/local-studio-use)): default live browser visual verification.
+- **LSC** ([local-studio-use](https://github.com/Students-of-Local/local-studio-use)): default desktop computer use for live creative app inspection.
+
+## 6-Saint Domain Boundaries
+
+Hildegard focuses on **pure creative works** (`Hildegard (Creative)`). Hop across the Students of Local saint suite when work spans domains:
+- **Web design, software, AI/ML, ultrafast perf, reliability, security** -> [Kolbe (Software & AI)](https://github.com/Students-of-Local/kolbe)
+- **Hardware, PCBs/Backplane, RTL/FPGA, CAD, 3D printing, DFM, enclosures** -> [Dunstan (Physical & Hardware)](https://github.com/Students-of-Local/dunstan)
+- **Business, personal finance, tax, contracts, US state law** -> [Ivo (Business & Law)](https://github.com/Students-of-Local/ivo)
+- **Academic research, citations, courses, Socratic study** -> [Aquinas (Academic)](https://github.com/Students-of-Local/aquinas)
+- **Frontier chemistry, biology, physics, algorithmic discovery** -> [Albertus (Science)](https://github.com/Students-of-Local/albertus)
 
 ## The skills
 
@@ -23,7 +43,7 @@ names.
 | [hildegard-art](skills/hildegard-art/) | Art, illustration, key art, mood boards and a visual style |
 | [hildegard-blog](skills/hildegard-blog/) | Blog posts, newsletters, emails, bios and announcements in a person's own voice, learned from their samples and edits |
 | [hildegard-craft](skills/hildegard-craft/) | The brief before a piece and the review after it: lint the prompt, score against the rubric, decide whether to deliver |
-| [hildegard-design](skills/hildegard-design/) | Posters, flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG at their exact size and read back |
+| [hildegard-design](skills/hildegard-design/) | Posters (with public archive craft distillation via `poster_research.py`), flyers, social posts, covers, invitations, menus, signs and logos, built in HTML and SVG and verified |
 | [hildegard-film](skills/hildegard-film/) | Shot lists for video and the [documentary kit](tools/documentary/plutarch/) for real recordings. The kit needs the full checkout |
 | [hildegard-game](skills/hildegard-game/) | Interactive 3D scenes and browser games in Three.js, with procedural effects, a fixed-timestep simulation and spatial audio |
 | [hildegard-loop](skills/hildegard-loop/) | Several rounds on one piece: generate, render, critique and refine, by hand or as an agent run |
@@ -34,7 +54,6 @@ names.
 | [hildegard-print](skills/hildegard-print/) | Functional 3D prints from a brief, photo or listing: fits checked, sliced with time, grams and cost, and a print sheet |
 | [hildegard-sound](skills/hildegard-sound/) | Voice cleanup, hum and hiss removal, podcast and sermon audio, music under a voice-over, mixing and mastering with FFmpeg |
 | [hildegard-video-edit](skills/hildegard-video-edit/) | Video edits with FFmpeg: reels from clips, short films from long recordings, titles, grade, captions, vertical cuts and loudness |
-| [hildegard-web](skills/hildegard-web/) | Web pages, sites, landing pages and UI mockups in real HTML and CSS, rendered at phone, tablet and desktop in both themes and audited |
 
 The skills call programs you install yourself, such as FFmpeg, ImageMagick, OpenSCAD, Blender and Python with numpy
 and Pillow. Each skill names what it needs.
@@ -64,7 +83,6 @@ JSON.
 | --- | --- |
 | `tools/review_media.py` | Checks a video, image or sound file for the technical marks of slop, and draws a contact sheet |
 | `tools/review_mesh.py` | Checks a 3D model for the faults that sink a print or a viewing model, and draws a turntable sheet |
-| `tools/review_web.js` | The audit a headless browser runs inside a rendered page: contrast, overflow, unnamed buttons, small targets, placeholder text |
 | `tools/voice_clean.py` | Speech cleanup and loudness for a recorded voice |
 | `tools/export_film.py` | Joins takes, in order, into one H.264 and AAC MP4 |
 | `tools/poster.py` | Writes a video's poster frame as a JPEG |
@@ -93,6 +111,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## License
 
-The skills, scripts and tests are AGPL-3.0-only ([LICENSE](LICENSE)). The web skill's site templates and design
-tokens are Apache-2.0 ([LICENSE-APACHE](LICENSE-APACHE)), so a site built from one can carry any license. Third-party
+The skills, scripts and tests are AGPL-3.0-only ([LICENSE](LICENSE)). Web engineering and site templates moved to [Students-of-Local/kolbe](https://github.com/Students-of-Local/kolbe) (`kolbe-web`). Third-party
 code and fonts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the details in [LICENSING.md](LICENSING.md).

@@ -57,7 +57,7 @@
     },
     {
       "source": "skills/hildegard-design/scripts/check_design.py",
-      "skills": ["hildegard-web", "hildegard-art"]
+      "skills": ["hildegard-art"]
     },
     {
       "source": "skills/hildegard-craft/references/slop.md",
@@ -69,8 +69,7 @@
         "hildegard-loop",
         "hildegard-photo-edit",
         "hildegard-sound",
-        "hildegard-video-edit",
-        "hildegard-web"
+        "hildegard-video-edit"
       ]
     },
     {

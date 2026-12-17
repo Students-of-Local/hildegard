@@ -110,7 +110,7 @@ ffmpeg -v error -y -i "$inp" -t 1 out.wav
 with tempfile.TemporaryDirectory() as d:
     cmds = ["sed -n '1,200p' .agents/skills/hildegard/SKILL.md; echo done",
             "cat .agents/skills/hildegard-art/SKILL.md&&cat .agents/skills/hildegard-art/references/color.md|head -5",
-            'bash -lc "cat .agents/skills/hildegard-web/SKILL.md"',
+            'bash -lc "cat .agents/skills/hildegard-design/SKILL.md"',
             "(cat .agents/skills/hildegard-sound/SKILL.md) 2>&1"]
     with open(os.path.join(d, 'transcript.jsonl'), 'w') as f:
         for c in cmds:
@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run([sys.executable, os.path.join(CR, 'runmeta.py'), 'luna', d], check=True)
     m = json.load(open(os.path.join(d, 'meta.json')))
     check('F3 skills named in `;`, `&&`, quoted and parenthesized commands are all counted',
-          m['skills_loaded'] == ['hildegard', 'hildegard-art', 'hildegard-sound', 'hildegard-web'], m['skills_loaded'])
+          m['skills_loaded'] == ['hildegard', 'hildegard-art', 'hildegard-design', 'hildegard-sound'], m['skills_loaded'])
     check('F3 a reference path loses its pipe', m['references_read'] == ['hildegard-art/references/color.md'], m['references_read'])
 
 # ---- fake claude for respond.sh --------------------------------------------------------------------------------------
@@ -465,7 +465,7 @@ with tempfile.TemporaryDirectory() as ev:
     shutil.rmtree(os.path.join(ev, 'judge'), ignore_errors=True)
     seen.clear()
     cites = {'none': 'The bake sale is on Saturday at nine, in the church hall, and every pie is five dollars, see the apple pie.',
-             'main': ('Per .agents/skills/hildegard-film/references/video-editing.md and skills/hildegard-art/SKILL.md, from the hildegard-web skill and the sheet '
+             'main': ('Per .agents/skills/hildegard-film/references/video-editing.md and skills/hildegard-art/SKILL.md, from the hildegard-design skill and the sheet '
                       'in prose-craft.md: the bake sale is on Saturday at nine, in the church hall, and every pie is five dollars.')}
     ref_dir = os.path.join(ev, 'skills-main-abc', 'skills', 'hildegard-art', 'references')
     os.makedirs(ref_dir)
@@ -489,7 +489,7 @@ with tempfile.TemporaryDirectory() as ev:
         check('F11 the leak scan fails on a reference file name that is left', False)
     except SystemExit as e:
         check('F11 the leak scan fails on a reference file name that is left', 'leak' in str(e), e)
-    for t in ('see skills/hildegard-art', 'the hildegard-web skill', 'SKILL.md'):
+    for t in ('see skills/hildegard-art', 'the hildegard-design skill', 'SKILL.md'):
         open(os.path.join(left, 'A.md'), 'w').write(t)
         try:
             judge.scan(left, ('none', 'main'))

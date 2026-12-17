@@ -193,14 +193,15 @@ describe('the skill packs', () => {
       'hildegard-print/scripts/print_kit.py',
       'hildegard-print/scripts/review_mesh.py',
     ]);
-    // The web skill carries its templates, so an app with only the skill can start from one.
-    const web = [...unzip(readFileSync(join(out, 'skill-hildegard-web.zip'))).keys()].sort();
-    expect(web).toEqual(
-      expect.arrayContaining(['hildegard-web/SKILL.md', 'hildegard-web/references/tokens.css']),
+    // The design skill carries its references and scripts so it works alone.
+    const design = [...unzip(readFileSync(join(out, 'skill-hildegard-design.zip'))).keys()].sort();
+    expect(design).toEqual(
+      expect.arrayContaining([
+        'hildegard-design/SKILL.md',
+        'hildegard-design/references/editorial-heroes.md',
+        'hildegard-design/scripts/check_design.py',
+      ]),
     );
-    for (const t of ['atelier', 'gathering', 'hearth', 'journal', 'ledger', 'manual', 'parish', 'practice'])
-      for (const f of ['index.html', 'styles.css', 'template.json'])
-        expect(web).toContain(`hildegard-web/templates/${t}/${f}`);
   });
 
   it('writes the same bytes for the same files', () => {

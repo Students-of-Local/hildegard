@@ -27,7 +27,7 @@ import { icons, skillNames, tree, zip } from './pack-skills.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-export const SITE = 'https://dbaney.com/hildegard/';
+export const SITE = 'https://students-of-local.github.io/hildegard/';
 export const URLS = {
   website: SITE,
   privacy: `${SITE}privacy/`,
@@ -76,7 +76,6 @@ export const CLAUDE = {
     'hildegard-photo-edit',
     'hildegard-print',
     'hildegard-video-edit',
-    'hildegard-web',
   ],
   description:
     'Craft skills for serious creative work: writing, web and interface design, photo and video editing, recording cleanup, 3D models and parts to print drawn in code, and a make, check, refine loop. Instructions only.',
@@ -108,8 +107,6 @@ export const CLAUDE = {
       'working parts to 3D print: sized from a photo or listing, fits checked, sliced, handed over with a print sheet.',
     'hildegard-video-edit':
       'professional video editing with FFmpeg: cut, trim, grade, caption, reframe, mix and finish, then check the result.',
-    'hildegard-web':
-      'websites and app screens as real HTML and CSS, checked at phone, tablet and desktop width in light and dark, with eight finished templates.',
   },
 };
 
@@ -184,7 +181,7 @@ To name a skill yourself, type its name after the plugin's, such as \`/hildegard
 
 ## License
 
-AGPL-3.0-only (see LICENSE). The site templates inside hildegard-web are Apache-2.0 (LICENSE-APACHE).
+AGPL-3.0-only (see LICENSE). Web engineering and site templates moved to Students-of-Local/kolbe.
 Source: ${URLS.source} (skills/ there is what this plugin carries).
 `;
 }
@@ -197,7 +194,7 @@ This plugin contains instructions, small Python helper scripts and HTML/CSS/SVG 
 (https://github.com/Students-of-Local/hildegard). It bundles no third-party code, fonts, models or binaries.
 
 - Instructions and helper scripts: AGPL-3.0-only (LICENSE).
-- The site templates under skills/hildegard-web/templates: Apache-2.0 (LICENSE-APACHE), as each file's SPDX line says.
+- Site templates moved to Students-of-Local/kolbe; Apache-2.0 text is retained in LICENSE-APACHE.
 
 The skills tell Claude how to use programs that are not included and are not part of this plugin: FFmpeg
 (LGPL-2.1-or-later or GPL-2.0-or-later, by build), ImageMagick (ImageMagick License), OpenSCAD (GPL-2.0-or-later),
