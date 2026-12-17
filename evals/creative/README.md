@@ -1,7 +1,7 @@
 # Creative eval: do the skills make weak models produce excellent design, video and audio work?
 
-A blind, repeatable head-to-head for the Hildegard skills in design, video, audio and everyday writing. Donovan's bar is
-that even a weak model, given the skills, should turn out amazing designs, video designs, audio work and prose. This eval
+A blind, repeatable head-to-head for the Hildegard skills in design, video, audio and everyday writing. The bar is
+that even a lightweight model (`DeepSeek-V4.1-Flash-1214` and up), given the skills, should turn out amazing designs, video designs, audio work and prose. This eval
 measures that: a cheap model answers a real client brief with no skills (`none`) and with the skills (`main`, or `new` for a
 branch), and Claude Opus, who is not told which is which, picks the better piece. Audio and video-edit scripts are also scored
 by measurement. Run it before and after any change to `skills/` and keep a change only if it wins.

@@ -18,7 +18,7 @@ describe('links to docs pages', () => {
     for (const f of files) {
       const text = readFileSync(f, 'utf8');
       for (const m of text.matchAll(
-        /github\.com\/(?:baney75|Students-of-Local)\/hildegard\/(?:blob|tree)\/main\/(docs\/[\w./-]*\w)/g,
+        /github\.com\/Students-of-Local\/hildegard\/(?:blob|tree)\/main\/(docs\/[\w./-]*\w)/g,
       ))
         if (!existsSync(m[1])) broken.push(`${f}: ${m[1]}`);
       for (const m of text.matchAll(/\]\(((?:\.\.\/)*docs\/[\w./-]*\w)/g)) {

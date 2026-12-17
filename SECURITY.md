@@ -7,7 +7,7 @@ privately.
 ## Reporting
 
 Use [Report a vulnerability](https://github.com/Students-of-Local/hildegard/security/advisories/new) on this repository's
-Security tab, or email donovan@dbaney.com. Say what an attacker can do, and how. You'll get an answer as soon as possible.
+Security tab. Say what an attacker can do, and how. You'll get an answer as soon as possible.
 
 Please don't open a public issue, and don't test against computers that aren't yours.
 

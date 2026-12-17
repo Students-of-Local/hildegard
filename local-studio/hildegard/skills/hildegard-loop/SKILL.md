@@ -16,7 +16,7 @@ First write the brief and pick the `kind` (model, web, image, video or audio), t
 Most generated work fails because nobody looked at it before the next attempt. The loop makes looking the price of
 the next attempt: `scripts/loop.py` takes round two only after round one has been critiqued, and every answer must
 point at the view, frame or check that shows it. Read **hildegard-craft** first; for 3D, **hildegard-3d**; for a part to
-print, **hildegard-3d**, then Gantrel's /plan and /print when the Gantrel plugin is installed; for a website, **hildegard-web**.
+print, **hildegard-3d**, then Dunstan's /plan and /print when the Dunstan plugin is installed; for a website, hop to **Kolbe** (`kolbe-web`).
 
 Run every command from your working folder; the loop keeps its state in `loop.json` there. `<skill>` is this skill's
 folder, so `python3 -B <folder>/scripts/loop.py` reaches the script from anywhere. The checkers need Python
@@ -83,7 +83,7 @@ artifact. The `ok` flag only says the checker ran. For audio, give `seconds` to 
 | image, video, audio | `{"path": "round-1.mp4", "sheet": "sheet-1.jpg", "final": false, "seconds": 8, "audio": true}` then `python3 -B <folder>/scripts/review_media.py spec.json` | the media checks as JSON, and nine frames of a video |
 | variants side by side | `python3 -B <folder>/scripts/contact_sheet.py sheet.png a.png b.png c.png --title "Round 2"` | one labelled sheet to answer "B3" from |
 
-**Web checks.** Render each page at 390, 820 and 1440 px wide, light and dark (the command is in **hildegard-web**),
+**Web checks.** Render each page at 390, 820 and 1440 px wide, light and dark (for full web projects, hop to `Kolbe` / `kolbe-web`),
 then go down these against the screens and the files, `fail` rows first (warn where marked):
 `loads`, `errors`: the page settles and no script throws. `overflow`: nothing wider than the screen. `contrast`: text
 meets WCAG AA. `alt`, `images`: every image has `alt` and loads. `names`, `labels`: every button, link and field has a

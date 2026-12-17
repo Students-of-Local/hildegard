@@ -12,7 +12,7 @@ behind the choices is at the end.
 
 - **About:** Your own AI studio on your own GPU: AI video, voice, characters and 3D, local and private. A free, open
   source alternative to Higgsfield and ElevenLabs for Windows, macOS and Linux, and an MCP server for your AI apps.
-- **Website:** https://dbaney.com/hildegard/
+- **Website:** https://students-of-local.github.io/hildegard/
 - **Topics (20, GitHub's limit):** `ai-video` `video-generation` `text-to-video` `local-ai` `self-hosted`
   `comfyui` `ltx-video` `wan-video` `text-to-speech` `voice-cloning` `generative-ai` `mcp` `mcp-server`
   `open-source-alternative` `higgsfield-alternative` `elevenlabs-alternative` `privacy` `gpu` `tauri` `ai-studio`

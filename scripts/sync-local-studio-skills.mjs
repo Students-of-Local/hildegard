@@ -54,8 +54,8 @@ export const CRAFT = [
 
 /** Skills in skills/ the plugin leaves out, and why. */
 export const LEFT_OUT = {
-  'hildegard-print': 'printing belongs to the Gantrel plugin in Local Studio',
-  'hildegard-openscad': 'printable parts belong to the Gantrel plugin in Local Studio',
+  'hildegard-print': 'printing belongs to the Dunstan plugin in Local Studio',
+  'hildegard-openscad': 'printable parts belong to the Dunstan plugin in Local Studio',
 };
 
 /** Files the plugin carries from elsewhere in the repository, byte for byte. */
@@ -68,13 +68,13 @@ export const FILES = [
 // The Local Studio changes. Everything the plugin's copy says that skills/ doesn't is here.
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Gantrel's commands for printing. Gantrel owns slicing, printer checks and printing in Local Studio. */
+/** Dunstan's commands for printing. Dunstan owns slicing, printer checks and printing in Local Studio. */
 export const GANTREL_COMMANDS = ['/plan', '/print'];
 
 const gantrel = `${GANTREL_COMMANDS.join(' and ')}`;
 
 /** What every printing handoff says in Local Studio. */
-export const GANTREL = `In Local Studio, printing belongs to the Gantrel plugin: when it is installed, use its ${gantrel} commands (Gantrel owns slicing, printer checks and printing). Without Gantrel, hand the person the mesh file (STL or 3MF) and stop there.`;
+export const GANTREL = `In Local Studio, printing belongs to the Dunstan plugin: when it is installed, use its ${gantrel} commands (Dunstan owns slicing, printer checks and printing). Without Dunstan, hand the person the mesh file (STL or 3MF) and stop there.`;
 
 /**
  * What a skill without an In Local Studio block says about `<folder>`. A Local Studio plugin folder is never written
@@ -95,9 +95,9 @@ const fromWorkingFolder = (text) =>
 export const EDITS = [
   {
     file: 'hildegard/SKILL.md',
-    why: 'printing goes to Gantrel; hildegard-print is not in the plugin',
+    why: 'printing goes to Dunstan; hildegard-print is not in the plugin',
     find: '| 3D printing: an STL to check, slicer settings, a print that failed | **hildegard-print** |\n| A parametric part in OpenSCAD: bracket, hook, case, mount | **hildegard-openscad** |\n',
-    replace: `| 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Gantrel's ${gantrel} when the Gantrel plugin is installed, else hand over the mesh |\n`,
+    replace: `| 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Dunstan's ${gantrel} when the Dunstan plugin is installed, else hand over the mesh |\n`,
   },
   {
     file: 'hildegard-3d/SKILL.md',
@@ -107,15 +107,15 @@ export const EDITS = [
   },
   {
     file: 'hildegard-3d/SKILL.md',
-    why: 'printing goes to Gantrel; hildegard-print is not in the plugin',
+    why: 'printing goes to Dunstan; hildegard-print is not in the plugin',
     find: '  A part that has to work (a replacement, a bracket, a clip, anything measured off a photo or a listing) follows\n  **hildegard-print**: evidence for every dimension, fits measured, every round sliced, a print sheet at the end.\n',
     replace: `  A part that has to work (a replacement, a bracket, a clip, anything measured off a photo or a listing) needs\n  evidence for every dimension and its fits measured.\n- **Slicing and printing:** ${GANTREL}\n`,
   },
   {
     file: 'hildegard-loop/SKILL.md',
-    why: 'printing goes to Gantrel; hildegard-print is not in the plugin',
-    find: '**hildegard-3d**; for a part to\nprint, **hildegard-print**; for a website',
-    replace: `**hildegard-3d**; for a part to\nprint, **hildegard-3d**, then Gantrel's ${gantrel} when the Gantrel plugin is installed; for a website`,
+    why: 'printing goes to Dunstan; hildegard-print is not in the plugin',
+    find: '**hildegard-3d**; for a part to\nprint, **hildegard-print** (or **Dunstan** for hardware/CAD); for a website',
+    replace: `**hildegard-3d**; for a part to\nprint, **hildegard-3d**, then Dunstan's ${gantrel} when the Dunstan plugin is installed; for a website`,
   },
   {
     file: 'hildegard-blog/SKILL.md',

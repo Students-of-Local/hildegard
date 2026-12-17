@@ -18,8 +18,8 @@ new or empty folder, or one it marked itself (`.hildegard-listing-generated`), a
 ## The legal pages
 
 Every store asks for a privacy policy and terms of service URL. Both were approved on November 7, 2026, and are served
-at `https://dbaney.com/hildegard/privacy/` and `https://dbaney.com/hildegard/terms/` (from `site/privacy/` and
-`site/terms/`, copied into the dbaney.com site's `hildegard/` folder). The contact is support@dbaney.com. The terms name
+at `https://students-of-local.github.io/hildegard/privacy/` and `https://students-of-local.github.io/hildegard/terms/` (from `site/privacy/` and
+`site/terms/`). The public contact is `https://github.com/Students-of-Local/hildegard/issues`. The terms name
 no governing law. A change to either page changes its "Last updated" date; `test/listing.test.ts` fails if a
 draft banner, an `[Owner: ...]` blank or `noindex` comes back. If the site moves, change `URLS` at the top of
 `scripts/pack-listing.mjs`.

@@ -78,7 +78,7 @@ model can be made and saved from any Python, including a chatbot's.
 
 Use [Baku layer proofs](references/baku.md) and `scripts/layers.js` to compare named parts in place.
 Keep a character’s skeleton, muscle masses and costume separate until the silhouette works in profile.
-For product design, take dimensions and fit decisions from engineering. Gantrel’s Backplane envelope
+For product design, take dimensions and fit decisions from engineering. Dunstan’s Backplane envelope
 report can stage a color-coded tray in a fresh scene. Keep that study separate from the final meshes.
 
 ### Blender by script

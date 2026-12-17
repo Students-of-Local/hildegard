@@ -61,10 +61,9 @@ green: no `--admin`, no `gh api .../pulls/<n>/merge`, no direct push to `main`, 
    (from the review brief, not today's `origin/main`). A fix after a SHIP is a new head: review it first. Who sets it:
    - Tier 1: the author's agent, after the tier's one check passes (`tools/rsi_gate.py` for an rsi PR).
    - Tiers 2 and 3: the author's agent once the rule holds.
-   - Donovan, for `donovan_merges: true`, a tier 3 change with an open critical or high finding, or a tier 2 or 3
-     change settled with any `disputed:` answer (skill Settled: "or Donovan after round 2"). An agent may do it only
-     under his dated written authority for that PR, quoted in the PR body. That Donovan override is the only
-     exception to the merge rule.
+   - The repository owner, for `owner_merges: true`, a tier 3 change with an open critical or high finding, or a tier 2 or 3
+     change settled with any `disputed:` answer. An agent may do it only under dated written authority for that PR,
+     quoted in the PR body. That owner override is the only exception to the merge rule.
 
    ```sh
    gh api repos/Students-of-Local/hildegard/statuses/$H -f state=success -f context=baney-review \

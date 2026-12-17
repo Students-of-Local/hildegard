@@ -147,7 +147,7 @@ export async function proof({ bpy, Vector, ba }, groups, folder) {
 
 // The report is data only. Numeric filenames and actual Blender object names stay independent of labels.
 export function trayBoxes({ fit, outer_mm: outer, bosses }) {
-  if (fit?.schema !== 'gantrel.fit.v1' || !Array.isArray(fit.parts)) throw Error('Expected gantrel.fit.v1');
+  if (fit?.schema !== 'dunstan.fit.v1' || !Array.isArray(fit.parts)) throw Error('Expected dunstan.fit.v1');
   if (fit.missing?.length || fit.unknown?.length) throw Error('Resolve incomplete footprint coverage first');
   const boxes = [];
   function box(layer, name, min, max) {

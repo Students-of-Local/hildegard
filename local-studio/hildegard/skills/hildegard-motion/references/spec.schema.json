@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/baney75/hildegard/skills/hildegard-motion/references/spec.schema.json",
+  "$id": "https://github.com/Students-of-Local/hildegard/skills/hildegard-motion/references/spec.schema.json",
   "title": "Hildegard motion spec",
   "type": "object",
   "additionalProperties": false,

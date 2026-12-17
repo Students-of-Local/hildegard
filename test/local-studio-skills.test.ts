@@ -322,13 +322,13 @@ describe('the Local Studio plugin’s craft skills', { timeout: 60_000 }, () => 
       expect(FIRST[s].join('\n'), s).toContain('python3 -B <folder>/scripts/<name>.py');
   });
 
-  it('hand printing to Gantrel, else the mesh', () => {
-    expect(GANTREL).toContain('Gantrel');
+  it('hand printing to Dunstan, else the mesh', () => {
+    expect(GANTREL).toContain('Dunstan');
     expect(GANTREL).toMatch(/mesh file/);
     for (const c of GANTREL_COMMANDS) expect(GANTREL).toContain(c);
     for (const s of ['hildegard', 'hildegard-3d', 'hildegard-loop']) {
       const text = readFileSync(join(plugin, 'skills', s, 'SKILL.md'), 'utf8');
-      expect(text, s).toContain('Gantrel');
+      expect(text, s).toContain('Dunstan');
       for (const c of GANTREL_COMMANDS) expect(text, s).toContain(c);
     }
   });

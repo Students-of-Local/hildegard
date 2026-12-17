@@ -32,7 +32,7 @@ const vendored = [
 let out = `# Third-party notices
 
 Hildegard includes the following code and fonts. The [documentary kit](tools/documentary/plutarch/) and its tests retain
-[Donovan Baney’s MIT license](tools/documentary/LICENSE). The [documentary fonts](tools/documentary/plutarch/fonts/)
+its [MIT license](tools/documentary/LICENSE). The [documentary fonts](tools/documentary/plutarch/fonts/)
 carry their OFL texts beside them. The remaining licenses follow.
 
 `;

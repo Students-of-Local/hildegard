@@ -44,7 +44,7 @@ const RULES = [
     why: 'Runs code fetched from the web.',
     // Hildegard's own signed installer, from its own releases, is how the setup skill installs it.
     unless:
-      /^(curl|wget|irm|iwr)\s+(-[\w-]+\s+)*https:\/\/github\.com\/baney75\/hildegard\/releases\/(latest\/)?download\/install\.(sh|ps1)\s*\|\s*(sh|iex)\b/i,
+      /^(curl|wget|irm|iwr)\s+(-[\w-]+\s+)*https:\/\/github\.com\/Students-of-Local\/hildegard\/releases\/(latest\/)?download\/install\.(sh|ps1)\s*\|\s*(sh|iex)\b/i,
   },
   {
     id: 'secrets',
@@ -91,7 +91,7 @@ const RULES = [
   {
     id: 'link',
     severity: 'review',
-    re: /\bhttps?:\/\/(?!(www\.)?(github\.com\/baney75\/|dbaney\.com\/|huggingface\.co\/|docs\.comfy\.org\/|openscad\.org\/))[^\s)>"']+/i,
+    re: /\bhttps?:\/\/(?!(www\.)?(github\.com\/Students-of-Local\/|students-of-local\.github\.io\/|huggingface\.co\/|docs\.comfy\.org\/|openscad\.org\/))[^\s)>"']+/i,
     why: 'A link to somewhere a maintainer should check.',
   },
   {

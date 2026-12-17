@@ -47,7 +47,7 @@ image and video model.
 | Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, foley, cleanup, mixing, loudness | **hildegard-sound** (free effects: `HG/hildegard-sound/scripts/sfx.mjs`) |
 | A 3D model, sculpture, render or GLB | **hildegard-3d** |
-| 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Gantrel's /plan and /print when the Gantrel plugin is installed, else hand over the mesh |
+| 3D printing, or a part to print: an STL, a bracket, a case | **hildegard-3d**; to print it, Dunstan's /plan and /print when the Dunstan plugin is installed, else hand over the mesh |
 | A browser game, interactive 3D scene, real-time effects | **hildegard-game** |
 | A model change, reference-conditioned generation or comparison against a base model | **hildegard-sound**, Preserve model inputs, then the target craft's own output checks |
 | Iterate an image, video, sound or model round by round until it passes | **hildegard-loop** |
