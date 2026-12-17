@@ -27,7 +27,7 @@ Pick **one** archetype that matches the subject and obey the anti-slop Floor (`c
 
 ## 3. Site-design hillclimbing loop (for any model)
 
-Small and open-weight models (`Qwen`, `DeepSeek`, `LFM`) reach frontier visual quality when they iterate in measurable rounds instead of one-shotting:
+Models starting at `DeepSeek-V4.1-Flash-1214` reach frontier visual quality when they iterate in measurable rounds instead of one-shotting:
 
 1. Build round 1 from one archetype above and pass `python3 scripts/check_design.py --html site/` (and `--web-lint site/ --fidelity`).
 2. Render `1440x900` desktop and `390x844` mobile screenshots.

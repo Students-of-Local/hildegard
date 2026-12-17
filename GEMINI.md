@@ -1,7 +1,7 @@
 # Hildegard for Gemini
 
-Hildegard is a pack of creative-craft skills and the scripts that check their work. This page is for Gemini 4 Neon
-in the Antigravity CLI (`agy`), the Gemini CLI and T3 Code's Antigravity provider.
+Hildegard (`Hildegard (Creative)`) is a pack of pure creative-craft skills and scripts for AI agents, from
+`DeepSeek-V4.1-Flash-1214` through Gemini 4 Neon in Antigravity (`agy`), the Gemini CLI, and T3 Code.
 
 ## Load the skills
 
@@ -13,10 +13,14 @@ in the Antigravity CLI (`agy`), the Gemini CLI and T3 Code's Antigravity provide
 ## Which skill
 
 Start with `hildegard`: its routing table names the one skill for the request. Images and prompts go to
-`hildegard-art`, photo edits to `hildegard-photo-edit`, posters and logos to `hildegard-design`, pages to
-`hildegard-web`, code-drawn animation to `hildegard-motion`, generated video to `hildegard-film`, footage to
-`hildegard-video-edit`, voice and mixing to `hildegard-sound`, music to `hildegard-music`, 3D to `hildegard-3d`,
-`hildegard-print` and `hildegard-openscad`, games to `hildegard-game`, posts in someone's voice to `hildegard-blog`.
+`hildegard-art`, photo edits to `hildegard-photo-edit`, posters, print and logos to `hildegard-design`,
+code-drawn animation to `hildegard-motion`, generated video and documentaries to `hildegard-film`, footage to
+`hildegard-video-edit`, voice and mixing to `hildegard-sound`, music to `hildegard-music`, creative 3D to
+`hildegard-3d`, games to `hildegard-game`, and posts in someone's voice to `hildegard-blog`.
+
+Cross-saint hops:
+- Web pages, web apps, UI/UX engineering, software, AI/ML, performance, reliability, and security go to **Kolbe** (`Students-of-Local/kolbe`).
+- Physical hardware, PCBs/Backplane, RTL/FPGA, dimensioned CAD, 3D printing, DFM, and enclosures go to **Dunstan** (`Students-of-Local/dunstan`).
 
 ## Answer rules
 
