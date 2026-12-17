@@ -50,7 +50,7 @@ image and video model.
 | Fiction, poetry, a script, sermon, speech or personal essay | `references/writing-craft.md` here |
 | Nonfiction, research writing, an academic paper (APA, Chicago, MLA) | `references/nonfiction-academic.md` here |
 | A whole book | `references/books.md` here |
-| Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/method.md` |
+| Serious open-ended work with no brief, or one claim across several media | the Quick path below, then `references/creative-grilling.md` (fast plain-English intake) or `references/method.md` (deep personal work) |
 | Choosing the right workflow for `DeepSeek-V4.1-Flash-1214` through Frontier models, or wiring Hildegard's pre/post enforcement hooks | `references/model-tiers.md` here |
 
 For iterative work, combine the medium’s skill with **hildegard-loop**. Start with `--research`, record the
@@ -62,11 +62,8 @@ the remaining constraint and failed checks. Steps 3 and 6 below hold everywhere.
 
 If you read nothing else, do these steps.
 
-1. **Size the work.** A craft service (remove a background, cut to length, format citations): ask nothing that the
-   request answers and start. Made to a brief (an essay for a prompt, a thumbnail, an intro): at most two questions,
-   only ones that change the result. The user's own serious work (a painting, a song, a novel, a sermon): the
-   interview in `references/method.md`, one question per message, four to seven in all. If they say "just make it",
-   state your reading in one line and go on.
+1. **Size the work and grill cleanly.** A craft service (remove a background, cut to length, format citations): ask nothing that the
+   request answers and start. Ambiguous design, poster, video, or creative requests (especially from non-designers): use `references/creative-grilling.md` (one fast plain-English round of 3 to 5 multiple-choice questions with concrete vibe anchors, recommended defaults, and one deal-breaker question; then show 2 to 3 distinct rough directions on a contact sheet so they pick by sight instead of design jargon). Deep personal works (a novel, sermon, film): `references/method.md`. If they say "just make it", state your defaults in two lines and immediately show 2 distinct drafts.
 2. **Write the constraint line.** Copy every hard requirement from the request into one line: subjects and counts,
    sizes, aspect ratio or length in seconds or words, where text goes, what must not appear, the tools or budget, the
    destination. Every item must survive into the final prompt, file or text.
