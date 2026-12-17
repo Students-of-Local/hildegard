@@ -198,7 +198,9 @@ describe('the skill packs', () => {
     expect(design).toEqual(
       expect.arrayContaining([
         'hildegard-design/SKILL.md',
+        'hildegard-design/references/editorial-heroes.md',
         'hildegard-design/references/poster-craft-distillation.md',
+        'hildegard-design/scripts/check_design.py',
         'hildegard-design/scripts/poster_research.py',
       ]),
     );

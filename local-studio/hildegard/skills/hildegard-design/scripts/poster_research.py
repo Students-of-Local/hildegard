@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -109,7 +111,8 @@ def _quote_query(q: str) -> str:
 
 def build_queries(query: str, limit: int = 5) -> dict[str, object]:
     q = _quote_query(query)
-    safe_term = re.sub(r'["`$\\]', "", (query or "poster").strip()) or "poster"
+    safe_term = re.sub(r"\s+", " ", re.sub(r'["`$\\\x00-\x1f\x7f]', " ", query or "")).strip() or "poster"
+    script_ref = shlex.quote(str(Path(__file__).resolve()))
     return {
         "query": safe_term,
         "lss_search": f'lss search "{safe_term} poster archive cooper hewitt OR moma OR swiss OR wpa"',
@@ -117,12 +120,14 @@ def build_queries(query: str, limit: int = 5) -> dict[str, object]:
         "loc_wpa_api": f"https://www.loc.gov/collections/works-progress-administration-posters/?fo=json&q={q}&c={limit}",
         "pipe_example": (
             f'curl -fsSL "https://openaccess-api.clevelandart.org/api/artworks/?q={q}+poster&cc0=1&has_image=1&limit={limit}" '
-            "| python3 scripts/poster_research.py distill --archive cma --json"
+            f"| python3 -B {script_ref} distill --archive cma --json"
         ),
     }
 
 
-def parse_cma_response(payload: dict[str, object]) -> list[dict[str, object]]:
+def parse_cma_response(payload: object) -> list[dict[str, object]]:
+    if not isinstance(payload, dict):
+        raise ValueError("CMA payload must be a JSON object")
     rows: list[dict[str, object]] = []
     for item in payload.get("data", []) if isinstance(payload.get("data"), list) else []:
         if not isinstance(item, dict):
@@ -133,7 +138,7 @@ def parse_cma_response(payload: dict[str, object]) -> list[dict[str, object]]:
             "archive": "cleveland-museum-of-art",
             "title": str(item.get("title") or "").strip(),
             "date": str(item.get("creation_date") or "").strip(),
-            "license": str(item.get("share_license_status") or "CC0").strip(),
+            "license": str(item.get("share_license_status") or "").strip() or "unknown",
             "url": str(item.get("url") or "").strip(),
             "image_url": str(web_img.get("url") or "").strip(),
             "usage_note": "Study grid, silhouette, and hierarchy only; verify CC0 status on record before reuse.",
@@ -141,7 +146,9 @@ def parse_cma_response(payload: dict[str, object]) -> list[dict[str, object]]:
     return rows
 
 
-def parse_loc_wpa_response(payload: dict[str, object]) -> list[dict[str, object]]:
+def parse_loc_wpa_response(payload: object) -> list[dict[str, object]]:
+    if not isinstance(payload, dict):
+        raise ValueError("LOC WPA payload must be a JSON object")
     rows: list[dict[str, object]] = []
     for item in payload.get("results", []) if isinstance(payload.get("results"), list) else []:
         if not isinstance(item, dict):
@@ -159,57 +166,141 @@ def parse_loc_wpa_response(payload: dict[str, object]) -> list[dict[str, object]
     return rows
 
 
-def audit_brief(spec: dict[str, object]) -> dict[str, object]:
+def _parse_float(value: object) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
+def _parse_int(value: object) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        return int(value)
+    return None
+
+
+def _distinct_nonempty(values: object) -> tuple[list[str], bool]:
+    if not isinstance(values, list):
+        return [], False
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    valid = True
+    for item in values:
+        text = str(item).strip() if isinstance(item, str) else ""
+        if not text:
+            valid = False
+            continue
+        norm = text.lower()
+        if norm in seen:
+            valid = False
+            continue
+        seen.add(norm)
+        cleaned.append(text)
+    return cleaned, valid
+
+
+def audit_brief(spec: object) -> dict[str, object]:
+    if not isinstance(spec, dict):
+        return {
+            "ok": False,
+            "grammar": "unknown",
+            "checks": [{"id": "spec_object", "ok": False, "detail": "brief must be a JSON object"}],
+        }
     checks: list[dict[str, object]] = []
 
     def add(cid: str, ok: bool, detail: str) -> None:
         checks.append({"id": cid, "ok": bool(ok), "detail": detail})
 
-    school = str(spec.get("grammar") or "swiss").strip().lower()
-    canon = CANON.get(school, CANON["swiss"])
+    raw_grammar = spec.get("grammar")
+    school = str(raw_grammar).strip().lower() if isinstance(raw_grammar, str) and raw_grammar.strip() else "swiss"
+    known = school in CANON
+    add(
+        "grammar_known",
+        known,
+        f"{school} (valid: {', '.join(sorted(CANON.keys()))})",
+    )
+    canon = CANON[school] if known else CANON["swiss"]
 
-    width = int(spec.get("width", 0) or 0)
-    height = int(spec.get("height", 0) or 0)
-    add("canvas_size", width >= 600 and height >= 600, f"{width}x{height} (require >=600x600)")
+    width = _parse_int(spec.get("width"))
+    height = _parse_int(spec.get("height"))
+    size_ok = width is not None and height is not None and width >= 600 and height >= 600
+    add("canvas_size", size_ok, f"{width}x{height} (require integer >=600x600)")
 
-    margin_pct = float(spec.get("safe_margin_pct", 0.0) or 0.0)
+    margin_pct = _parse_float(spec.get("safe_margin_pct"))
     min_margin = float(canon["min_margin_pct"])
-    add("safe_margin", margin_pct >= min_margin, f"{margin_pct:.1f}% (limit >={min_margin:.1f}%)")
+    margin_ok = margin_pct is not None and min_margin <= margin_pct < 40.0
+    add(
+        "safe_margin",
+        margin_ok,
+        f"{margin_pct:.1f}% (limit {min_margin:.1f}%..<40.0%)" if margin_pct is not None else "invalid safe_margin_pct",
+    )
 
-    neg_space = float(spec.get("negative_space_pct", 0.0) or 0.0)
+    neg_space = _parse_float(spec.get("negative_space_pct"))
     min_neg = float(canon["min_negative_space_pct"])
-    add("negative_space", neg_space >= min_neg, f"{neg_space:.1f}% (limit >={min_neg:.1f}%)")
+    neg_ok = neg_space is not None and min_neg <= neg_space <= 100.0
+    add(
+        "negative_space",
+        neg_ok,
+        f"{neg_space:.1f}% (limit {min_neg:.1f}%..100.0%)" if neg_space is not None else "invalid negative_space_pct",
+    )
 
-    fonts = spec.get("fonts") if isinstance(spec.get("fonts"), list) else []
+    fonts, fonts_clean = _distinct_nonempty(spec.get("fonts"))
     max_fonts = int(canon["max_fonts"])
-    add("font_budget", 1 <= len(fonts) <= max_fonts, f"{len(fonts)} fonts (limit 1..{max_fonts})")
+    add(
+        "font_budget",
+        fonts_clean and 1 <= len(fonts) <= max_fonts,
+        f"{len(fonts)} distinct fonts (limit 1..{max_fonts}, no blanks/duplicates)",
+    )
 
-    colors = spec.get("colors") if isinstance(spec.get("colors"), list) else []
+    colors, colors_clean = _distinct_nonempty(spec.get("colors"))
     max_colors = int(canon["max_colors"])
-    add("color_budget", 2 <= len(colors) <= max_colors, f"{len(colors)} inks (limit 2..{max_colors})")
+    add(
+        "color_budget",
+        colors_clean and 2 <= len(colors) <= max_colors,
+        f"{len(colors)} distinct inks (limit 2..{max_colors}, no blanks/duplicates)",
+    )
 
-    head_px = float(spec.get("headline_px", 0.0) or 0.0)
-    body_px = float(spec.get("body_px", 0.0) or 0.0)
-    ratio = (head_px / body_px) if body_px > 0 else 0.0
+    head_px = _parse_float(spec.get("headline_px"))
+    body_px = _parse_float(spec.get("body_px"))
+    ratio = (head_px / body_px) if (head_px is not None and body_px is not None and body_px > 0) else 0.0
     min_ratio = float(canon["min_scale_ratio"])
-    add("scale_hierarchy", ratio >= min_ratio, f"{ratio:.2f}:1 (limit >={min_ratio:.1f}:1)")
+    scale_ok = head_px is not None and body_px is not None and head_px >= 24.0 and body_px >= 10.0 and ratio >= min_ratio
+    add(
+        "scale_hierarchy",
+        scale_ok,
+        f"{ratio:.2f}:1 (head={head_px}px >=24, body={body_px}px >=10, ratio >={min_ratio:.1f}:1)",
+    )
 
     copy_lines = spec.get("copy_deck") if isinstance(spec.get("copy_deck"), list) else []
-    joined = " ".join(str(x) for x in copy_lines)
+    joined = " ".join(str(x).strip() for x in copy_lines if isinstance(x, str) and str(x).strip())
     slop_hit = SLOP_PHRASES_RE.search(joined)
     add(
         "copy_deck_clean",
-        bool(copy_lines) and slop_hit is None,
-        "clean copy deck" if (copy_lines and not slop_hit) else "empty copy_deck or slop filler phrase detected",
+        bool(joined) and slop_hit is None,
+        "clean copy deck" if (joined and not slop_hit) else "empty copy_deck or slop filler phrase detected",
     )
 
-    focal_pct = float(spec.get("focal_area_pct", 0.0) or 0.0)
-    typographic_only = bool(spec.get("typographic_only", False))
-    add(
-        "focal_weight",
-        typographic_only or focal_pct >= 33.0,
-        "typographic-only composition" if typographic_only else f"focal={focal_pct:.1f}% (limit >=33% or typographic_only=true)",
-    )
+    focal_pct = _parse_float(spec.get("focal_area_pct"))
+    typographic_only = spec.get("typographic_only") is True
+    if typographic_only:
+        focal_ok = True
+        focal_detail = "typographic-only composition"
+    else:
+        combined_ok = neg_space is not None and focal_pct is not None and (neg_space + focal_pct) <= 100.0
+        focal_ok = focal_pct is not None and 33.0 <= focal_pct <= 100.0 and combined_ok
+        focal_detail = (
+            f"focal={focal_pct:.1f}% (limit 33.0%..100.0% and negative_space+focal<=100%)"
+            if focal_pct is not None
+            else "invalid focal_area_pct"
+        )
+    add("focal_weight", focal_ok, focal_detail)
 
     ok = all(c["ok"] for c in checks)
     return {"ok": ok, "grammar": school, "checks": checks}
@@ -263,9 +354,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "distill":
-        raw = args.input.read_text(encoding="utf-8") if args.input else sys.stdin.read()
-        data = json.loads(raw)
-        rows = parse_cma_response(data) if args.archive == "cma" else parse_loc_wpa_response(data)
+        try:
+            raw = args.input.read_text(encoding="utf-8") if args.input else sys.stdin.read()
+            data = json.loads(raw)
+            rows = parse_cma_response(data) if args.archive == "cma" else parse_loc_wpa_response(data)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            err = {"ok": False, "error": str(exc)}
+            print(json.dumps(err, indent=2) if args.json else f"ERROR: {exc}", file=sys.stderr)
+            return 1
         if args.json:
             print(json.dumps({"archive": args.archive, "count": len(rows), "results": rows}, indent=2))
         else:
@@ -274,7 +370,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "audit-brief":
-        data = json.loads(args.spec.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(args.spec.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            err = {"ok": False, "error": str(exc)}
+            print(json.dumps(err, indent=2) if args.json else f"ERROR: {exc}", file=sys.stderr)
+            return 1
         res = audit_brief(data)
         if args.json:
             print(json.dumps(res, indent=2))
