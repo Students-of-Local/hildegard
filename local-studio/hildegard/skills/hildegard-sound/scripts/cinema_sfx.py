@@ -168,11 +168,15 @@ def synthesize_preset(
     right_seed = mono + 0.03 * _one_pole_hp(noise_r, 1200.0) * np.minimum(1.0, np.abs(mono) * 3.0)
     right = _space_reverb(right_seed, min(1.0, room_size * 1.08))
 
-    target_peak = 0.32 if preset == "room_ambience" else 0.88
+    # Apply intensity to output headroom and harmonic saturation drive AFTER peak normalization
+    # so --intensity genuinely controls dynamics while clamping below -0.8 dBFS (~0.91 linear).
+    base_ceiling = 0.34 if preset == "room_ambience" else 0.88
+    norm_intensity = max(0.2, min(1.2, intensity))
+    target_peak = min(0.89, base_ceiling * (0.28 + 0.62 * norm_intensity))
+    drive = 0.85 + 1.15 * norm_intensity
     peak = max(1e-6, float(max(np.max(np.abs(left)), np.max(np.abs(right)))))
-    scale = target_peak / peak
-    left = np.tanh(left * scale * 1.05) * (target_peak / math.tanh(target_peak * 1.05))
-    right = np.tanh(right * scale * 1.05) * (target_peak / math.tanh(target_peak * 1.05))
+    left = np.tanh((left / peak) * drive) / math.tanh(drive) * target_peak
+    right = np.tanh((right / peak) * drive) / math.tanh(drive) * target_peak
     return left, right
 
 

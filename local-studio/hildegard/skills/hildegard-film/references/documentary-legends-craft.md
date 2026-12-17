@@ -64,3 +64,29 @@ python3 -B <folder>/scripts/check_documentary.py --video doc.mp4 --spec doc.json
 ```
 
 Open `doc-sheet.jpg` and judge it honestly as a viewer: if any frame looks like programmer clipart, flat boxes, mismatched styles, or cramped text, replace the weak asset and re-render before handing it over.
+
+---
+
+## 6. Canonical `doc.json` Schema (Required Palette Keys & Relative Image Paths)
+
+Run `node "$HG/hildegard-motion/scripts/build_doc_scene.mjs" --schema` to print the live JSON skeleton. Every image field (`backdrop_image`, `layers[].image`, `map_image`, `pawns[].portrait_image`, `left.image`, `right.image`) must be either a relative path inside the `doc.json` directory (`.png`, `.jpg`, `.jpeg`, `.webp`, `.svg`) or a valid base64 `data:image/...` URI. `art_bible.palette` accepts only canonical keys (`bg`, `surface`, `ink`, `accent`, `secondary` — at least 3 valid 6-digit hex colors):
+
+```json
+{
+  "size": "1920x822",
+  "fps": 30,
+  "title": "Documentary Title",
+  "art_bible": {
+    "aspect": "2.33:1",
+    "style": "hand-inked matte gouache plates, warm paper grain, directional key light",
+    "palette": { "bg": "#12151b", "surface": "#eadfce", "ink": "#181614", "accent": "#c44b2b", "secondary": "#d4a048" }
+  },
+  "scenes": [
+    { "id": "c1", "kind": "chapter_card", "duration": 2.2, "title": "OPENING", "subtitle": "PLACE | YEAR" },
+    { "id": "p1", "kind": "parallax", "duration": 3.5, "layers": [{ "z": 0.5, "image": "plates/scene1.jpg" }, { "z": 0.9, "overlay": "light_shafts" }] },
+    { "id": "m1", "kind": "tilted_map", "duration": 3.5, "map_image": "plates/relief_map.jpg", "title": "THEATER" },
+    { "id": "s1", "kind": "split_panel", "duration": 3.2, "left": { "label": "LEFT", "image": "plates/left.jpg" }, "right": { "label": "RIGHT", "image": "plates/right.jpg" } },
+    { "id": "a1", "kind": "archival_doc", "duration": 3.4, "heading": "DISPATCH", "lines": ["Verified quote line."], "source": "Source: Verified Archive" }
+  ]
+}
+```

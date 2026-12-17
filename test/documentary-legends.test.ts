@@ -145,6 +145,98 @@ test('build_doc_scene.mjs rejects programmer-art scenes missing real image plate
     });
     assert.notEqual(r2.status, 0);
     assert.match(r2.stderr, /map_image/);
+
+    // security-blast-F1: reject XSS / CSS breakout in font_head
+    const badFont = join(dir, 'bad_font.json');
+    writeFileSync(
+      badFont,
+      JSON.stringify({
+        title: 'Bad Font',
+        art_bible: {
+          aspect: '2.33:1',
+          style: 'gouache',
+          palette: { bg: '#111111', surface: '#eeeeee', ink: '#121212', accent: '#c44b2b' },
+          font_head: '</style><script>alert(1)</script><style>',
+        },
+        scenes: [{ id: 'c1', kind: 'chapter_card', duration: 2, title: 'T' }],
+      }),
+    );
+    const rFont = spawnSync(process.execPath, [buildDocScene, badFont, join(dir, 'out3.html')], {
+      encoding: 'utf8',
+    });
+    assert.notEqual(rFont.status, 0);
+    assert.match(rFont.stderr, /disallowed characters/);
+
+    // security-blast-F2: reject path traversal and absolute image paths
+    const badPath = join(dir, 'bad_path.json');
+    writeFileSync(
+      badPath,
+      JSON.stringify({
+        title: 'Bad Path',
+        art_bible: {
+          aspect: '2.33:1',
+          style: 'gouache',
+          palette: { bg: '#111111', surface: '#eeeeee', ink: '#121212', accent: '#c44b2b' },
+        },
+        scenes: [{ id: 'm1', kind: 'tilted_map', duration: 3, map_image: '../../etc/passwd', title: 'X' }],
+      }),
+    );
+    const rPath = spawnSync(process.execPath, [buildDocScene, badPath, join(dir, 'out4.html')], {
+      encoding: 'utf8',
+    });
+    assert.notEqual(rPath.status, 0);
+    assert.match(rPath.stderr, /escapes|not found|extension/i);
+
+    // architect-F1: reject unknown palette keys instead of silently dropping colors
+    const badPal = join(dir, 'bad_pal.json');
+    writeFileSync(
+      badPal,
+      JSON.stringify({
+        title: 'Bad Palette',
+        art_bible: {
+          aspect: '2.33:1',
+          style: 'gouache',
+          palette: { background: '#111111', parchment: '#eeeeee', crimson: '#c44b2b' },
+        },
+        scenes: [{ id: 'c1', kind: 'chapter_card', duration: 2, title: 'T' }],
+      }),
+    );
+    const rPal = spawnSync(process.execPath, [buildDocScene, badPal, join(dir, 'out5.html')], {
+      encoding: 'utf8',
+    });
+    assert.notEqual(rPal.status, 0);
+    assert.match(rPal.stderr, /unknown key/);
+
+    // spec-standards-F3 / security-blast-F3: accept >400-char base64 data URI and relative disk PNG cleanly
+    const longDataUri = `data:image/png;base64,${'A'.repeat(600)}`;
+    const platePath = join(dir, 'plate.png');
+    writeFileSync(platePath, Buffer.from(TINY_PNG.split(',')[1], 'base64'));
+    const realPlates = join(dir, 'real_plates.json');
+    writeFileSync(
+      realPlates,
+      JSON.stringify({
+        title: 'Long URI and Disk Plate',
+        art_bible: {
+          aspect: '2.33:1',
+          style: 'gouache',
+          palette: { bg: '#111111', surface: '#eeeeee', ink: '#121212', accent: '#c44b2b' },
+        },
+        scenes: [
+          { id: 'p1', kind: 'parallax', duration: 3, layers: [{ z: 0.5, image: longDataUri }] },
+          { id: 'm1', kind: 'tilted_map', duration: 3, map_image: 'plate.png', title: 'M' },
+        ],
+      }),
+    );
+    const outReal = join(dir, 'real_plates.html');
+    const rReal = spawnSync(process.execPath, [buildDocScene, realPlates, outReal], { encoding: 'utf8' });
+    assert.equal(rReal.status, 0, rReal.stderr);
+    const htmlReal = readFileSync(outReal, 'utf8');
+    assert.match(htmlReal, /const depth = 1\.65 - dy \* sinT;/);
+    assert.match(
+      htmlReal,
+      /function renderSplitPanel\(sc, p\) \{\n {2}ctx\.fillStyle = PAL\.bg;\n {2}ctx\.fillRect\(0, 0, W, H\);/,
+    );
+    assert.ok(htmlReal.includes(longDataUri), 'long data URI must not be truncated');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -279,6 +371,58 @@ test('cinema_sfx.py synthesizes universal parametric 48kHz stereo WAV presets wi
       assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF');
       assert.ok(bytes.length > 48000);
     }
+
+    // spec-standards-F4: --intensity must measurably change output peak/RMS dynamics
+    const lowPath = join(dir, 'low.wav');
+    const highPath = join(dir, 'high.wav');
+    const rLow = spawnSync(
+      py,
+      [
+        '-B',
+        cinemaSfx,
+        '--preset',
+        'heavy_impact',
+        '--out',
+        lowPath,
+        '--duration',
+        '0.5',
+        '--intensity',
+        '0.2',
+        '--seed',
+        '9',
+      ],
+      { encoding: 'utf8' },
+    );
+    const rHigh = spawnSync(
+      py,
+      [
+        '-B',
+        cinemaSfx,
+        '--preset',
+        'heavy_impact',
+        '--out',
+        highPath,
+        '--duration',
+        '0.5',
+        '--intensity',
+        '1.2',
+        '--seed',
+        '9',
+      ],
+      { encoding: 'utf8' },
+    );
+    assert.equal(rLow.status, 0, rLow.stderr);
+    assert.equal(rHigh.status, 0, rHigh.stderr);
+    const lowInfo = JSON.parse(rLow.stdout);
+    const highInfo = JSON.parse(rHigh.stdout);
+    assert.ok(
+      highInfo.peak_dbfs > lowInfo.peak_dbfs + 3.0,
+      `intensity did not scale peak: ${lowInfo.peak_dbfs} vs ${highInfo.peak_dbfs}`,
+    );
+    assert.ok(
+      highInfo.rms_dbfs > lowInfo.rms_dbfs + 3.0,
+      `intensity did not scale rms: ${lowInfo.rms_dbfs} vs ${highInfo.rms_dbfs}`,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

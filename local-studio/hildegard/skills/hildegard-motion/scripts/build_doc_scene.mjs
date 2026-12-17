@@ -18,11 +18,22 @@
 //
 //   node build_doc_scene.mjs doc.json out.html
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, extname, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const FONT_ALLOW_RE = /^[A-Za-z0-9 ,"'_-]+$/;
+const DATA_IMG_RE = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+const ALLOWED_IMG_EXTS = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.webp', 'image/webp'],
+  ['.svg', 'image/svg+xml'],
+]);
+const ALLOWED_PALETTE_KEYS = new Set(['bg', 'surface', 'ink', 'accent', 'secondary']);
+const MAX_IMG_BYTES = 24 * 1024 * 1024;
 const SCENE_KINDS = new Set(['chapter_card', 'parallax', 'tilted_map', 'split_panel', 'archival_doc']);
 const PARTICLE_KINDS = new Set(['none', 'smoke', 'dust', 'embers', 'snow', 'blossoms', 'rain']);
 const OVERLAY_KINDS = new Set([
@@ -61,27 +72,58 @@ function checkHex(v, name, fallback) {
   return s;
 }
 
-function inlineImage(imgPath, baseDir, fieldName, required = false) {
-  if (!imgPath) {
-    if (required)
+function checkFont(v, name, fallback) {
+  const s = v === undefined || v === null ? fallback : str(v, name, 120, true);
+  if (!FONT_ALLOW_RE.test(s)) {
+    fail(`${name} contains disallowed characters (allowed: letters, digits, spaces, commas, quotes, _, -)`);
+  }
+  return s;
+}
+
+function inlineImage(rawVal, baseDir, fieldName, required = false) {
+  if (rawVal === undefined || rawVal === null || rawVal === '') {
+    if (required) {
       fail(
         `${fieldName} is required (real art-directed image plate or Blender render; never programmer-art boxes)`,
       );
+    }
     return null;
   }
-  if (imgPath.startsWith('data:image/')) return imgPath;
-  const full = resolve(baseDir, imgPath);
-  if (!existsSync(full)) fail(`${fieldName} image not found: ${full}`);
-  const ext = extname(full).toLowerCase().replace('.', '');
-  const mime =
-    ext === 'png'
-      ? 'image/png'
-      : ext === 'webp'
-        ? 'image/webp'
-        : ext === 'svg'
-          ? 'image/svg+xml'
-          : 'image/jpeg';
-  const b64 = readFileSync(full).toString('base64');
+  if (typeof rawVal !== 'string') fail(`${fieldName} must be a string`);
+  const imgPath = rawVal.trim();
+  if (!imgPath) {
+    if (required) fail(`${fieldName} must be non-empty`);
+    return null;
+  }
+  if (imgPath.startsWith('data:')) {
+    if (imgPath.length > Math.ceil((MAX_IMG_BYTES * 4) / 3) + 64) {
+      fail(`${fieldName} data URI exceeds maximum image size`);
+    }
+    if (!DATA_IMG_RE.test(imgPath)) {
+      fail(`${fieldName} data URI must be a valid base64 data:image/(png|jpeg|webp|svg+xml) URI`);
+    }
+    return imgPath;
+  }
+  if (imgPath.length > 400) fail(`${fieldName} file path exceeds 400 characters`);
+  if (isAbsolute(imgPath) || imgPath.startsWith('~')) {
+    fail(`${fieldName} must be a relative path inside the spec directory (absolute paths are rejected)`);
+  }
+  const realBase = realpathSync(resolve(baseDir));
+  const candidate = resolve(realBase, imgPath);
+  if (!existsSync(candidate)) fail(`${fieldName} image not found: ${imgPath}`);
+  const realFull = realpathSync(candidate);
+  const rel = relative(realBase, realFull);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    fail(`${fieldName} escapes the spec directory (path traversal and external symlinks are blocked)`);
+  }
+  const st = statSync(realFull);
+  if (!st.isFile()) fail(`${fieldName} must be a regular file`);
+  if (st.size > MAX_IMG_BYTES) fail(`${fieldName} exceeds ${MAX_IMG_BYTES} byte limit`);
+  const ext = extname(realFull).toLowerCase();
+  const mime = ALLOWED_IMG_EXTS.get(ext);
+  if (!mime)
+    fail(`${fieldName} extension ${ext || '(none)'} not allowed (use .png, .jpg, .jpeg, .webp, or .svg)`);
+  const b64 = readFileSync(realFull).toString('base64');
   return `data:${mime};base64,${b64}`;
 }
 
@@ -102,7 +144,15 @@ export function validateSpec(raw, baseDir = process.cwd()) {
   if (!ab || typeof ab !== 'object' || Array.isArray(ab)) {
     fail('art_bible object is required to lock visual style and prevent AI slop drift');
   }
-  const pal = ab.palette && typeof ab.palette === 'object' ? ab.palette : {};
+  const pal = ab.palette && typeof ab.palette === 'object' && !Array.isArray(ab.palette) ? ab.palette : null;
+  if (!pal)
+    fail('art_bible.palette object is required with canonical keys: bg, surface, ink, accent, secondary');
+  const unknownPalKeys = Object.keys(pal).filter((k) => !ALLOWED_PALETTE_KEYS.has(k));
+  if (unknownPalKeys.length > 0) {
+    fail(
+      `art_bible.palette has unknown key(s): ${unknownPalKeys.join(', ')} (allowed: bg, surface, ink, accent, secondary)`,
+    );
+  }
   const artBible = {
     aspect: str(ab.aspect ?? '2.33:1', 'art_bible.aspect', 24, true),
     style: str(ab.style ?? '', 'art_bible.style', 260, true),
@@ -115,8 +165,8 @@ export function validateSpec(raw, baseDir = process.cwd()) {
     },
     grain: num(ab.grain ?? 0.03, 'art_bible.grain', 0, 0.12),
     vignette: num(ab.vignette ?? 0.3, 'art_bible.vignette', 0, 0.75),
-    font_head: str(ab.font_head ?? 'Georgia, "Times New Roman", serif', 'art_bible.font_head', 120),
-    font_body: str(ab.font_body ?? '"Helvetica Neue", Arial, sans-serif', 'art_bible.font_body', 120),
+    font_head: checkFont(ab.font_head, 'art_bible.font_head', 'Georgia, "Times New Roman", serif'),
+    font_body: checkFont(ab.font_body, 'art_bible.font_body', '"Helvetica Neue", Arial, sans-serif'),
   };
 
   if (!Array.isArray(raw.scenes) || raw.scenes.length === 0) fail('scenes must be a non-empty array');
@@ -142,11 +192,7 @@ export function validateSpec(raw, baseDir = process.cwd()) {
         subtitle: str(s.subtitle ?? '', `scenes[${i}].subtitle`, 100),
         watermark: str(s.watermark ?? 'tapestry', `scenes[${i}].watermark`, 32),
         backdrop_image: s.backdrop_image
-          ? inlineImage(
-              str(s.backdrop_image, `scenes[${i}].backdrop_image`, 400),
-              baseDir,
-              `scenes[${i}].backdrop_image`,
-            )
+          ? inlineImage(s.backdrop_image, baseDir, `scenes[${i}].backdrop_image`)
           : null,
       };
     }
@@ -159,13 +205,7 @@ export function validateSpec(raw, baseDir = process.cwd()) {
       const layers = s.layers.map((l, j) => {
         if (!l || typeof l !== 'object') fail(`scenes[${i}].layers[${j}] must be an object`);
         const z = num(l.z ?? 0.5, `scenes[${i}].layers[${j}].z`, 0.05, 2.0);
-        const imageData = l.image
-          ? inlineImage(
-              str(l.image, `scenes[${i}].layers[${j}].image`, 400),
-              baseDir,
-              `scenes[${i}].layers[${j}].image`,
-            )
-          : null;
+        const imageData = l.image ? inlineImage(l.image, baseDir, `scenes[${i}].layers[${j}].image`) : null;
         if (imageData) realImageCount++;
         const overlay = l.overlay ? str(l.overlay, `scenes[${i}].layers[${j}].overlay`, 40) : null;
         if (!imageData && !overlay) {
@@ -224,21 +264,12 @@ export function validateSpec(raw, baseDir = process.cwd()) {
     }
 
     if (kind === 'tilted_map') {
-      const mapImage = inlineImage(
-        str(s.map_image ?? '', `scenes[${i}].map_image`, 400),
-        baseDir,
-        `scenes[${i}].map_image`,
-        true,
-      );
+      const mapImage = inlineImage(s.map_image, baseDir, `scenes[${i}].map_image`, true);
       const cam = s.camera && typeof s.camera === 'object' ? s.camera : {};
       const pawns = (Array.isArray(s.pawns) ? s.pawns : []).map((pw, k) => ({
         ...pw,
         portrait_image: pw.portrait_image
-          ? inlineImage(
-              str(pw.portrait_image, `scenes[${i}].pawns[${k}].portrait_image`, 400),
-              baseDir,
-              `scenes[${i}].pawns[${k}].portrait_image`,
-            )
+          ? inlineImage(pw.portrait_image, baseDir, `scenes[${i}].pawns[${k}].portrait_image`)
           : null,
       }));
       return {
@@ -267,18 +298,8 @@ export function validateSpec(raw, baseDir = process.cwd()) {
     if (kind === 'split_panel') {
       const left = s.left && typeof s.left === 'object' ? s.left : {};
       const right = s.right && typeof s.right === 'object' ? s.right : {};
-      const leftImg = inlineImage(
-        str(left.image ?? '', `scenes[${i}].left.image`, 400),
-        baseDir,
-        `scenes[${i}].left.image`,
-        true,
-      );
-      const rightImg = inlineImage(
-        str(right.image ?? '', `scenes[${i}].right.image`, 400),
-        baseDir,
-        `scenes[${i}].right.image`,
-        true,
-      );
+      const leftImg = inlineImage(left.image, baseDir, `scenes[${i}].left.image`, true);
+      const rightImg = inlineImage(right.image, baseDir, `scenes[${i}].right.image`, true);
       return {
         ...base,
         angle_deg: num(s.angle_deg ?? -10, `scenes[${i}].angle_deg`, -22, 22),
@@ -385,11 +406,11 @@ function collectImages() {
     if (sc.right && sc.right.image) urls.push(sc.right.image);
     if (sc.pawns) for (const pw of sc.pawns) if (pw.portrait_image) urls.push(pw.portrait_image);
   }
-  return Promise.all(urls.map((u) => new Promise((res) => {
+  return Promise.all(urls.map((u) => new Promise((res, rej) => {
     if (IMG_CACHE.has(u)) return res();
     const im = new Image();
     im.onload = () => { IMG_CACHE.set(u, im); res(); };
-    im.onerror = () => res();
+    im.onerror = () => rej(new Error('Failed to decode inlined image plate'));
     im.src = u;
   })));
 }
@@ -653,7 +674,7 @@ function renderTiltedMap(sc, p) {
     const dx = (u - camX) * 1.35 * zoom;
     const dy = (v - camY) * 1.35 * zoom;
     const yTilt = dy * cosT;
-    const depth = 1.65 + dy * sinT;
+    const depth = 1.65 - dy * sinT;
     const persp = 1.65 / Math.max(0.32, depth);
     return [W * 0.5 + dx * W * 0.72 * persp, H * 0.52 + yTilt * H * 1.05 * persp, persp];
   }
@@ -847,11 +868,13 @@ function renderTiltedMap(sc, p) {
 }
 
 function renderSplitPanel(sc, p) {
+  ctx.fillStyle = PAL.bg;
+  ctx.fillRect(0, 0, W, H);
   const slide = easeOutCubic(clamp(p / 0.32, 0, 1));
   const slant = Math.tan((sc.angle_deg * Math.PI) / 180) * H * 0.5;
   const splitX = lerp(W * 1.12, W * 0.5, slide);
 
-  // Left art-directed plate
+  // Left art-directed plate (center interpolates smoothly from 0.50 -> 0.36 so [0, splitX] stays fully covered)
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(splitX + slant, 0);
@@ -860,8 +883,9 @@ function renderSplitPanel(sc, p) {
   ctx.clip();
   const lIm = IMG_CACHE.get(sc.left.image);
   if (lIm) {
-    const z = lerp(1.02, sc.left.zoom_to, p);
-    ctx.translate(W * 0.32 + sc.left.pan_x * W * p, H * 0.5);
+    const z = lerp(1.06, Math.max(1.16, sc.left.zoom_to), p);
+    const cx = lerp(W * 0.5, W * 0.36, slide) + sc.left.pan_x * W * p;
+    ctx.translate(cx, H * 0.5);
     ctx.scale(z, z);
     ctx.translate(-W * 0.5, -H * 0.5);
     drawCover(ctx, lIm, W, H);
@@ -877,8 +901,9 @@ function renderSplitPanel(sc, p) {
   ctx.clip();
   const rIm = IMG_CACHE.get(sc.right.image);
   if (rIm) {
-    const z = lerp(1.02, sc.right.zoom_to, p);
-    ctx.translate(W * 0.68 + sc.right.pan_x * W * p, H * 0.5);
+    const z = lerp(1.06, Math.max(1.16, sc.right.zoom_to), p);
+    const cx = lerp(W * 0.5, W * 0.64, slide) + sc.right.pan_x * W * p;
+    ctx.translate(cx, H * 0.5);
     ctx.scale(z, z);
     ctx.translate(-W * 0.5, -H * 0.5);
     drawCover(ctx, rIm, W, H);
@@ -967,9 +992,11 @@ function renderArchivalDoc(sc, p) {
   ctx.textAlign = 'left';
   ctx.fillText(sc.heading, -docW * 0.5 + padX, topY + Math.round(docH * 0.115), docW - padX * 2);
 
-  const bodyY = topY + Math.round(docH * 0.27);
-  const lineH = Math.round(docH * 0.115);
-  const bodyPx = Math.round(docW * 0.03);
+  const bodyY = topY + Math.round(docH * 0.25);
+  const footerRuleY = docH * 0.5 - Math.round(docH * 0.155);
+  const availH = Math.max(80, footerRuleY - bodyY - 14);
+  const lineH = Math.min(Math.round(docH * 0.115), Math.floor(availH / Math.max(1, sc.lines.length)));
+  const bodyPx = Math.min(Math.round(docW * 0.03), Math.max(12, Math.floor(lineH * 0.64)));
   const hlProg = easeOutCubic(clamp((p - 0.16) / 0.48, 0, 1));
   ctx.font = '500 ' + bodyPx + 'px ' + SPEC.art_bible.font_head;
   sc.lines.forEach((ln, idx) => {
@@ -1059,7 +1086,79 @@ window.renderAt(Number.isFinite(qT) ? qT : 0);
 
 function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) {
-    process.stdout.write('Usage: node build_doc_scene.mjs <doc.json> <out.html>\n');
+    process.stdout.write(
+      'Usage: node build_doc_scene.mjs <doc.json> <out.html>\n       node build_doc_scene.mjs --schema\n',
+    );
+    process.exit(0);
+  }
+  if (argv.includes('--schema')) {
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          size: '1920x822',
+          fps: 30,
+          title: 'Documentary Title',
+          art_bible: {
+            aspect: '2.33:1',
+            style: 'locked visual medium, line weight, shading, and lighting description',
+            palette: {
+              bg: '#12151b',
+              surface: '#eadfce',
+              ink: '#181614',
+              accent: '#c44b2b',
+              secondary: '#d4a048',
+            },
+            grain: 0.03,
+            vignette: 0.3,
+            font_head: 'Georgia, serif',
+            font_body: 'Helvetica Neue, Arial, sans-serif',
+          },
+          scenes: [
+            {
+              id: 'c1',
+              kind: 'chapter_card',
+              duration: 2.2,
+              title: 'CHAPTER TITLE',
+              subtitle: 'PLACE | YEAR',
+            },
+            {
+              id: 'p1',
+              kind: 'parallax',
+              duration: 3.5,
+              layers: [
+                { z: 0.5, image: 'plates/scene1.png' },
+                { z: 0.9, overlay: 'light_shafts' },
+              ],
+            },
+            {
+              id: 'm1',
+              kind: 'tilted_map',
+              duration: 3.5,
+              map_image: 'plates/relief_map.jpg',
+              title: 'REGION',
+            },
+            {
+              id: 's1',
+              kind: 'split_panel',
+              duration: 3.2,
+              left: { label: 'LEFT', image: 'plates/left.jpg' },
+              right: { label: 'RIGHT', image: 'plates/right.jpg' },
+            },
+            {
+              id: 'a1',
+              kind: 'archival_doc',
+              duration: 3.4,
+              heading: 'DOCUMENT HEADING',
+              lines: ['Verified quote line.'],
+              highlight_line: 0,
+              source: 'Source: Verified Archive',
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    );
     process.exit(0);
   }
   if (argv.length !== 2) fail('expected <doc.json> and <out.html>');

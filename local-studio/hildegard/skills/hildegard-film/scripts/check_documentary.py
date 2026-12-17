@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Pre-render and post-render anti-slop gate for Hildegard animated documentaries and cinema.
 
-Enforces universal studio craft invariants across any genre or subject:
-  - Locked art_bible (aspect ratio, 3..7 hex palette colors, locked visual medium & style)
-  - Real visual plates (refuses programmer-art Canvas/SVG cartoon placeholders on parallax,
-    tilted_map, and split_panel scenes unless --allow-blocking is passed for rough animatics)
+Enforces universal studio craft invariants aligned with build_doc_scene.mjs:
+  - Locked art_bible (aspect ratio, canonical palette keys bg/surface/ink/accent/secondary, style)
+  - Real visual plates (verifies valid base64 data:image URIs or existing local image files
+    confined inside the spec directory; blocks programmer-art placeholder scenes unless
+    --allow-blocking is passed for rough timing animatics)
   - Shot-grammar rotation (no >2 consecutive scenes of the same shot kind)
-  - Real motion / state-change density (blocks static slideshows)
-  - Primary-source provenance on every archival_doc scene
+  - Real motion / state-change density aligned with build_doc_scene.mjs defaults
+  - Primary-source provenance and required fields on every scene kind
   - Post-render frame-to-frame motion delta & blackout audit via ffmpeg
 
 Usage:
@@ -27,7 +28,18 @@ import sys
 from pathlib import Path
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+DATA_IMG_RE = re.compile(r"^data:image/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$")
+ALLOWED_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
+ALLOWED_PALETTE_KEYS = {"bg", "surface", "ink", "accent", "secondary"}
 VALID_KINDS = {"chapter_card", "parallax", "tilted_map", "split_panel", "archival_doc"}
+
+
+def _safe_float(val: object, default: float) -> float | None:
+    if val is None:
+        return default
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    return float(val)
 
 
 def _scene_has_motion(scene: dict) -> bool:
@@ -35,18 +47,50 @@ def _scene_has_motion(scene: dict) -> bool:
     if kind in {"tilted_map", "split_panel", "archival_doc", "chapter_card"}:
         return True
     if kind == "parallax":
-        cam = scene.get("camera") or {}
-        zoom_delta = abs(float(cam.get("zoom_to", 1.0)) - float(cam.get("zoom_from", 1.0)))
-        pan_delta = abs(float(cam.get("pan_x", 0.0))) + abs(float(cam.get("pan_y", 0.0)))
-        pt = scene.get("particles") or {}
-        has_particles = pt.get("kind", "none") != "none" and int(pt.get("density", 0)) > 0
-        has_rack = bool(scene.get("rack_focus"))
+        cam = scene.get("camera") if isinstance(scene.get("camera"), dict) else {}
+        # Align defaults with build_doc_scene.mjs (zoom 1.02->1.12, pan_x -0.04, pan_y -0.01)
+        z_from = _safe_float(cam.get("zoom_from"), 1.02)
+        z_to = _safe_float(cam.get("zoom_to"), 1.12)
+        pan_x = _safe_float(cam.get("pan_x"), -0.04)
+        pan_y = _safe_float(cam.get("pan_y"), -0.01)
+        if z_from is None or z_to is None or pan_x is None or pan_y is None:
+            return False
+        zoom_delta = abs(z_to - z_from)
+        pan_delta = abs(pan_x) + abs(pan_y)
+        pt = scene.get("particles") if isinstance(scene.get("particles"), dict) else {}
+        p_density = _safe_float(pt.get("density"), 40.0 if pt.get("kind", "none") != "none" else 0.0)
+        has_particles = pt.get("kind", "none") != "none" and (p_density or 0.0) > 0
+        has_rack = isinstance(scene.get("rack_focus"), dict)
         return zoom_delta > 0.01 or pan_delta > 0.005 or has_particles or has_rack
     return False
 
 
-def _has_image_ref(val: object) -> bool:
-    return isinstance(val, str) and bool(val.strip())
+def _validate_image_ref(val: object, base_dir: Path) -> str | None:
+    """Returns None when valid, or an error string."""
+    if not isinstance(val, str) or not val.strip():
+        return "missing image reference"
+    s = val.strip()
+    if s.startswith("data:"):
+        return None if DATA_IMG_RE.match(s) else "invalid base64 data:image URI"
+    if len(s) > 400:
+        return "image path exceeds 400 chars"
+    p = Path(s)
+    if p.is_absolute() or s.startswith("~"):
+        return f"absolute image path rejected ({s})"
+    real_base = base_dir.resolve()
+    cand = real_base / p
+    if not cand.exists():
+        return f"image file not found ({s})"
+    real_full = cand.resolve()
+    try:
+        real_full.relative_to(real_base)
+    except ValueError:
+        return f"image path escapes spec directory ({s})"
+    if not real_full.is_file():
+        return f"image path is not a file ({s})"
+    if real_full.suffix.lower() not in ALLOWED_EXTS:
+        return f"unsupported image extension ({real_full.suffix})"
+    return None
 
 
 def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
@@ -60,7 +104,9 @@ def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
     if not isinstance(data, dict):
         return [{"check": "spec_root", "status": "FIX", "detail": "Spec root must be a JSON object"}]
 
-    # 1. Art bible lock
+    base_dir = spec_path.resolve().parent
+
+    # 1. Art bible lock (aligned with build_doc_scene.mjs canonical palette keys)
     ab = data.get("art_bible")
     if not isinstance(ab, dict):
         findings.append({
@@ -69,25 +115,30 @@ def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
             "detail": "Missing art_bible object (required to lock visual style and prevent AI style drift).",
         })
     else:
-        style = str(ab.get("style", "")).strip()
-        aspect = str(ab.get("aspect", "")).strip()
+        style = str(ab.get("style", "")).strip() if isinstance(ab.get("style"), str) else ""
+        aspect = str(ab.get("aspect", "")).strip() if isinstance(ab.get("aspect"), str) else ""
         pal = ab.get("palette") if isinstance(ab.get("palette"), dict) else {}
-        valid_hex = [k for k, v in pal.items() if isinstance(v, str) and HEX_RE.match(v.strip())]
-        bad_hex = [k for k, v in pal.items() if not (isinstance(v, str) and HEX_RE.match(v.strip()))]
-        if not style or not aspect or len(valid_hex) < 3 or bad_hex:
+        unknown_keys = sorted(k for k in pal if k not in ALLOWED_PALETTE_KEYS)
+        valid_hex = [k for k, v in pal.items() if k in ALLOWED_PALETTE_KEYS and isinstance(v, str) and HEX_RE.match(v.strip())]
+        bad_hex = [k for k, v in pal.items() if k in ALLOWED_PALETTE_KEYS and not (isinstance(v, str) and HEX_RE.match(v.strip()))]
+        if not style or not aspect or unknown_keys or len(valid_hex) < 3 or bad_hex:
             findings.append({
                 "check": "art_bible",
                 "status": "FIX",
-                "detail": f"art_bible needs non-empty aspect & style and >=3 valid 6-digit hex palette entries (valid={len(valid_hex)}, bad={bad_hex}).",
+                "detail": (
+                    f"art_bible needs non-empty aspect & style, >=3 valid canonical palette keys "
+                    f"(bg, surface, ink, accent, secondary), and no unknown keys "
+                    f"(valid={len(valid_hex)}, unknown={unknown_keys}, bad={bad_hex})."
+                ),
             })
         else:
             findings.append({
                 "check": "art_bible",
                 "status": "OK",
-                "detail": f"Locked {aspect} palette ({len(valid_hex)} colors) and style bible.",
+                "detail": f"Locked {aspect} palette ({len(valid_hex)} canonical colors) and style bible.",
             })
 
-    # 2. Scenes array, real visual plates, shot grammar variety, motion, sources
+    # 2. Scenes array, real visual plates, required fields, shot grammar variety, motion
     scenes = data.get("scenes")
     if not isinstance(scenes, list) or not scenes:
         findings.append({"check": "scenes", "status": "FIX", "detail": "scenes must be a non-empty list."})
@@ -116,29 +167,60 @@ def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
             streak_len = 1
         max_streak = max(max_streak, streak_len)
 
-        dur = float(sc.get("duration", 0))
+        dur = _safe_float(sc.get("duration"), 3.5)
+        if dur is None or dur < 0.8 or dur > 30.0:
+            static_violations.append(f"scenes[{i}] ({sc.get('id', i)}): invalid duration {sc.get('duration')!r}")
+            dur = 0.0
+
+        if kind == "chapter_card":
+            if not isinstance(sc.get("title"), str) or not sc["title"].strip():
+                source_violations.append(f"scenes[{i}] ({sc.get('id', i)}): chapter_card requires non-empty title")
+            if sc.get("backdrop_image") is not None and not allow_blocking:
+                err = _validate_image_ref(sc.get("backdrop_image"), base_dir)
+                if err:
+                    plate_violations.append(f"scenes[{i}].backdrop_image: {err}")
+
         if not allow_blocking:
             if kind == "parallax":
                 layers = sc.get("layers")
-                real_imgs = [l for l in (layers or []) if isinstance(l, dict) and _has_image_ref(l.get("image"))]
-                if not real_imgs:
-                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): parallax needs >=1 real art image plate")
+                if not isinstance(layers, list) or not layers:
+                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): parallax requires non-empty layers list")
+                else:
+                    img_layers = [l for l in layers if isinstance(l, dict) and l.get("image") is not None]
+                    if not img_layers:
+                        plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): parallax needs >=1 real art image plate")
+                    for j, l in enumerate(layers):
+                        if isinstance(l, dict) and l.get("image") is not None:
+                            err = _validate_image_ref(l.get("image"), base_dir)
+                            if err:
+                                plate_violations.append(f"scenes[{i}].layers[{j}].image: {err}")
             elif kind == "tilted_map":
-                if not _has_image_ref(sc.get("map_image")):
-                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): tilted_map needs real shaded relief map_image")
+                err = _validate_image_ref(sc.get("map_image"), base_dir)
+                if err:
+                    plate_violations.append(f"scenes[{i}].map_image: {err}")
             elif kind == "split_panel":
                 left = sc.get("left") if isinstance(sc.get("left"), dict) else {}
                 right = sc.get("right") if isinstance(sc.get("right"), dict) else {}
-                if not _has_image_ref(left.get("image")) or not _has_image_ref(right.get("image")):
-                    plate_violations.append(f"scenes[{i}] ({sc.get('id', i)}): split_panel needs real left.image and right.image plates")
+                err_l = _validate_image_ref(left.get("image"), base_dir)
+                err_r = _validate_image_ref(right.get("image"), base_dir)
+                if err_l:
+                    plate_violations.append(f"scenes[{i}].left.image: {err_l}")
+                if err_r:
+                    plate_violations.append(f"scenes[{i}].right.image: {err_r}")
 
         if kind != "chapter_card" and (not _scene_has_motion(sc) or dur > 12.0):
             static_violations.append(f"scenes[{i}] ({sc.get('id', i)}): static or too long ({dur:.1f}s)")
-        if kind == "archival_doc" and not str(sc.get("source", "")).strip():
-            source_violations.append(f"scenes[{i}] ({sc.get('id', i)}): missing primary source citation")
-        cap = str(sc.get("caption", "")).strip()
-        if cap and len(cap.split()) > 18:
-            caption_violations.append(f"scenes[{i}] ({len(cap.split())} words > 18)")
+        if kind == "archival_doc":
+            if not isinstance(sc.get("heading"), str) or not sc["heading"].strip():
+                source_violations.append(f"scenes[{i}] ({sc.get('id', i)}): archival_doc requires heading")
+            lines = sc.get("lines")
+            if not isinstance(lines, list) or not lines or len(lines) > 8:
+                source_violations.append(f"scenes[{i}] ({sc.get('id', i)}): archival_doc requires 1..8 lines")
+            if not isinstance(sc.get("source"), str) or not sc["source"].strip():
+                source_violations.append(f"scenes[{i}] ({sc.get('id', i)}): missing primary source citation")
+        cap = sc.get("caption", "")
+        if isinstance(cap, str) and cap.strip() and len(cap.strip().split()) > 18:
+            caption_violations.append(f"scenes[{i}] ({len(cap.strip().split())} words > 18)")
 
     if bad_kinds:
         findings.append({"check": "scene_kinds", "status": "FIX", "detail": f"Invalid scene kinds: {', '.join(bad_kinds)}"})
@@ -167,7 +249,7 @@ def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
     if source_violations:
         findings.append({"check": "primary_sources", "status": "FIX", "detail": "; ".join(source_violations)})
     else:
-        findings.append({"check": "primary_sources", "status": "OK", "detail": "All archival_doc scenes cite a primary source."})
+        findings.append({"check": "primary_sources", "status": "OK", "detail": "All scene titles, archival docs, and primary sources are present."})
 
     if caption_violations:
         findings.append({"check": "caption_economy", "status": "FIX", "detail": f"Captions too dense: {', '.join(caption_violations)}"})
@@ -179,15 +261,18 @@ def audit_spec(spec_path: Path, allow_blocking: bool = False) -> list[dict]:
 
 def audit_video(video_path: Path, max_static_s: float = 2.5) -> list[dict]:
     findings: list[dict] = []
-    if not video_path.is_file():
+    resolved = video_path.resolve()
+    if not resolved.is_file():
         return [{"check": "video_file", "status": "FIX", "detail": f"Video not found: {video_path}"}]
     ffmpeg = shutil.which("ffmpeg")
     ffprobe = shutil.which("ffprobe")
     if not ffmpeg or not ffprobe:
         return [{"check": "video_tools", "status": "FIX", "detail": "ffmpeg and ffprobe are required on PATH for video audit."}]
 
+    # Prefix file: protocol on resolved absolute path so '-' or ':' in filenames cannot act as CLI options/protocols
+    safe_input = f"file:{resolved}"
     probe = subprocess.run(
-        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,duration", "-of", "json", str(video_path)],
+        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,duration", "-of", "json", "-i", safe_input],
         capture_output=True,
         text=True,
         check=False,
@@ -204,7 +289,7 @@ def audit_video(video_path: Path, max_static_s: float = 2.5) -> list[dict]:
     sw, sh = 160, 90
     sample_fps = 2.0
     raw = subprocess.run(
-        [ffmpeg, "-v", "error", "-i", str(video_path), "-vf", f"fps={sample_fps},scale={sw}:{sh},format=gray", "-f", "rawvideo", "-"],
+        [ffmpeg, "-v", "error", "-i", safe_input, "-vf", f"fps={sample_fps},scale={sw}:{sh},format=gray", "-f", "rawvideo", "-"],
         capture_output=True,
         check=False,
     )
