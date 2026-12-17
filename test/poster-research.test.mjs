@@ -35,7 +35,7 @@ describe('poster_research.py', () => {
     assert.ok(data.cma_cc0_api.includes('limit=20'));
     assert.ok(data.loc_wpa_api.includes('c=20'));
     assert.ok(data.pipe_example.includes('python3 -B '));
-    assert.ok(data.pipe_example.includes('poster_research.py distill --archive cma --json'));
+    assert.match(data.pipe_example, /poster_research\.py['"]?\s+distill --archive cma --json/);
   });
 
   it('distills CMA and LOC WPA payloads and fails closed on missing licenses or malformed JSON', () => {
