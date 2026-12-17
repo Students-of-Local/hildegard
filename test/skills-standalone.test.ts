@@ -53,18 +53,6 @@ describe('each skill, opened alone from its own zip', () => {
     expect(problems).toEqual([]);
   });
 
-  it('hildegard-loop carries every web check of hildegard-web, so the loop works alone', () => {
-    const web = zips.get('hildegard-web')?.get('hildegard-web/SKILL.md')?.toString('utf8') ?? '';
-    const loop = zips.get('hildegard-loop')?.get('hildegard-loop/SKILL.md')?.toString('utf8') ?? '';
-    const table = web.slice(
-      web.indexOf('| Check | What fails it |'),
-      web.indexOf('Then critique with the web questions'),
-    );
-    const ids = [...table.matchAll(/`([a-z][a-z-]*)`/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThan(20);
-    for (const id of ids) expect(loop, `check ${id} in hildegard-loop`).toContain(`\`${id}\``);
-  });
-
   it('knows the retired app tools, so the retired-tool rule has something to find', () => {
     expect(tools.has('loop_start')).toBe(true);
     expect(tools.has('hildegard_status')).toBe(true);
@@ -78,7 +66,7 @@ describe('the README skills table', () => {
     const [heading, rule, ...rows] = table.split(/\r?\n/);
     expect(heading).toBe('| Skill | What it is for |');
     expect(rule).toBe('| --- | --- |');
-    expect(zips.size).toBe(17);
+    expect(zips.size).toBe(16);
     const links = rows.map((row) => row.match(/^\| (\[[^|]+\]\(skills\/[^)]+\)) \| [^|]+ \|$/)?.[1]);
     expect(links.sort()).toEqual([...zips.keys()].map((name) => `[${name}](skills/${name}/)`).sort());
   });
@@ -207,7 +195,7 @@ describe('the checker itself', () => {
     expect(p).toMatch(/names THIRD_PARTY_NOTICES\.md/);
     // A URL to the same page is fine.
     const ok = entries('demo', {
-      'demo/SKILL.md': `---\nname: demo\ndescription: ${'Use for a demo thing that exists only to test the checker, with words enough to pass 80 chars.'}\n---\n\nSee https://github.com/baney75/hildegard/blob/main/docs/agents.md.\n`,
+      'demo/SKILL.md': `---\nname: demo\ndescription: ${'Use for a demo thing that exists only to test the checker, with words enough to pass 80 chars.'}\n---\n\nSee https://github.com/Students-of-Local/hildegard/blob/main/docs/agents.md.\n`,
     });
     expect(standaloneProblems('demo', ok)).toEqual([]);
   });

@@ -2,7 +2,7 @@ id = "hildegard"
 name = "Hildegard"
 icon = "icon.png"
 version = "0.2.0"
-description = "Hildegard for Local Studio: craft skills and scripts for film, video editing, motion, art, photos, design, the web, music, sound, 3D, games and writing, each piece checked before you see it"
+description = "Hildegard (Creative) for Local Studio: craft skills and scripts for posters, print, logos, film, video editing, motion, art, photos, music, sound, creative 3D, games and writing, each piece checked before you see it"
 skills = "skills"
 
 [[commands]]
@@ -40,10 +40,6 @@ name = "3d"
 description = "Model in 3D in rounds, checked from every side"
 skill = "hildegard-3d"
 
-[[commands]]
-name = "web"
-description = "Build a web page in HTML and CSS, rendered and audited"
-skill = "hildegard-web"
 
 [[commands]]
 name = "loop"

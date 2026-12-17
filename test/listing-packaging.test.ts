@@ -167,10 +167,10 @@ describe('the privacy page and the skills', () => {
       );
   });
 
-  it('is right that the page templates load nothing from another site', () => {
-    for (const [f, body] of all.filter(([f]) => f.startsWith(join('skills', 'hildegard-web', 'templates'))))
-      expect(body, f).not.toMatch(
-        /(?:src|href)\s*=\s*["']https?:|url\(\s*["']?https?:|@import\s+(?:url\()?["']?https?:/i,
-      );
+  it('keeps paired eval skill references resolving to real files under skills/', () => {
+    const paired = readFileSync(join(root, 'evals', 'creative', 'paired.py'), 'utf8');
+    const refs = [...paired.matchAll(/"(hildegard[^"]+\.md)"/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThan(3);
+    for (const rel of refs) expect(existsSync(join(root, 'skills', rel)), rel).toBe(true);
   });
 });

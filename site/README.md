@@ -1,18 +1,16 @@
 # The install page
 
-The page at `https://dbaney.com/hildegard/` that describes the skill pack: the 17 skills, how to install them, what
+The page at `https://students-of-local.github.io/hildegard/` that describes the skill pack: the 16 skills, how to install them, what
 each needs, the free voice and effects engines and their licenses, how the skills are tested, and what happened to the
 retired app. It is static, with no build step: `index.html`, `styles.css`, `main.js`, and the fonts and logo files
 beside them. Every path is relative, so it works from any folder.
 
 ## Serving it
 
-- dbaney.com keeps its own copy of this folder in its repository's `hildegard/` folder, and lists each served file in
-  that repository's `public-files.json`. Merging here changes nothing there: to publish, copy this folder over that one,
-  update `public-files.json` to match, and merge that change to dbaney.com's main branch.
-- `og:url`, `og:image` and the canonical link in `index.html` name `https://dbaney.com/hildegard/`. Change them if
+- Publish static files from `site/` to GitHub Pages or any static host.
+- `og:url`, `og:image` and the canonical link in `index.html` name `https://students-of-local.github.io/hildegard/`. Change them if
   the page moves.
-- `.github/workflows/pages.yml` can publish only the redirects to dbaney.com, by hand. It never uploads this folder.
+- `.github/workflows/pages.yml` can publish the redirects by hand. It never uploads this folder automatically.
 
 ## Changing it
 

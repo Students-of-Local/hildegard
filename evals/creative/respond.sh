@@ -86,7 +86,7 @@ if arm != 'none':
     if model == 'haiku':
         pre = "The Hildegard skills are installed in this session. Before you start, load the one that fits this job (and read the reference files it points to for this kind of work), then follow it.\n\n"
     else:
-        pre = "Hildegard's creative skills are installed in .agents/skills/ in the current folder (hildegard, hildegard-art, hildegard-web, and others). Before you start, read the SKILL.md that fits this job and the reference files it points to, then follow it.\n\n"
+        pre = "Hildegard's creative skills are installed in .agents/skills/ in the current folder (hildegard, hildegard-art, hildegard-design, and others). Before you start, read the SKILL.md that fits this job and the reference files it points to, then follow it.\n\n"
 print(pre + t['brief'] + '\n\n' + tail)
 PY
 )
