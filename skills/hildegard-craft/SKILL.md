@@ -54,6 +54,7 @@ Write three to six lines and show them to your user when the ask is bigger than 
 - **Constraints:** length, aspect, sound or not, deadline, what must not appear.
 - **References:** qualities, not names. "Low, hard winter sun; muted greens; locked camera" rather than "like
   <famous director>".
+- **Grilling non-designers:** Never ask for design jargon (grids, fonts, hex codes). Ask at most 3 to 5 plain questions in one round with recommended defaults (where it lives, 3-second job, 3 concrete mood anchors, exact facts, and one deal-breaker), then show 2 genuinely different drafts on a contact sheet so they react by sight. Translate vague complaints ("looks cheap / flat / busy / off") into concrete hierarchy, contrast, margin, and focal-scale fixes.
 
 ### Gate 2: the prompt (before anything renders)
 
