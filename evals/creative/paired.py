@@ -23,7 +23,7 @@ PATHS = {"model": "hildegard-sound/references/model-guide.md",
          "hype": "hildegard-motion/SKILL.md", "locale": "hildegard-design/SKILL.md",
          "providers": "hildegard-design/SKILL.md"}
 PRODUCTION = {"hype": "hildegard-motion/references/hype.md",
-         "locale": "hildegard-design/references/poster-craft-distillation.md",
+         "locale": "hildegard-design/references/editorial-heroes.md",
          "providers": "hildegard-design/references/identity-and-brand-craft.md"}
 
 
