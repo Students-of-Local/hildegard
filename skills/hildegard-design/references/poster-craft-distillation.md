@@ -77,3 +77,16 @@ Reject any draft that exhibits:
 - Stock clip-art flourishes (floating sparkles, swooshes, leaf vectors, or generic purple-to-blue gradients).
 - Text colliding with busy photographic detail without a calm backdrop or scrim.
 - More than 2 font families, more than 4 palette colors, or invented taglines/years/URLs not in the copy deck.
+
+## 5. Visual subtraction, classical composition ratios, and print prepress
+
+- **High-impact poster devices:**
+  - *Visual subtraction:* Let one conspicuous absence carry the message with a small, quiet caption rather than spelling out the joke with extra graphics.
+  - *Cut-and-set geometric unity:* Derive graphic shapes, spacing rhythm, and typography from the exact same column grid and interval so image and type read as one system (especially for sound, music, or sequence posters).
+  - *Street-distance reduction:* Reduce photographic imagery to high-contrast flat shapes that read cleanly across a street or at 160 px feed scale.
+- **Measured fine-art composition ratios (when illustration or painting carries the poster):**
+  - *Single-point perspective:* Place the horizon in the middle fifth of canvas height and converge architectural orthogonals inside the central 10% of width.
+  - *Vertical figure triangle:* Stack ascending figures inside a tall central triangle reaching the upper third, keeping the poster's primary ink budget within the chosen grammar ceiling (`<= 3` or `<= 4` inks) with one saturated focal drape.
+  - *Nocturne / atmospheric compression:* Compress values to 3-4 steps inside ~15% luminance span, place the horizon in the lower quarter (70-80% sky/water), and anchor the eye with one warm light point under 2% of canvas area.
+  - *Ground-to-accent proportion:* Let calm neutral or pastel ground hold 60-70% of the canvas, reserve one warm focal accent for 5-10%, and keep the deepest dark anchor under 10%.
+- **Print prepress & color management (`ISO 12647-2:2013`, `FOGRA51`, `GRACoL 2013 CRPC6`, `ICC.1:2022`):** Convert once into a defined print/working color space rather than stacking device profiles. Embed an ICC v4 profile in delivered stills (using `cicpTag` when signaling HDR primaries/transfer) and validate profiles before press handoff. When sourcing cultural-heritage images, verify explicit rights (`CC0` / `PD`) via `RightsStatements.org` or museum Open Access flags; never guess an unknown license or drop `CC BY-NC`/`ND` assets into commercial deliverables.
