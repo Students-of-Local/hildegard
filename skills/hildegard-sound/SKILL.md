@@ -19,6 +19,9 @@ only for a requested draft or a user-selected baseline. Keep private speech loca
 in order, with their file names, and the checks to run after. Never write tool-call markup or claim a result you
 did not get.
 
+For an explicitly requested [ElevenLabs or Fish Audio take](references/connected-voices.md), get permission
+for that script, provider, voice and credit use first. Keep private and offline work local.
+
 1. **Set the targets.** Copy every number in the request (length, loudness, where each sound lands). Defaults: speech
    and podcasts -16 LUFS stereo (-19 mono) with true peak -1.5 dBTP; film and online video -14 LUFS, -1 dBTP. A spoken
    script runs about 2.5 words per second, so 20 s of voice over music holds 40 to 50 words.
