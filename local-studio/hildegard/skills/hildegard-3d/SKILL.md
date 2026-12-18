@@ -77,6 +77,7 @@ parameters** (`build.py`, `model.scad`), seeded, so each round is a small edit y
 | --- | --- | --- |
 | Organic: figures, animals, drapery, rocks | Signed-distance fields + smooth union, meshed with marching cubes | `scripts/mesh_kit.py` has the primitives, `smin`, and the mesher (needs scikit-image) |
 | Organic, with Blender here | A Blender build script (below) | primitives, Subdivision, Remesh, Sculpt by script, Geometry Nodes; `scripts/blender_kit.py` exports GLB Y up and STL |
+| Realistic rigged humans (headless) | `MPFB2` (`CC0-1.0` assets in Blender/Baku) or `Meta MHR` (`Apache-2.0` Python) | Avoid EULA-encumbered character packs; verify pinned proportions and a fixed-lighting `front \| 3/4 \| profile` triptych (`references/cinema-3d-animation-craft.md` §7) |
 | Hard-surface, functional, printable parts | OpenSCAD; or build123d / CadQuery | exact dimensions, fillets, clearances, parts that fit |
 | Booleans and extrusions in Python | trimesh + manifold3d | `manifold3d` keeps booleans watertight |
 | Reliefs, coins, lithophanes | A heightmap image turned into a mesh | lithophanes 0.6 mm (light) to 3 mm (dark) thick |

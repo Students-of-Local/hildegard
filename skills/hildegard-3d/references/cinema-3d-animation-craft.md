@@ -85,3 +85,15 @@ Distilled from open-movie production pipelines, solo CG benchmarks, and normativ
 3. **2D/3D stylized discipline:** Lock painterly value shapes, brush scale, or ink/halftone treatment layers before final animation so surfaces read as illustration rather than uniform plastic noise. Reserve high-detail facial animation for emotional close-ups while keeping wide action silhouettes unmistakable.
 4. **ACES 2.0 & single-config OCIO color pipeline:** Render CG/VFX in linear `ACEScg (AP1)`, write archive/interchange masters in linear `ACES2065-1 (AP0)`, and grade in `ACEScct`. Route every transform through one version-controlled OpenColorIO config (selecting output transform per display, e.g., separate HDR and SDR grades) rather than hand-stacking ad-hoc LUTs.
 5. **Interchange, rigging & sculptural prep:** Round-trip real-time and print assets through normative formats (`glTF 2.0`, `OpenUSD`, `KTX 2.0`, `3MF`). Share one skeleton across modular rigged character/creature parts so animations retarget without re-rigging. For sculptural/relief models, enforce relief depth hierarchy (highest plane for primary figure, lower for attendants), keep slab backs or feet joined into one flat Z-up bed footprint in millimeters, verify recorded `H:W:D` proportions, and audit overhangs past 45 degrees before export.
+
+---
+
+## 7. Open-Licensed Human Characters (`MPFB2` CC0 / `Meta MHR` Apache-2.0) & Triptych Look-Dev
+
+Build lifelike human characters headless without EULA-encumbered character packs (avoid Unreal/MetaHuman packs or non-commercial research-only hair/textile packs for general exports):
+
+1. **Headless Blender/Baku characters (`MPFB2`, `makehumancommunity/mpfb2`):** Addon code is GPLv3 while bundled base meshes, morph targets, eyes, teeth, skin, clothes, and exported characters are **`CC0-1.0` (Public Domain)**, so exported GLB/FBX/renders have zero copyleft or commercial restrictions.
+2. **Parametric Python/PyTorch body and face rig (`Meta MHR`, `facebookresearch/MHR`, `Apache-2.0`):** Pure headless Python (`pip install mhr`, CPU or GPU) with 45 identity shape parameters, 204 full-body pose parameters, 72 facial expression parameters, 7 LOD levels (LOD 0 to 6), and neural pose correctives.
+3. **Permissive companion libraries:** Pair with `Poly Haven` (`CC0-1.0`) for 4K/8K PBR skin/cloth textures and HDRIs, `Quaternius` (`CC0-1.0`) for stylized shared-skeleton game rigs, `BodyParts3D` (`CC-BY-4.0`) for anatomical skull/facial reference, and Blender `Rigify` for IK/FK animation controls.
+4. **Fixed-lighting triptych look-dev (`front | 3/4 | left profile`):** Render faces and characters as a single constant-camera, constant-lighting 3-view triptych (e.g., `1536x512`). Change one small batch of parameters per round, re-render the identical triptych, and verify both that the intended change reads cleanly across all three angles and that untouched features stayed fixed.
+5. **Pinned physical proportions:** Lock numeric target measurements (total height, head-to-body ratio, shoulder/hip width, wrist-to-fingertip span) and compare measured mesh dimensions against targets before exporting GLB/OBJ or simulating cloth.
