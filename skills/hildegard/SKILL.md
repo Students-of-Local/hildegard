@@ -22,7 +22,7 @@ image and video model.
 | Edit a photo: retouch, color fix, cutout or background removal, composite, restoration | **hildegard-photo-edit** |
 | Scientific figures, quantitative diagrams, visual reference searches | **hildegard-design** |
 | Design: poster, flyer, logo, book or album cover layout, social graphic, menu, sign, brand kit | **hildegard-design** |
-| A web page, site, responsive UI/UX, client web app, software, or AI/ML engineering | Hop to **Kolbe** (`Students-of-Local/kolbe`, `kolbe-web` / `kolbe-systems`) |
+| A fully native desktop/mobile app, web page, site, responsive UI/UX, client web app, software, or AI/ML engineering | Hop to **Kolbe** (`Students-of-Local/kolbe`, `kolbe-native` / `kolbe-web` / `kolbe-systems`; zero Electron/WebView wrappers for new apps) |
 | Beat edits, terrain reveals, procedural posters, generative art and sound-synced titles | **hildegard-motion**, Cut to a voice, beat or game event |
 | A hype video, promotional launch spot or teaser | **hildegard-film** for story and proof, **hildegard-motion** for Launch spots and comprehension |
 | Motion graphics: animated explainer, title card, kinetic type, data reveal, slideshow (JSON specs, Remotion, fframes, HTML) | **hildegard-motion** |
@@ -176,12 +176,12 @@ Hildegard (`Hildegard (Creative)`) owns **pure creative works** in the 6-saint [
 | Saint | Easy name | Owns |
 | --- | --- | --- |
 | **hildegard** (this pack) | Hildegard (Creative) | Posters, print & graphic design, logos, illustration, film, documentaries, motion/Baku, photo/video editing, music, SFX, voice, creative 3D, creative writing |
-| **kolbe** | Kolbe (Software & AI) | Web design & UI/UX, full-stack software, AI/ML & agents, ultrafast performance, reliability, security |
+| **kolbe** | Kolbe (Software & AI) | Fully native desktop/mobile apps (`kolbe-native`), web design & UI/UX, full-stack software, AI/ML & agents, ultrafast performance, reliability, security |
 | **dunstan** | Dunstan (Physical & Hardware) | Hardware, RTL/FPGA, KiCad PCBs/Backplane, dimensioned CAD, 3D printing, DFM, BOMs, enclosures, architecture |
 | **ivo** | Ivo (Business & Law) | Business operations, personal finance, tax, contracts, US state law, career, legal prep |
 | **aquinas** | Aquinas (Academic) | Academic research, citations, courses, exams, flashcards, Socratic study |
 | **albertus** | Albertus (Science) | Frontier chemistry, biology, physics, and algorithmic discovery |
 
-- **Cross-hop `hildegard` <-> `kolbe`:** On creative web showcases or browser games, Hildegard owns visual art direction, posters, SVG brand marks, illustration, film/motion renders, and audio; Kolbe owns HTML/CSS/JS/TS architecture, responsive grids, Core Web Vitals, SEO/Agent-Native Web, performance, and security (sharing one `:root` token contract).
+- **Cross-hop `hildegard` <-> `kolbe`:** On creative web showcases, native creative apps, or browser games, Hildegard owns visual art direction, posters, app icons and SVG brand marks, illustration, film/motion renders, and audio; Kolbe owns fully native app (`kolbe-native`) or HTML/CSS/JS/TS architecture, responsive grids, Core Web Vitals, SEO/Agent-Native Web, performance, and security (sharing one design-token contract).
 - **Cross-hop `hildegard` <-> `dunstan`:** On physical product visualization, Dunstan owns authoritative CAD/STEP dimensions, PCB fit, DFM, and slicing; Hildegard owns Baku/Blender studio lookdev, lighting, and promotional film (any dimension change goes back through Dunstan).
 - **Default tooling stack:** Use **LSS** (`local-studio-search` / `lss`) for archival/media/poster research, **LSB** (`local-studio-use` browser) for live rendered visual checks, and **LSC** (`local-studio-use` computer use) for native app inspection, falling back cleanly to local CLI/Chromium tools when absent.
