@@ -116,6 +116,7 @@ describe('the privacy page and the skills', () => {
         'av',
         'bpy',
         'librosa',
+        'mhr',
         'numpy',
         'onnxruntime',
         'pillow',
