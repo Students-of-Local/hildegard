@@ -28,13 +28,13 @@ For offline measurement see pyloudnorm's meter (MIT, revision b8d67bfd3ce5deef87
 
 ## Respond to a listening note or a visual pin
 
-Keep the source, edited export and three separate JSON files. Run from the sound skill folder with Python 3.11+ and FFprobe. Work locally on trusted WAV, MP4, PNG or JPEG files. Record each SHA-256 from the file itself. Keep the original notes digest with the reviewer before editing.
+Keep the source, edited export and three separate JSON files. Run in a separate project folder with Python 3.11+ and FFprobe. Keep all media and records there. Replace SOUND with the absolute installed sound skill folder. In Local Studio this is `<folder>`. Never write inside the skill. Work locally on trusted WAV, MP4, PNG or JPEG files. Record each SHA-256 from the file itself. Keep the original notes digest with the reviewer before editing.
 
 ```json
 {"sha256":"ORIGINAL_DIGEST","items":{"A3":{"at":{"ms":810},"issue":"Double impact","request":"Keep only the latch"}}}
 ```
 
-For stills replace the time with `"box":[x,y,width,height]` in source pixels from the top left. Video needs both time and box. Use the full frame for sound notes on a video. On a contact sheet identify the cell and map its original time to the actual source. Keep the original ID even if the new cut changes its place.
+For stills replace the time with `"box":[x,y,width,height]` in source pixels from the top left. Video needs both time and box. Measure time from the first frame of the video stream. For audio notes export the audio track as a WAV and use its own timeline. A removal may point to the exact end. On a contact sheet identify the cell and map its original time to the actual source. Keep the original ID even if the new cut changes its place.
 
 ```json
 {"notes":"NOTES_DIGEST","sha256":"EDIT_DIGEST","editor":"editor","items":{"A3":{"at":{"ms":610},"response":"Muted the duplicate layer","status":"changed"}}}
@@ -43,7 +43,7 @@ For stills replace the time with `"box":[x,y,width,height]` in source pixels fro
 Use `open` for an unresolved note. For a removed passage anchor the new join with `{"ms":610,"removed":true}`. Preserve every ID. If a new issue appears, pin an expanded set with the old issues intact and obtain a fresh review.
 
 ```sh
-python3 -B <folder>/scripts/revision.py old.wav new.wav notes.json edit.json --pinned NOTES_DIGEST
+python3 -B "SOUND/scripts/revision.py" old.wav new.wav notes.json edit.json --pinned NOTES_DIGEST
 ```
 
 Exit 1 requests a separate review. The reviewer plays both files, inspects the corresponding points and nearby transitions and records the returned reply digest with one verdict per ID.
@@ -56,4 +56,4 @@ Repeat the command with `--review verdict.json`. Exit 2 holds malformed, stale, 
 
 ## Keep a clean performance intact
 
-For clean mono or stereo 16-bit PCM speech that only needs a level change, use `python3 -B <folder>/scripts/level_take.py in.wav new.wav --gain-db -3` with NumPy and FFmpeg. Choose gain from the mix. This skips gates, compression, added noise and timing changes. It rejects unsafe peaks instead of limiting. Use repair only for a named defect. Compare the first consonant, quietest word and final breath at equal playback level. Keep the original if the repair changes the performance.
+For clean mono or stereo 16-bit PCM speech that only needs a level change, use `python3 -B "SOUND/scripts/level_take.py" in.wav new.wav --gain-db -3` with NumPy and FFmpeg. Choose gain from the mix. This skips gates, compression, added noise and timing changes. It rejects unsafe peaks instead of limiting. Use repair only for a named defect. Compare the first consonant, quietest word and final breath at equal playback level. Keep the original if the repair changes the performance.

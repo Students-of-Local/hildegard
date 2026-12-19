@@ -11,7 +11,7 @@ envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
 
-For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
+For a gain change alone on clean 16-bit PCM, use `python3 scripts/level_take.py in.wav new.wav --gain-db -3` with the requested gain and NumPy. Skip cleanup. For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
 
 For a requested voice audition, [compare the same line blind](references/casting.md).
 Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
@@ -28,7 +28,7 @@ did not get.
    For offline stock voice comparisons, start with [level-matched auditions](references/auditions.md).
    Only run the ONNX helper with approved phonemes. Without approved phonemes, use a verified offline
    text engine that supports the requested controls or stop and report the missing input.
-   Preserve supplied performances and explicit controls. For the user's own recording, clean it with
+   Preserve supplied performances and explicit controls. Only for a named defect such as hum, use
    `python3 scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). For generated speech, follow **Voice** below before the full render.
    `--engine auto` tries local, Chatterbox, then Edge. It picks the first working engine and can send text off-device.

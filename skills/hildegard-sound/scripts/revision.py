@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import subprocess
+from fractions import Fraction
 from pathlib import Path
 
 
@@ -38,14 +39,20 @@ def measure(path):
     result = subprocess.run([
         "ffprobe", "-v", "error", "-protocol_whitelist", "file",
         "-format_whitelist", "wav,mov,matroska,webm,png_pipe,jpeg_pipe",
-        "-show_entries", "stream=codec_type,width,height:format=duration,format_name",
+        "-show_entries", "stream=codec_type,width,height,duration_ts,time_base:format=format_name",
         "-of", "json", str(path.resolve())
     ], stdout=subprocess.PIPE, check=True, timeout=30)
     info = json.loads(result.stdout)
-    video = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
+    streams = [s for s in info["streams"] if s["codec_type"] == "video"]
+    video = streams[0] if streams else None
+    if not streams:
+        streams = [s for s in info["streams"] if s["codec_type"] == "audio"]
+    require(len(streams) == 1, "choose one stream and export it separately")
     size = (video["width"], video["height"]) if video else None
     still = info["format"]["format_name"] in ("png_pipe", "jpeg_pipe")
-    duration = None if still else float(info["format"]["duration"]) * 1000
+    stream = streams[0]
+    duration = None if still else stream["duration_ts"] * Fraction(stream["time_base"]) * 1000
+    require(still or duration > 0, "missing stream duration")
     return size, duration
 
 
@@ -82,6 +89,8 @@ def inspect(before, after, notes, reply, pinned, review=None):
             "media changed")
     require(original["sha256"] != edited["sha256"], "unchanged media")
     left, right = measure(before), measure(after)
+    require(original["sha256"] == digest(before) and edited["sha256"] == digest(after),
+            "media changed during inspection")
     require([v is None for v in left] == [v is None for v in right], "media type changed")
     ids = original["items"]
     answers = edited["items"]
@@ -118,7 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("--review", type=Path)
     try:
         result = inspect(**vars(parser.parse_args()))
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, KeyError, TypeError, ZeroDivisionError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))
     print(json.dumps(result))
     raise SystemExit(0 if result["state"] == "review recorded" else 1)

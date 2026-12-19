@@ -21,7 +21,7 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
-For an excerpt, compare its claim to the original question and qualifiers. Reject a misleading cut. On a contact sheet map each note to a source time and region. Reply at the new location and replay the join. For a checked revision use the direction guide in hildegard-sound when available.
+For an excerpt, compare its claim to the original question and qualifiers. Reject a misleading cut. On a contact sheet map each note to a source time and region. Reply at the new location and replay the join. For a design hill climb, map each screenshot pin to a stable ID and mark the original and revised pixel boxes. Have a separate reviewer retest the affected action and check neighboring states. Before closing a pin, use the pinned notes and review check in hildegard-sound (the “Respond to a listening note or a visual pin” section of its direction guide). If unavailable, keep the pin open.
 
 For a silent UI proof, use [real screen capture](references/ui-edit.md) and `scripts/ui_cut.py`, then skip the sound, AAC and loudness checks below.
 Inspect every state and report the size, duration and any mismatch. The following mix and export steps apply to edits with sound.

@@ -235,7 +235,7 @@ export const FIRST = {
     folder,
   ],
   'hildegard-sound': [
-    'First write the targets (step 1 of the Quick path), then run the script it names. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
+    'First write the targets (step 1 of the Quick path), then run the script it names. For a gain change alone on clean 16-bit PCM use `python3 -B <folder>/scripts/level_take.py in.wav new.wav --gain-db -3` with the requested gain and NumPy. Skip cleanup. Only for a named recording defect use `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.',
     folder,
   ],
   'hildegard-photo-edit': [

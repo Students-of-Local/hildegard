@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory() as tmp:
     e.write_text(json.dumps(edit)+' ')
     reject(r.inspect,*args,v)
     e.write_text(json.dumps(edit))
+    reject(r.inspect,a,b,n,e,'wrong-pin',v)
     n.write_text('{}')
     reject(r.inspect,*args,v)
     n.write_text('{"a":{},"a":{}}')
@@ -66,6 +67,19 @@ with tempfile.TemporaryDirectory() as tmp:
         r.anchor({'box':[x,1,10,2],'ms':120},((20,30),500))
     reject(r.anchor,{'box':[11,1,10,2]},((20,30),None))
     reject(r.anchor,{'ms':99},((20,30),500))
+    import subprocess
+    video = Path(tmp)/'short.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=size=32x32:rate=10:duration=1',
+                    '-f','lavfi','-i','anullsrc=r=48000:cl=mono:d=2','-c:v','mpeg4','-c:a','aac',str(video)],check=True)
+    bounds = r.measure(video)
+    assert bounds == ((32,32),1000)
+    r.anchor({'ms':999,'box':[0,0,1,1]},bounds)
+    reject(r.anchor,{'ms':1500,'box':[0,0,1,1]},bounds)
+    r.anchor({'ms':1000,'removed':True},bounds,reply=True)
+    with wave.open(str(a),'wb') as f:
+        f.setparams((1,2,8000,0,'NONE',''))
+        f.writeframes(bytes(8008*2))
+    r.anchor({'ms':1001,'removed':True},r.measure(a),reply=True)
 import level_take as lev
 import cinema_sfx as fx
 import numpy as np
