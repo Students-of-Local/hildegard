@@ -13,13 +13,7 @@ First pick the skill for the request from the table below and follow it. For wri
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
-Hildegard is a pack of craft skills and scripts for creative work. Find the request in the table, open what it names,
-and follow that skill's Quick path. The user's request wins over every default here. The Hildegard app was retired in
-0.2.0: everything below runs with the scripts in these skills, tools the user already has, free sources, or your own
-image and video model.
-
-**HG** in a command is the folder that holds the Hildegard skills (where this skill's folder sits, for example
-`~/.claude/skills`). A bold **hildegard-...** name is another skill in that folder.
+Follow the matching skill's Quick path. The brief wins over defaults. **HG** is the directory containing these skills. Bold **hildegard-...** names refer to siblings. Use the bundled scripts, available tools, free sources or your own media model. No app is required.
 
 ## Route the request
 
@@ -67,25 +61,13 @@ the remaining constraint and failed checks. Steps 3 and 6 below hold everywhere.
 
 ## Quick path
 
-If you read nothing else, do these steps.
-
-1. **Size the work and grill cleanly.** A craft service (remove a background, cut to length, format citations): ask nothing that the
-   request answers and start. Ambiguous design, poster, video, or creative requests (especially from non-designers): use `references/creative-grilling.md` (one fast plain-English round of 3 to 5 multiple-choice questions with concrete vibe anchors, recommended defaults, and one deal-breaker question; then show 2 to 3 distinct rough directions on a contact sheet so they pick by sight instead of design jargon). Deep personal works (a novel, sermon, film): `references/method.md`. If they say "just make it", state your defaults in two lines and immediately show 2 distinct drafts.
-2. **Write the constraint line.** Copy every hard requirement from the request into one line: subjects and counts,
-   sizes, aspect ratio or length in seconds or words, where text goes, what must not appear, the tools or budget, the
-   destination. Every item must survive into the final prompt, file or text.
-3. **Find the true details.** Anything that must be exact (a name, a quote, a measurement, a date, scripture, a
-   physical fact) comes from the user or from a source you opened. Never fill a gap with an invented fact or a
-   placeholder; leave it out or ask.
-4. **Set the numbers.** Give every length as a number: words, seconds, beats, pixels, millimeters, LUFS. Defaults when
-   the request gives none: a short story opening 400 words, a blog post 800 to 1,200, an explainer 30 to 60 s at
-   about 2.5 spoken words per second, online video -14 to -16 LUFS, podcasts -16 LUFS stereo.
-5. **Draft in stages.** Make the whole thing rough first (a thumbnail, a beat list, an outline, a blockout), check it
-   against the constraint line, then finish it with the craft in the routed skill.
-6. **Check silently.** Run the medium's check below, fix what fails, and recheck. Compare the result against the
-   constraint line item by item. Say what you checked, in one line; never claim a check you did not run.
-7. **Deliver the thing itself first.** The file, prompt or text comes first, then at most a few lines: what to set in
-   the tool, the weakest part and the next fix, sources as links. No recap of your process.
+1. Start clear tasks directly. For an ambiguous brief use `references/creative-grilling.md`. Ask 3 to 5 plain multiple-choice questions in one round with examples, recommended defaults and a deal-breaker question. Show 2 to 3 distinct rough directions on one contact sheet. For deep personal work use `references/method.md`. For "just make it", state defaults in two lines and show two drafts immediately.
+2. Write one constraint line covering subjects, counts, dimensions, aspect, length, text placement, exclusions, tools, budget and destination. Carry every requirement into the final prompt and work.
+3. Verify names, quotes, measurements, dates, scripture and physical facts against the brief or a source you opened. Ask or omit missing facts. No inventions or placeholders.
+4. Quantify lengths. Defaults are 400 words for a story opening, 800 to 1,200 for a blog post, 30 to 60 seconds at about 2.5 spoken words per second for explainers, -14 to -16 LUFS for online video and -16 LUFS for stereo podcasts.
+5. Rough out the whole piece, check it against the constraint line, then finish with the selected skill.
+6. Run the medium checks silently. Fix and recheck failures and compare every constraint. Report only checks actually run in one line.
+7. Deliver the work first. Limit follow-up to settings, the weakest part, its next fix and direct source links.
 
 ## The bar
 
@@ -129,13 +111,7 @@ can), fix the weakest, recheck. One round, two at most; the critic prompt is in 
 
 ## Neon notes
 
-For Gemini 4 Neon and other models that write long or skip constraints:
-
-- Every constraint from the request goes inside the final image, video or music prompt; the model sees only the
-  prompt, never your brief.
-- Lengths are numbers. Neon writes long; hold it to the word, second or line counts set in step 4.
-- Checks run silently. The answer shows the result and one line on what was checked, not a status report.
-- Cite the page itself, never a search redirect link.
+For Gemini 4 Neon and other models prone to drift, put every constraint in the generation prompt, enforce step 4 lengths, check silently and cite pages directly.
 
 ## Craft library
 
@@ -178,17 +154,11 @@ Scripts here: `contact_sheet.py`, `animatic.py` (panels timed to audio), `edit.p
 
 ## Saint domain boundaries, cross-hops, and default tooling (LSS / LSB / LSC)
 
-Hildegard (`Hildegard (Creative)`) owns **pure creative works** in the 6-saint [Students of Local](https://github.com/Students-of-Local) suite (model floor: `DeepSeek-V4.1-Flash-1214`; `<=3B` models live in `project-90-public`):
+The [Students of Local](https://github.com/Students-of-Local) model floor is `DeepSeek-V4.1-Flash-1214`. Models <=3B belong in `project-90-public`.
 
-| Saint | Easy name | Owns |
-| --- | --- | --- |
-| **hildegard** (this pack) | Hildegard (Creative) | Posters, print & graphic design, logos, illustration, film, documentaries, motion/Baku, photo/video editing, music, SFX, voice, creative 3D, creative writing |
-| **kolbe** | Kolbe (Software & AI) | Fully native desktop/mobile apps (`kolbe-native`), web design & UI/UX, full-stack software, AI/ML & agents, ultrafast performance, reliability, security |
-| **dunstan** | Dunstan (Physical & Hardware) | Hardware, RTL/FPGA, KiCad PCBs/Backplane, dimensioned CAD, 3D printing, DFM, BOMs, enclosures, architecture |
-| **ivo** | Ivo (Business & Law) | Business operations, personal finance, tax, contracts, US state law, career, legal prep |
-| **aquinas** | Aquinas (Academic) | Academic research, citations, courses, exams, flashcards, Socratic study |
-| **albertus** | Albertus (Science) | Frontier chemistry, biology, physics, and algorithmic discovery |
+- **Hildegard (Creative)** owns art direction, assets, film, motion, sound and writing.
+- **Kolbe (Software & AI)** owns native apps (`kolbe-native`), web, games engineering, performance, SEO and security. Share one design-token contract.
+- **Dunstan (Physical & Hardware)** owns RTL/FPGA, KiCad PCB/backplane fit, CAD/STEP dimensions, 3D printing, DFM, slicing, BOMs, enclosures and architecture. Send dimension changes back to Dunstan. Keep Baku/Blender lighting and promotional renders here.
+- Use **Ivo (Business & Law)** for business operations, personal finance, tax, contracts, US state law, careers and legal prep, **Aquinas (Academic)** for academic research, citations, coursework, exams, flashcards and Socratic study, and **Albertus (Science)** for frontier chemistry, biology, physics and algorithmic discovery.
 
-- **Cross-hop `hildegard` <-> `kolbe`:** On creative web showcases, native creative apps, or browser games, Hildegard owns visual art direction, posters, app icons and SVG brand marks, illustration, film/motion renders, and audio; Kolbe owns fully native app (`kolbe-native`) or HTML/CSS/JS/TS architecture, responsive grids, Core Web Vitals, SEO/Agent-Native Web, performance, and security (sharing one design-token contract).
-- **Cross-hop `hildegard` <-> `dunstan`:** On physical product visualization, Dunstan owns authoritative CAD/STEP dimensions, PCB fit, DFM, and slicing; Hildegard owns Baku/Blender studio lookdev, lighting, and promotional film (any dimension change goes back through Dunstan).
 - **Default tooling stack:** Use **LSS** (`local-studio-search` / `lss`) for archival/media/poster research, **LSB** (`local-studio-use` browser) for live rendered visual checks, and **LSC** (`local-studio-use` computer use) for native app inspection, falling back cleanly to local CLI/Chromium tools when absent.
