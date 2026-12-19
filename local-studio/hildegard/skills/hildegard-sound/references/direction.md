@@ -56,4 +56,4 @@ Repeat the command with `--review verdict.json`. Exit 2 holds malformed, stale, 
 
 ## Keep a clean performance intact
 
-For clean mono or stereo 16-bit PCM speech that only needs a level change, use `python3 -B "SOUND/scripts/level_take.py" in.wav new.wav --gain-db -3` with NumPy and FFmpeg. Choose gain from the mix. This skips gates, compression, added noise and timing changes. It rejects unsafe peaks instead of limiting. Use repair only for a named defect. Compare the first consonant, quietest word and final breath at equal playback level. Keep the original if the repair changes the performance.
+For clean mono or stereo 16-bit PCM speech that only needs a level change, use `python3 -B "SOUND/scripts/level_take.py" in.wav out.wav --gain-db -3` with NumPy and FFmpeg. Choose gain from the mix. This skips gates, compression, added noise and timing changes. It rejects unsafe peaks instead of limiting. Use repair only for a named defect. Compare the first consonant, quietest word and final breath at equal playback level. Keep the original if the repair changes the performance.

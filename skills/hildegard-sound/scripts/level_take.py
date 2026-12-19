@@ -39,11 +39,20 @@ def level(source, output, gain):
         # Require a complete decode before trusting FFmpeg's rounded peak summary.
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(temp),
                         "-f", "null", "-"], check=True)
-        _, peak = loudness(str(temp))
+        lufs, peak = loudness(str(temp))
         if peak is None or not math.isfinite(peak) or peak > -1.6:
             raise ValueError("unverified or insufficient true peak headroom for -1.5 dBTP")
         with temp.open("rb") as raw, output.open("xb") as destination:
             shutil.copyfileobj(raw, destination)
+        take.rewind()
+        with wave.open(str(output), "rb") as copy:
+            if copy.getparams() != take.getparams():
+                raise ValueError("frame count or format changed")
+            while data := take.readframes(65536):
+                expected = np.rint(np.frombuffer(data, dtype="<i2") * 10 ** (gain / 20))
+                if copy.readframes(65536) != expected.astype("<i2").tobytes():
+                    raise ValueError("gain verification failed")
+        print(f"{output}: verified {gain:g} dB, {take.getnframes()} frames, LUFS {lufs}")
         return peak
 
 

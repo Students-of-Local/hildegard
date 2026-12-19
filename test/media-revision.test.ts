@@ -18,6 +18,15 @@ import json, sys, tempfile, wave
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 import revision as r
+root = Path(sys.argv[1]).parents[2]
+for folder in [root,root/"local-studio/hildegard"]:
+    guide = (folder/"skills/hildegard-sound/SKILL.md").read_text(encoding="utf8")
+    line = next(line for line in guide.splitlines() if 'level_take.py' in line)
+    gain, rest = line.split("Stop there.",1)
+    assert "level_take.py in.wav out.wav" in gain and "true peak on out.wav" in gain
+    assert "LUFS without a target unless requested" in gain and "--lufs" not in gain
+    if folder != root:
+        assert "clean_voice.py <recording> out.wav" in rest and "measure.py out.wav" in rest
 
 def reject(fn, *args, **kwargs):
     try:

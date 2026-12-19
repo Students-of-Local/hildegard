@@ -11,7 +11,7 @@ envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
 
-For a gain change alone on clean 16-bit PCM, use `python3 scripts/level_take.py in.wav new.wav --gain-db -3` with the requested gain and NumPy. Skip cleanup. For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
+For a gain change alone on clean 16-bit PCM, use `python3 scripts/level_take.py in.wav out.wav --gain-db -3` with the requested gain and NumPy. Verify gain, frames and true peak on out.wav. Report LUFS without a target unless requested. Stop there. Skip cleanup and mix normalization. For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
 
 For a requested voice audition, [compare the same line blind](references/casting.md).
 Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
@@ -81,6 +81,8 @@ If you can deliver only one script, paste a recipe exactly and change only the f
 lines. Recipes write a WAV and print the delivered loudness and true peak on their last two lines.
 
 ## Check before you deliver
+
+For gain alone use the verified level_take result above. The following mix targets apply to other jobs.
 
 Run `python3 scripts/measure.py out.wav --lufs -16 --peak -1` (use the targets from the brief). With no Python, read the
 last two lines each recipe prints.
