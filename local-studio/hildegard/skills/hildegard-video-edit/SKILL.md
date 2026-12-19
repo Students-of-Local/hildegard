@@ -21,6 +21,8 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
+For an excerpt, compare its claim to the original question and qualifiers. Reject a misleading cut. On a contact sheet map each note to a source time and region. Reply at the new location and replay the join. For a checked revision use the direction guide in hildegard-sound when available.
+
 For a silent UI proof, use [real screen capture](references/ui-edit.md) and `scripts/ui_cut.py`, then skip the sound, AAC and loudness checks below.
 Inspect every state and report the size, duration and any mismatch. The following mix and export steps apply to edits with sound.
 

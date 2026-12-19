@@ -11,6 +11,8 @@ envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
 
+For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
+
 For a requested voice audition, [compare the same line blind](references/casting.md).
 Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
 only for a requested draft or a user-selected baseline. Keep private speech local.
