@@ -9,7 +9,7 @@ description: Use when cleaning a voice recording, removing hum or hiss, mixing m
 
 The person's request is at the top of this message and after `</skill>`.
 
-First write the targets (step 1 of the Quick path), then run the script it names. For a voice recording: `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. Then run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.
+First write the targets (step 1 of the Quick path), then run the script it names. For a gain change alone on clean 16-bit PCM use `python3 -B <folder>/scripts/level_take.py in.wav out.wav --gain-db -3` with the requested gain and NumPy. Verify gain, frames and true peak on out.wav. Report LUFS without a target unless requested. Stop there. For a named recording defect use `python3 -B <folder>/scripts/clean_voice.py <recording> out.wav --lufs -16 --peak -1.5`. For that repair run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` and read every line before you hand it over.
 
 `<folder>` is the folder on the "References are relative to" line above. Run its scripts as `python3 -B <folder>/scripts/<name>.py`, and a script of yours that imports from `<folder>/scripts` as `python3 -B yours.py`: `-B` keeps Python from writing into the plugin's folder, which Local Studio hashes: a changed plugin must be allowed again.
 
@@ -18,6 +18,8 @@ and effects). The user's request wins over every default here. Never write your 
 envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
+
+For a gain change alone on clean 16-bit PCM, use `python3 -B <folder>/scripts/level_take.py in.wav out.wav --gain-db -3` with the requested gain and NumPy. Verify gain, frames and true peak on out.wav. Report LUFS without a target unless requested. Stop there. Skip cleanup and mix normalization. For voice direction, realistic Foley or a revision with listener notes, use [direction and review](references/direction.md). Keep the original whenever the comparison is inconclusive.
 
 For a requested voice audition, [compare the same line blind](references/casting.md).
 Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
@@ -34,7 +36,7 @@ did not get.
    For offline stock voice comparisons, start with [level-matched auditions](references/auditions.md).
    Only run the ONNX helper with approved phonemes. Without approved phonemes, use a verified offline
    text engine that supports the requested controls or stop and report the missing input.
-   Preserve supplied performances and explicit controls. For the user's own recording, clean it with
+   Preserve supplied performances and explicit controls. Only for a named defect such as hum, use
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). For generated speech, follow **Voice** below before the full render.
    `--engine auto` tries local, Chatterbox, then Edge. It picks the first working engine and can send text off-device.
@@ -87,6 +89,8 @@ If you can deliver only one script, paste a recipe exactly and change only the f
 lines. Recipes write a WAV and print the delivered loudness and true peak on their last two lines.
 
 ## Check before you deliver
+
+For gain alone use the verified level_take result above. The following mix targets apply to other jobs.
 
 Run `python3 -B <folder>/scripts/measure.py out.wav --lufs -16 --peak -1` (use the targets from the brief). With no Python, read the
 last two lines each recipe prints.
