@@ -151,7 +151,7 @@ The [Students of Local](https://github.com/Students-of-Local) model floor is `De
 
 - **Hildegard (Creative)** owns art direction, assets, film, motion, sound and writing.
 - **Kolbe (Software & AI)** owns native apps (`kolbe-native`), web, games engineering, performance, SEO and security. Share one design-token contract.
-- **Dunstan (Physical & Hardware)** owns CAD/STEP dimensions, PCB fit, DFM and slicing. Send dimension changes back to Dunstan. Keep Baku/Blender lighting and promotional renders here.
-- Use **Ivo (Business & Law)** for finance, contracts and careers, **Aquinas (Academic)** for coursework, citations and study, and **Albertus (Science)** for frontier research and algorithmic discovery.
+- **Dunstan (Physical & Hardware)** owns RTL/FPGA, KiCad PCB/backplane fit, CAD/STEP dimensions, 3D printing, DFM, slicing, BOMs, enclosures and architecture. Send dimension changes back to Dunstan. Keep Baku/Blender lighting and promotional renders here.
+- Use **Ivo (Business & Law)** for business operations, personal finance, tax, contracts, US state law, careers and legal prep, **Aquinas (Academic)** for academic research, citations, coursework, exams, flashcards and Socratic study, and **Albertus (Science)** for frontier chemistry, biology, physics and algorithmic discovery.
 
 - **Default tooling stack:** Use **LSS** (`local-studio-search` / `lss`) for archival/media/poster research, **LSB** (`local-studio-use` browser) for live rendered visual checks, and **LSC** (`local-studio-use` computer use) for native app inspection, falling back cleanly to local CLI/Chromium tools when absent.
