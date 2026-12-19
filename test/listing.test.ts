@@ -199,7 +199,8 @@ describe('the privacy and terms pages', () => {
       expect(html).not.toContain('[Owner');
       expect(html).not.toContain('noindex');
       expect(html).toContain('https://github.com/Students-of-Local/hildegard/issues');
-      expect(html).toContain('Last updated: December 4, 2026');
+      const updated = page === 'privacy' ? 'December 18, 2026' : 'December 4, 2026';
+      expect(html).toContain(`Last updated: ${updated}`);
       expect(html).not.toMatch(/[–—]/);
     });
   }
