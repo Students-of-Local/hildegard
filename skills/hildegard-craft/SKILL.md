@@ -75,6 +75,7 @@ would guess, continuity details repeated word for word. Fix every hit; a hit you
    again. Change one thing per round so you learn what helped.
 5. At most **three rounds** per shot. After that, stop and tell your user plainly what still fails and what you would
    try next. A good shot with a known flaw, honestly reported, beats a fourth blind retry.
+6. Review the brief's must-not items first. One breach fails the take, whatever the rubric says.
 
 The same checks work on media from anywhere (your user's own footage or photos, an exported film); set `"final":
 true` for the delivery bar and `"film": true` for cuts. Write a spec and run the bundled checker. It needs Python packages; install them once with

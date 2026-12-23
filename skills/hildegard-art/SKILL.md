@@ -82,6 +82,7 @@ Before you show your user anything, answer in writing:
 - What would a good human illustrator change? Do it, or say why not.
 - What in it is a default the model chose for you (the glow, the centred subject, the generic face)? Replace it.
 - Could this have been made for any client? If yes, it isn't finished: add something only this client has.
+- Does the subject hold up in grayscale? Judge this first. If it disappears, change values before changing hue.
 
 ## 5. Finish
 

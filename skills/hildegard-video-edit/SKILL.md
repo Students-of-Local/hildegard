@@ -17,6 +17,7 @@ For a silent UI proof, use [real screen capture](references/ui-edit.md) and `scr
 Inspect every state and report the size, duration and any mismatch. The following mix and export steps apply to edits with sound.
 
 For rhythmic type inserts use **hildegard-motion** cue frames. Cut the dialogue first, bridge the picture cut with sound and preserve a clean plate and an unobscured caption track.
+For planning before the shoot (shot list, storyboard) use **hildegard-film**.
 
 If you read nothing else, do these steps.
 

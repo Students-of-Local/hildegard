@@ -10,6 +10,7 @@ checks the spec, draws every frame (anti-aliased, sRGB) and encodes an MP4. No G
 refuses the mistakes weak models make: text off the edge, text too brief to read, low contrast, overlapping words. The
 user's request wins over every default here. For footage use **hildegard-video-edit**; for generated shots
 **hildegard-film**.
+For a lesson, start with **Aquinas** (`make-video`).
 
 **HG** in a command is the folder that holds the Hildegard skills (this skill's folder sits in it).
 
@@ -158,6 +159,7 @@ never mid-tone on mid-tone. On a photo, put a dark gradient under the text (the 
 - Transitions: `crossfade` (0.6 s) for mood and continuity, `slide` for a sequence of steps, `wipe` and `cut` for energy,
   `dip` for a hard break. Use one or two kinds in a video.
 - Everything is on screen long enough to read before the next thing moves.
+- Never flash more than three times in any one second.
 
 ## Narration and sound
 

@@ -9,6 +9,7 @@ A post a real person will publish under their own name. It must sound like them,
 read as written by a person. Their voice lives in plain files they keep: `voice.md` (their rules and the phrases they
 cut), `samples/` (pieces they wrote) and `edits/` (your drafts beside their finals). This skill is all you need for
 everyday prose.
+For feedback on academic writing, hop to **Aquinas** (`writing`).
 
 ## Quick path
 
