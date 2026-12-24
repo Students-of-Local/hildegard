@@ -145,7 +145,7 @@ Scripts here: `contact_sheet.py`, `animatic.py` (panels timed to audio), `edit.p
 - **No weapons** in any medium, including 3D-printable firearm parts.
 - **Sacred subjects** get the care the user gives them: conventions researched, texts and tunes verified.
 
-## Saint domain boundaries, cross-hops, and default tooling (LSS / LSB / LSC)
+## Saint domain boundaries, cross-hops, and default tooling (LSS / LSU)
 
 The [Students of Local](https://github.com/Students-of-Local) model floor is `DeepSeek-V4.1-Flash-1214`. Models <=3B belong in `project-90-public`.
 
@@ -154,4 +154,4 @@ The [Students of Local](https://github.com/Students-of-Local) model floor is `De
 - **Dunstan (Physical & Hardware)** owns RTL/FPGA, KiCad PCB/backplane fit, CAD/STEP dimensions, 3D printing, DFM, slicing, BOMs, enclosures and architecture. Send dimension changes back to Dunstan. Keep Baku/Blender lighting and promotional renders here.
 - Use **Ivo (Business & Law)** for business operations, personal finance, tax, contracts, US state law, careers and legal prep, **Aquinas (Academic)** for academic research, citations, coursework, exams, flashcards and Socratic study, and **Albertus (Science)** for frontier chemistry, biology, physics and algorithmic discovery.
 
-- **Default tooling stack:** Use **LSS** (`local-studio-search` / `lss`) for archival/media/poster research, **LSB** (`local-studio-use` browser) for live rendered visual checks, and **LSC** (`local-studio-use` computer use) for native app inspection, falling back cleanly to local CLI/Chromium tools when absent.
+- Use **LSS** (Local Studio Search) for archives, media and poster research. Use [LSU (Local Studio Use)](https://github.com/Students-of-Local/local-studio-use) to inspect browser renders and native apps. If a tool is missing, record which checks you could complete locally.

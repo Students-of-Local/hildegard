@@ -11,16 +11,14 @@ Hildegard (`Hildegard (Creative)`) is a collection of pure creative-craft skills
 measure the result (size, loudness, contrast, fit) so the agent checks the piece before you see it.
 
 
-## 1-Minute Install & Default Stack (LSS / LSB / LSC)
+## 1-Minute Install & Default Stack (LSS / LSU)
 
 ```sh
 npx skills add Students-of-Local/hildegard
 ```
 
-Hildegard pairs with the open-source Students of Local default stack (with graceful fallbacks):
-- **LSS** ([local-studio-search](https://github.com/Students-of-Local/local-studio-search)): default search, archival poster/reference discovery, and CC0 media sourcing (`lss`).
-- **LSB** ([local-studio-use](https://github.com/Students-of-Local/local-studio-use)): default live browser visual verification.
-- **LSC** ([local-studio-use](https://github.com/Students-of-Local/local-studio-use)): default desktop computer use for live creative app inspection.
+- Use **LSS** (Local Studio Search) to find archival posters, visual references and CC0 media with `lss search`. Check the license on the source page.
+- Use [LSU (Local Studio Use)](https://github.com/Students-of-Local/local-studio-use) to inspect the rendered work in a browser or native creative app.
 
 ## 6-Saint Domain Boundaries
 
