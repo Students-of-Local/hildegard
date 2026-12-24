@@ -161,7 +161,7 @@ the loudness with **hildegard-video-edit**.
 
 When shots are drawn in code (a title, a chart, a lyric, a Rust or HTML renderer), use **hildegard-motion**; fframes, for
 custom motion graphics in Rust, is in `HG/hildegard-motion/references/fframes.md`. For scripted 3D shots in Blender
-(including an optional warm headless Blender daemon and `ba edit` PNG/WAV conform + BS.1770-4 verify via [Baku](https://anoma.ly/baku/) `ba` when installed), use **hildegard-3d**. When a film or documentary needs real archival footage, open-licensed photos, or CC0 B-roll/audio, search with [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<query>" --sources assets|broll|sfx --json`, `lss decide`) and keep attribution in `credits.txt`; otherwise make shots programmatically.
+(including an optional warm headless Blender daemon and `ba edit` PNG/WAV conform + BS.1770-4 verify via [Baku](https://anoma.ly/baku/) `ba` when installed), use **hildegard-3d**. When a film or documentary needs real archival footage, open-licensed photos, or CC0 B-roll/audio, search with **LSS** (Local Studio Search) (`lss search "<query>" --sources assets,broll,sfx --json`, `lss decide`) and keep attribution in `credits.txt`; otherwise make shots programmatically.
 
 For narrated work, use the recorded timing and specified cue placement, including simultaneous
 picture and sound. Only for beat-locked work, derive the beat grid from `frames_per_beat = fps * 60 / bpm`.

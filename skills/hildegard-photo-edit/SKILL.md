@@ -48,7 +48,7 @@ python3 scripts/contact_sheet.py compare.png photo.jpg out.jpg       # then LOOK
 - **Sharpen last, once, under the noise ceiling.** `denoise_sharpen.py` measures noise before and after and never lets sharpening add
   more than 15 percent over the denoised picture. Halos along edges mean too much.
 - **Exact size and file cap are part of the brief.** Use `--size WxH` and `--max-bytes N`; check the printed size.
-- Work on copies in a new folder. Never touch your user's originals. Metadata, GPS included, is not copied into the output. When sourcing open-licensed reference or stock photos instead of supplied shots, find them with [Local Studio Search (`lss`)](https://github.com/Students-of-Local/local-studio-search) (`lss search "<subject>" --sources images --json`) and verify `meta.license` before editing.
+- Work on copies in a new folder. Never touch your user's originals. Metadata, GPS included, is not copied into the output. When sourcing open-licensed reference or stock photos instead of supplied shots, find them with **LSS** (Local Studio Search) (`lss search "<subject>" --sources images --json`) and verify `meta.license` before editing.
 - If you have **hildegard-craft**, read it first (`references/slop.md` here is its slop catalogue). A good photo edit is mostly invisible:
   straight horizons, true colour, the eye going where it should. HDR glow, plastic skin, halos and crunchy saturation are photo slop.
 
