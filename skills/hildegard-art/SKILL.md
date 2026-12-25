@@ -26,6 +26,21 @@ If you read nothing else, do these steps.
 6. **Refine** one thing a round, three rounds at most; add any lettering by hand afterwards (section 5).
 7. **Deliver** the file, the idea in one sentence and how it was made (section 6).
 
+### Check what holds each subject up
+
+Trace every intended contact at output size. Inspect both ends and the interior at 4×. A center point or a shadow
+can hide a gap. Share a ground profile between terrain and objects in procedural scenes. Check each change in pose,
+lighting or crop and reopen the export. Follow a wheel to the road or a pier to the riverbed. Keep intentional
+overhangs, spaces between legs and airborne phases clear.
+
+If layers are available, export two opaque grayscale PNG masks in the same pixel coordinates before occlusion.
+Draw required contact pixels in white on black from the subject geometry. Independently draw the actual supporting
+surface in white on black. Disable antialiasing and keep holes. Do not derive one mask from the other.
+With Pillow available, run `python3 -B <folder>/scripts/check_support.py contact.png support.png` from the working
+directory. Replace `<folder>` with this skill's location. Exit 1 reports missing support and the first gap as x and y
+from the top left, starting at zero. Exit 2 means invalid input. Correct the geometry and render again.
+A pass covers the marked pixels only. Check depth, weight, scale and the choice of contact areas by eye.
+
 For a drawn open palm facing the viewer, run `python3 scripts/hand_pose.py --side left --svg palm.svg`
 or choose `right`. Save the printed JSON to edit the 21 joints. Add `--check pose.json` to redraw the guide.
 With fingers up in an unmirrored view, the subject’s right palm has its thumb on the viewer’s right.
