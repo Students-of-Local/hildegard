@@ -4,7 +4,7 @@ Name what the audience should anticipate, what actually happens and what they ne
 
 ## Find the right comparison
 
-Start with supplied references. When public search is allowed, use LSS to find the original creator, production notes or raw footage. Search by mechanism and viewpoint, such as a dolly past a foreground column or a hand rotating a tool. Compare with a different medium, such as a [Blender production](https://studio.blender.org/films/). Mark the version and timestamps where direction, depth or focus changes. Distinguish what is visible from an inferred technique. Record source and reuse rights. Study the idea, then test it with original material.
+Start with supplied references. When public search is allowed, use LSS to find the original creator, production notes or raw footage. Search by mechanism and viewpoint, such as a dolly past a foreground column or a hand rotating a tool. Compare with a different medium, such as an open movie from the Blender Studio film catalog (search its title and “production logs”). Mark the version and timestamps where direction, depth or focus changes. Distinguish what is visible from an inferred technique. Record source and reuse rights. Study the idea, then test it with original material.
 
 ## Choose a bridge
 
