@@ -321,6 +321,24 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
     });
     return { ok: r.status === 0, said: r.stdout + r.stderr };
   };
+  const decodedPictures = () =>
+    spawnSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-i',
+        'assembly.mkv',
+        '-fps_mode',
+        'passthrough',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'yuv420p',
+        '-',
+      ],
+      { cwd: dir },
+    ).stdout;
   beforeAll(() => {
     const source = ['-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=25:d=6'];
     ff(...source, '-f', 'lavfi', '-i', 'sine=d=6', '-c:v', 'libx264', '-c:a', 'aac', 'a.mkv');
@@ -403,6 +421,121 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
       worst = Math.max(worst, Math.abs(off));
     }
     expect(worst).toBeLessThanOrEqual(2); // in 60 fps frames: one frame of the film at most, at the end as at the start
+  });
+  it('preserves a shot’s intentional cadence and delivers every frame on the output clock', () => {
+    ff(
+      '-f',
+      'lavfi',
+      '-i',
+      "nullsrc=s=32x32:r=30:d=1.5,geq=lum='28+4*N':cb=128:cr=128",
+      '-c:v',
+      'ffv1',
+      'cadence.mkv',
+    );
+    const r = join3('cadence.mkv 0 1 fps=15\ncadence.mkv 0.4 1.4 fps=60');
+    expect(r.ok, r.said).toBe(true);
+    const px = decodedPictures();
+    expect(px.length).toBe(60 * 1536);
+    const probe = run(
+      'ffprobe',
+      '-v',
+      'error',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'frame=pts_time',
+      '-of',
+      'json',
+      'assembly.mkv',
+    );
+    const frames = JSON.parse(probe.said).frames as { pts_time: string }[];
+    expect(frames.length).toBe(60);
+    for (const [k, { pts_time }] of frames.entries()) {
+      expect(Math.abs(Number(pts_time) - k / 30)).toBeLessThan(0.001);
+      const source = k < 30 ? 2 * Math.floor(k / 2) : 12 + k - 30;
+      expect(Math.abs((px[k * 1536 + 500] ?? 0) - 28 - 4 * source), `frame ${k}`).toBeLessThan(2);
+    }
+  });
+  // fps chooses the last picture at each presentation time and holds it until the next.
+  for (const [name, rate, filter, source] of [
+    ['selects from the original rate', 60, "select='not(mod(n\\,2))',setpts=N/(30*TB)", (k: number) => 2 * k],
+    ['holds paired timestamps', 30, 'setpts=floor(N/2)*2', (k: number) => 2 * Math.floor(k / 2) + 1],
+    ['holds tripled timestamps', 30, 'setpts=floor(N/3)*3', (k: number) => 3 * Math.floor(k / 3) + 2],
+  ] as const) {
+    it(`${name} before sampling the output clock`, () => {
+      ff(
+        '-f',
+        'lavfi',
+        '-i',
+        `nullsrc=s=32x32:r=${rate}:d=1.2,geq=lum='24+3*N':cb=128:cr=128`,
+        '-c:v',
+        'ffv1',
+        'ticks.mkv',
+      );
+      const r = join3(`ticks.mkv 0 1 ${filter}`);
+      expect(r.ok, r.said).toBe(true);
+      const px = decodedPictures();
+      expect(px.length).toBe(30 * 1536);
+      for (let k = 0; k < 30; k++) {
+        expect(Math.abs((px[k * 1536 + 500] ?? 0) - 24 - 3 * source(k)), `frame ${k}`).toBeLessThan(1.5);
+      }
+    });
+  }
+  it('refuses even one absent source frame behind a held picture', () => {
+    ff('-f', 'lavfi', '-i', 'testsrc2=s=32x32:r=30:d=1', '-c:v', 'ffv1', 'end.mkv');
+    const held = (end: number) => join3(`end.mkv 0 ${end} fps=10`);
+    expect(held(1).ok).toBe(true);
+    const past = held(31 / 30);
+    expect(past.ok).toBe(false);
+    expect(past.said).toContain('FIX frames');
+  });
+  it('keeps the last event frame and crop of each shot as synchronized cameras change', () => {
+    // The two halves of each crop carry the low and high digits of the event frame in base 16.
+    // The bias of 16 keeps the early camera's initial negative event frames representable.
+    const camera = (file: string, x: number, base: number, offset: number) => {
+      const id = `(N+${offset}+16)`;
+      const digits = `if(lt(X,${x + 16}),mod(${id},16),floor(${id}/16))`;
+      ff(
+        '-f',
+        'lavfi',
+        '-i',
+        `nullsrc=s=96x32:r=24:d=6,geq=lum='if(between(X,${x},${x + 31}),${base}+5*${digits},230)':cb=128:cr=128`,
+        '-c:v',
+        'ffv1',
+        file,
+      );
+    };
+    camera('late.mkv', 32, 30, 18);
+    camera('early.mkv', 64, 125, -9);
+    save('sync.txt', 'late.mkv 0.75 0\nearly.mkv -0.375 0\n');
+    const r = join3(
+      'late.mkv 2.37 3.01 crop=32:32:32:0\nearly.mkv 3.01 3.96 crop=32:32:64:0\nlate.mkv 1.17 1.94 crop=32:32:32:0,reverse',
+      { FPS: '24', SOUND: '0' },
+    );
+    rmSync(join(dir, 'sync.txt'));
+    expect(r.ok, r.said).toBe(true);
+    const px = spawnSync(
+      'ffmpeg',
+      ['-v', 'error', '-i', 'assembly.mkv', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
+      { cwd: dir },
+    ).stdout;
+    let k = 0;
+    // Snap each boundary to its nearest event frame. The 3.01 cut switches cameras at 72, not 73.
+    // Reverse only the selected final shot (frames 28 through 46), never the rest of the source.
+    for (const [first, stop, step, base] of [
+      [57, 72, 1, 30],
+      [72, 95, 1, 125],
+      [46, 27, -1, 30],
+    ] as const) {
+      for (let frame = first; frame !== stop; frame += step, k++) {
+        for (const x of [4, 27]) {
+          const luma = px[k * 1536 + 16 * 32 + x] ?? 0;
+          const digit = x === 4 ? frame % 16 : Math.floor((frame + 16) / 16);
+          expect(Math.abs(luma - base - 5 * digit), `output frame ${k} at x=${x}`).toBeLessThan(2);
+        }
+      }
+    }
+    expect(px.length).toBe(k * 1536);
   });
   it('refuses a file with no line in sync.txt, and a span outside what the match covers', () => {
     save('sync.txt', 'a.mkv 0 0\nsilent.mkv 0 0 0 3\n');
