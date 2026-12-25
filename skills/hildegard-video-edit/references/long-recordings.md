@@ -7,7 +7,9 @@ Ask for the one sentence a viewer should leave with: it picks the hook and which
 program below under its name in your working folder, never in the skill's own folder, and run it there. Give recordings names without spaces, commas or `+`; make any other kind of photo (HEIC) a PNG.
 
 Write one line per span in `spans.txt` (`file in out [filter]`, seconds) and render with this. It snaps every cut to a whole frame, keeps the
-sound PCM, and fails when frames are missing, a span's sound runs out or picture and sound end apart:
+sound PCM, and checks the last source tick, sound coverage and the length of the result. Use constant-rate sources and filters that keep
+the span's duration. When pictures share a timestamp, the last one holds until the next timestamp or the cut. Render changes of speed
+or length separately, then list the new file with its own times.
 
 ```bash
 #!/usr/bin/env bash
@@ -27,18 +29,21 @@ while read -r f a b vf || [ -n "$f" ]; do
   if [ "${SOUND:-1}" = 0 ] || [ -z "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f")" ]; then q=(-f lavfi -i anullsrc=r=48000:cl=stereo -map 0:V:0 -map 1:a)   # a silent file gets silence, and so does every file with SOUND=0
   else got=$(ffmpeg -nostdin -v error -ss "$s" -t "$d" -i "$f" -map 0:a:0 -af aresample=48000:async=1:first_pts=0 -ac 1 -f s16le - | wc -c)
     awk -v g="$got" -v d="$d" 'BEGIN{exit !(g/96000 < d-.1)}' && { echo "FIX span $n: $f has sound for $(awk -v g="$got" 'BEGIN{printf "%.2f", g/96000}') of $d s"; bad=1; }; fi
-  # Let fps see the next picture, then limit each shot before applying its filters.
-  # Keep one padding frame on each side of the shot filters. Filters can change the rate
-  # or clear frame durations, so advance repeated timestamps before sampling the output clock.
-  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -i "$f" "${q[@]}" -vf "setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),fps=$FPS,tpad=stop=1:stop_mode=clone,trim=end_frame=$c,${vf:+$vf,}$FIT,tpad=stop=1:stop_mode=clone,setpts=if(eq(N\,0)\,PTS\,max(PTS\,PREV_OUTPTS+1)),fps=$FPS,setsar=1,format=yuv420p" \
+  # Bound the shot at its own rate. Select, crop or reverse before sampling the output clock.
+  # Mark the exclusive end with a copy of the first picture at tick c. The sampler can now hold
+  # the final picture even if a filter cleared its duration. The marker itself never appears.
+  # Independently require a real source for the last requested tick, before any shot filters.
+  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -i "$f" "${q[@]}" -vf "fps=source_fps,trim=end=$d,setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),${vf:+$vf,}$FIT,settb=1/($FPS),split[shot][copy];[copy]trim=end_frame=1,setpts=$c[stop];[shot][stop]interleave,fps=$FPS,trim=end_frame=$c,setsar=1,format=yuv420p" \
     -af "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,afade=t=in:d=0.01,afade=t=out:st=$o:d=0.01,apad" \
-    -t "$d" -c:v libx264 -crf 10 -preset fast -c:a pcm_s16le "$p"
+    -t "$d" -c:v libx264 -crf 10 -preset fast -c:a pcm_s16le "$p" \
+    -map 0:V:0 -vf "fps=$FPS:start_time=0,trim=start_frame=$((c-1)):end_frame=$c,scale=2:2,format=gray" -frames:v 1 -f rawvideo "$p.last"
+  if [ ! -s "$p.last" ]; then echo "FIX frames in span $n: $f ends before the cut"; bad=1; fi
   echo "file '$p'" >> "$P.txt"
 done < spans.txt
 ffmpeg -nostdin -v error -y -f concat -safe 0 -i "$P.txt" -c copy "$OUT"     # PCM sound: AAC parts leave a gap at every join
 v=$(ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 "$OUT" | tr -d ,)
 a=$(ffmpeg -nostdin -v error -i "$OUT" -map 0:a -f s16le -ac 1 -ar 48000 - | wc -c)
-awk -v v="$v" -v a="$a" -v r="$R" -v w="$want" -v s="$bad" 'BEGIN{d=v/r-a/96000; if(d<0)d=-d; bad=(v!=w || d>1/r); printf "%s frames %d of %d, picture and sound end %.0f ms apart\n", bad?"FIX":"OK", v, w, d*1000; exit bad||s}'
+awk -v v="$v" -v a="$a" -v r="$R" -v w="$want" -v s="$bad" 'BEGIN{d=v/r-a/96000; if(d<0)d=-d; bad=(s || v!=w || d>1/r); printf "%s frames %d of %d, picture and sound end %.0f ms apart\n", bad?"FIX":"OK", v, w, d*1000; exit bad}'
 ```
 
 Short of frames means a span past the end of its file, or a screen recording or phone file with a variable frame rate: make that one constant

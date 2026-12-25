@@ -321,6 +321,24 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
     });
     return { ok: r.status === 0, said: r.stdout + r.stderr };
   };
+  const decodedPictures = () =>
+    spawnSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-i',
+        'assembly.mkv',
+        '-fps_mode',
+        'passthrough',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'yuv420p',
+        '-',
+      ],
+      { cwd: dir },
+    ).stdout;
   beforeAll(() => {
     const source = ['-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=25:d=6'];
     ff(...source, '-f', 'lavfi', '-i', 'sine=d=6', '-c:v', 'libx264', '-c:a', 'aac', 'a.mkv');
@@ -416,23 +434,7 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
     );
     const r = join3('cadence.mkv 0 1 fps=15\ncadence.mkv 0.4 1.4 fps=60');
     expect(r.ok, r.said).toBe(true);
-    const px = spawnSync(
-      'ffmpeg',
-      [
-        '-v',
-        'error',
-        '-i',
-        'assembly.mkv',
-        '-fps_mode',
-        'passthrough',
-        '-f',
-        'rawvideo',
-        '-pix_fmt',
-        'yuv420p',
-        '-',
-      ],
-      { cwd: dir },
-    ).stdout;
+    const px = decodedPictures();
     expect(px.length).toBe(60 * 1536);
     const probe = run(
       'ffprobe',
@@ -453,6 +455,39 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
       const source = k < 30 ? 2 * Math.floor(k / 2) : 12 + k - 30;
       expect(Math.abs((px[k * 1536 + 500] ?? 0) - 28 - 4 * source), `frame ${k}`).toBeLessThan(2);
     }
+  });
+  // fps chooses the last picture at each presentation time and holds it until the next.
+  for (const [name, rate, filter, source] of [
+    ['selects from the original rate', 60, "select='not(mod(n\\,2))',setpts=N/(30*TB)", (k: number) => 2 * k],
+    ['holds paired timestamps', 30, 'setpts=floor(N/2)*2', (k: number) => 2 * Math.floor(k / 2) + 1],
+    ['holds tripled timestamps', 30, 'setpts=floor(N/3)*3', (k: number) => 3 * Math.floor(k / 3) + 2],
+  ] as const) {
+    it(`${name} before sampling the output clock`, () => {
+      ff(
+        '-f',
+        'lavfi',
+        '-i',
+        `nullsrc=s=32x32:r=${rate}:d=1.2,geq=lum='24+3*N':cb=128:cr=128`,
+        '-c:v',
+        'ffv1',
+        'ticks.mkv',
+      );
+      const r = join3(`ticks.mkv 0 1 ${filter}`);
+      expect(r.ok, r.said).toBe(true);
+      const px = decodedPictures();
+      expect(px.length).toBe(30 * 1536);
+      for (let k = 0; k < 30; k++) {
+        expect(Math.abs((px[k * 1536 + 500] ?? 0) - 24 - 3 * source(k)), `frame ${k}`).toBeLessThan(1.5);
+      }
+    });
+  }
+  it('refuses even one absent source frame behind a held picture', () => {
+    ff('-f', 'lavfi', '-i', 'testsrc2=s=32x32:r=30:d=1', '-c:v', 'ffv1', 'end.mkv');
+    const held = (end: number) => join3(`end.mkv 0 ${end} fps=10`);
+    expect(held(1).ok).toBe(true);
+    const past = held(31 / 30);
+    expect(past.ok).toBe(false);
+    expect(past.said).toContain('FIX frames');
   });
   it('keeps the last event frame and crop of each shot as synchronized cameras change', () => {
     // The two halves of each crop carry the low and high digits of the event frame in base 16.
