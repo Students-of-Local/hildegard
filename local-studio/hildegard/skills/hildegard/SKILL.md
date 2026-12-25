@@ -31,7 +31,7 @@ Follow the matching skill's Quick path. The brief wins over defaults. **HG** is 
 | A faceless YouTube documentary, animated historical documentary, narrated essay or visual history | **hildegard-film** (documentary legends craft and narrated films) and **hildegard-motion** (animated documentary scene builder) |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
 | Software or tech demo, app walkthrough, CLI screencast, funny UI edit, product launch clip | **hildegard-video-edit**, product demo and UI capture guides |
-| Cut footage, match movement, bridge shots, grade or caption | **hildegard-video-edit** |
+| Cut, trim, reframe or export footage, match movement, bridge shots, grade or caption | **hildegard-video-edit** |
 | Instrumental music, a jingle, a bed, a score, a soundscape made by script | **hildegard-music** |
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |
 | A music video, lyric video, visualizer, Spotify Canvas | `references/music-video.md` here, then **hildegard-motion** or **hildegard-film** |

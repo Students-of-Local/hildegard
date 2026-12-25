@@ -7,7 +7,7 @@ import { test } from 'node:test';
 test('locate the single flash by decoded ordinal even with repeated timestamps and irregular gaps', () => {
   const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
   const fixture = String.raw`
-import av, hashlib, io, json, os, runpy, socket, subprocess, sys, tempfile, zipfile
+import av, contextlib, hashlib, io, json, os, re, runpy, shlex, shutil, socket, subprocess, sys, tempfile, zipfile
 from unittest.mock import patch
 from fractions import Fraction
 from pathlib import Path
@@ -38,6 +38,32 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
     fake = root/"list.mp4"
     fake.write_text("#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nhttp://127.0.0.1:%d/x.ts\n#EXT-X-ENDLIST\n" % listener.getsockname()[1])
     refused(run(fake, "0"), "error:")
+    guide = Path(sys.argv[1]).parents[2]/"hildegard-sound/references/delivery.md"
+    command = shlex.split(re.search(r"\x60(ffmpeg [^\x60]+)\x60", guide.read_text(encoding="utf8")).group(1))
+    assert command[0] == "ffmpeg"
+    if shutil.which("ffmpeg"):
+        master = root/"film.mp4"
+        # Prove that forcing the container works even with a playable local playlist.
+        subprocess.run(["ffmpeg", "-n", "-f", "lavfi", "-i", "sine=duration=0.4", "-c:a", "aac",
+                        "-f", "mpegts", "sample.ts"], cwd=root, check=True, capture_output=True, timeout=12)
+        master.write_text("ffconcat version 1.0\nfile sample.ts\n")
+        result = subprocess.run(command, cwd=root, capture_output=True, timeout=12)
+        assert result.returncode and not (root/"decoded.wav").exists(), "followed second input"
+        master.write_text("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXTINF:0.4,\nsample.ts\n#EXT-X-ENDLIST\n")
+        result = subprocess.run(command, cwd=root, capture_output=True, timeout=12)
+        assert result.returncode and not (root/"decoded.wav").exists(), "followed local playlist"
+        master.unlink()
+        assert command.index("-protocol_whitelist") < command.index("-i")
+        assert command[command.index("-protocol_whitelist")+1] == "file"
+        fake.rename(master)
+        result = subprocess.run(command, cwd=root, capture_output=True, timeout=6)
+        assert result.returncode and not (root/"decoded.wav").exists()
+        master.rename(fake)
+        subprocess.run(["ffmpeg", "-n", "-f", "lavfi", "-i", "sine=duration=0.4", "-c:a", "aac",
+                        "film.mp4"], cwd=root, check=True, capture_output=True, timeout=12)
+        subprocess.run(command, cwd=root, check=True, capture_output=True, timeout=12)
+        with av.open(str(root/"decoded.wav")) as stream:
+            assert sum(frame.samples for frame in stream.decode(audio=0)) > 16000
     try:
         listener.accept()
         raise AssertionError("playlist opened a secondary resource")
@@ -88,6 +114,47 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
             finally:
                 os.chdir(old)
         dest.unlink()
+        saved_source = root/"saved.mkv"
+        original_open = os.open
+        def redirected(path, flags, *args, **kw):
+            if Path(path) == source:
+                source.rename(saved_source)
+                source.symlink_to(saved_source)
+            return original_open(path, flags, *args, **kw)
+        with contextlib.chdir(root), patch("os.open", redirected):
+            try:
+                tool["review"](source, "redirected.zip", {1})
+                raise AssertionError("followed a replacement link")
+            except OSError:
+                assert source.is_symlink()
+        source.unlink()
+        saved_source.rename(source)
+    def short_write(packet, out):
+        out.write(packet.read(9))
+        raise OSError("no space")
+    old = Path.cwd()
+    try:
+        os.chdir(root)
+        with patch("shutil.copyfileobj", short_write):
+            try:
+                tool["review"](source, "partial.zip", {1})
+                raise AssertionError("write failure undetected")
+            except OSError as exc:
+                assert "no space" in str(exc)
+        partial = Path("partial.zip")
+        saved = partial.read_bytes()
+        assert len(saved) == 9
+        refused(run(source, "1", target="partial.zip"), "already exists")
+        assert partial.read_bytes() == saved
+        assert run(source, "1", target="next.zip").returncode == 0
+        with zipfile.ZipFile("next.zip") as archive:
+            rows = json.loads(archive.read("report.json"))["frames"]
+            assert [r["index"] for r in rows] == [0,1,2]
+            assert [r["seconds"] for r in rows] == [0,0.04,0.04]
+            assert [r["mean_abs_rgb"] for r in rows] == [None,255,255]
+            assert [Image.open(io.BytesIO(archive.read(r["file"]))).getpixel((0,0))[0] for r in rows] == [0,255,0]
+    finally:
+        os.chdir(old)
     proc = run(source, "0", "1", "5")
     assert proc.returncode == 0, proc.stderr
     saved = dest.read_bytes()

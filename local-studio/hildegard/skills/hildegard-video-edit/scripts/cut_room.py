@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import zipfile
 from pathlib import Path
@@ -56,6 +57,20 @@ def extract(frames, marks, archive):
     return rows
 
 
+def open_film(source):
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    wire = os.fdopen(os.open(source, flags), "rb")
+    try:
+        info = os.fstat(wire.fileno())
+        if not stat.S_ISREG(info.st_mode) or not os.path.samestat(info, source.lstat()):
+            raise ValueError("need a regular local file without redirection")
+        return wire
+    except BaseException:
+        wire.close()
+        raise
+
+
 def review(source, output, marks):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,99}\.zip", output):
         raise ValueError("use a plain ZIP name in the local working directory")
@@ -84,7 +99,7 @@ def review(source, output, marks):
         raise ValueError("output already exists")
     # Never create intermediate output paths or unlink anything by a caller-supplied name.
     with tempfile.SpooledTemporaryFile(max_size=8 << 20, dir=".") as packet:
-        with zipfile.ZipFile(packet, "w") as archive, source.open("rb") as wire:
+        with zipfile.ZipFile(packet, "w") as archive, open_film(source) as wire:
             before = os.fstat(wire.fileno())
             digest = hashlib.sha256()
             for block in iter(lambda: wire.read(1024 * 1024), b""):
@@ -99,7 +114,7 @@ def review(source, output, marks):
                     raise ValueError("no movie stream")
                 stream = video.index
                 rows = extract(film.decode(video), marks, archive)
-            after = source.stat()
+            after = source.lstat()
             if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
                     or before.st_size != after.st_size):
                 raise ValueError("source changed during decoding")
