@@ -27,7 +27,9 @@ while read -r f a b vf || [ -n "$f" ]; do
   if [ "${SOUND:-1}" = 0 ] || [ -z "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f")" ]; then q=(-f lavfi -i anullsrc=r=48000:cl=stereo -map 0:V:0 -map 1:a)   # a silent file gets silence, and so does every file with SOUND=0
   else got=$(ffmpeg -nostdin -v error -ss "$s" -t "$d" -i "$f" -map 0:a:0 -af aresample=48000:async=1:first_pts=0 -ac 1 -f s16le - | wc -c)
     awk -v g="$got" -v d="$d" 'BEGIN{exit !(g/96000 < d-.1)}' && { echo "FIX span $n: $f has sound for $(awk -v g="$got" 'BEGIN{printf "%.2f", g/96000}') of $d s"; bad=1; }; fi
-  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -t "$d" -i "$f" "${q[@]}" -vf "${vf:+$vf,}$FIT,setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),fps=$FPS,tpad=stop=2:stop_mode=clone,setsar=1,format=yuv420p" \
+  # Let fps see the next picture, then limit each shot before applying its filters.
+  # Cutting the input early can make tpad repeat the penultimate frame.
+  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -i "$f" "${q[@]}" -vf "setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),fps=$FPS,tpad=stop=2:stop_mode=clone,trim=end_frame=$c,${vf:+$vf,}$FIT,setsar=1,format=yuv420p" \
     -af "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,afade=t=in:d=0.01,afade=t=out:st=$o:d=0.01,apad" \
     -t "$d" -c:v libx264 -crf 10 -preset fast -c:a pcm_s16le "$p"
   echo "file '$p'" >> "$P.txt"
@@ -138,7 +140,7 @@ sys.exit(bad)
 ```
 
 2. Every time in `spans.txt` is on the main clock, whichever camera the shot comes from: `spans.sh` reads `sync.txt` and finds the same moment in
-   that file, so a camera change never costs a frame. It refuses a file with no line there (`file start ppm [from to]`, where from and to are the stretch of the main clock that matched; a shot outside it is refused): sync a constant-rate copy again,
+   that file. On constant-rate footage each boundary rounds to the nearest frame on the main clock. It refuses a file with no line there (`file start ppm [from to]`, where from and to are the stretch of the main clock that matched; a shot outside it is refused): sync a constant-rate copy again,
    write the start of one synced by eye with 0 ppm, and give a card `card.mkv 0 0`. One `spans.txt` per scene and `SOUND=0 bash spans.sh`, then one unbroken piece of the main sound under it, scenes joined on a breath or under music:
    `ffmpeg -nostdin -i assembly.mkv -ss SCENE_IN -t SCENE_LENGTH -i main.mov -map 0:v -map 1:a -c:v copy -c:a pcm_s16le -ar 48000 -ac 2 scene1.mkv`.
 3. Convert HDR (SKILL.md section 2) before matching color. A portrait shot: crop to 16:9 when it is 4K and the faces allow it, else whole over a blurred copy.

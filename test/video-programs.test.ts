@@ -404,6 +404,49 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
     }
     expect(worst).toBeLessThanOrEqual(2); // in 60 fps frames: one frame of the film at most, at the end as at the start
   });
+  it('keeps the last event frame and crop of each shot as synchronized cameras change', () => {
+    // Each camera sees the event clock through a different 32-pixel window. Outside it is white.
+    const camera = (file: string, x: number, base: number, offset: number) =>
+      ff(
+        '-f',
+        'lavfi',
+        '-i',
+        `nullsrc=s=96x32:r=24:d=6,geq=lum='if(between(X,${x},${x + 31}),${base}+5*mod(N+${offset}+16,16),230)':cb=128:cr=128`,
+        '-c:v',
+        'ffv1',
+        file,
+      );
+    camera('late.mkv', 32, 30, 18);
+    camera('early.mkv', 64, 125, -9);
+    save('sync.txt', 'late.mkv 0.75 0\nearly.mkv -0.375 0\n');
+    const r = join3(
+      'late.mkv 2.37 3.01 crop=32:32:32:0\nearly.mkv 3.01 3.96 crop=32:32:64:0\nlate.mkv 1.17 1.94 crop=32:32:32:0,reverse',
+      { FPS: '24', SOUND: '0' },
+    );
+    rmSync(join(dir, 'sync.txt'));
+    expect(r.ok, r.said).toBe(true);
+    const px = spawnSync(
+      'ffmpeg',
+      ['-v', 'error', '-i', 'assembly.mkv', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
+      { cwd: dir },
+    ).stdout;
+    let k = 0;
+    // Snap each boundary to its nearest event frame. The 3.01 cut switches cameras at 72, not 73.
+    // Reverse only the selected final shot (frames 28 through 46), never the rest of the source.
+    for (const [first, stop, step, base] of [
+      [57, 72, 1, 30],
+      [72, 95, 1, 125],
+      [46, 27, -1, 30],
+    ] as const) {
+      for (let frame = first; frame !== stop; frame += step, k++) {
+        for (const x of [4, 27]) {
+          const luma = px[k * 1536 + 16 * 32 + x] ?? 0;
+          expect(Math.abs(luma - base - 5 * (frame % 16)), `output frame ${k} at x=${x}`).toBeLessThan(2);
+        }
+      }
+    }
+    expect(px.length).toBe(k * 1536);
+  });
   it('refuses a file with no line in sync.txt, and a span outside what the match covers', () => {
     save('sync.txt', 'a.mkv 0 0\nsilent.mkv 0 0 0 3\n');
     const list = (last: string) => `a.mkv 0.5 2\n${last}\n`;
