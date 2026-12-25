@@ -177,6 +177,11 @@ def synthesize_preset(
     peak = max(1e-6, float(max(np.max(np.abs(left)), np.max(np.abs(right)))))
     left = np.tanh((left / peak) * drive) / math.tanh(drive) * target_peak
     right = np.tanh((right / peak) * drive) / math.tanh(drive) * target_peak
+    # Close both boundaries without moving the contact. At 48 kHz the shortest
+    # supported cue has 7200 frames, leaving both raised cosine ramps disjoint.
+    for channel in (left, right):
+        channel[:12] *= np.sin(np.linspace(0, math.pi / 2, 12)) ** 2
+        channel[-288:] *= np.sin(np.linspace(math.pi / 2, 0, 288)) ** 2
     return left, right
 
 
