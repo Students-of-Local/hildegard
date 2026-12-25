@@ -404,18 +404,72 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
     }
     expect(worst).toBeLessThanOrEqual(2); // in 60 fps frames: one frame of the film at most, at the end as at the start
   });
+  it('preserves a shot’s intentional cadence and delivers every frame on the output clock', () => {
+    ff(
+      '-f',
+      'lavfi',
+      '-i',
+      "nullsrc=s=32x32:r=30:d=1.5,geq=lum='28+4*N':cb=128:cr=128",
+      '-c:v',
+      'ffv1',
+      'cadence.mkv',
+    );
+    const r = join3('cadence.mkv 0 1 fps=15\ncadence.mkv 0.4 1.4 fps=60');
+    expect(r.ok, r.said).toBe(true);
+    const px = spawnSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-i',
+        'assembly.mkv',
+        '-fps_mode',
+        'passthrough',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'yuv420p',
+        '-',
+      ],
+      { cwd: dir },
+    ).stdout;
+    expect(px.length).toBe(60 * 1536);
+    const probe = run(
+      'ffprobe',
+      '-v',
+      'error',
+      '-select_streams',
+      'v:0',
+      '-show_entries',
+      'frame=pts_time',
+      '-of',
+      'json',
+      'assembly.mkv',
+    );
+    const frames = JSON.parse(probe.said).frames as { pts_time: string }[];
+    expect(frames.length).toBe(60);
+    for (const [k, { pts_time }] of frames.entries()) {
+      expect(Math.abs(Number(pts_time) - k / 30)).toBeLessThan(0.001);
+      const source = k < 30 ? 2 * Math.floor(k / 2) : 12 + k - 30;
+      expect(Math.abs((px[k * 1536 + 500] ?? 0) - 28 - 4 * source), `frame ${k}`).toBeLessThan(2);
+    }
+  });
   it('keeps the last event frame and crop of each shot as synchronized cameras change', () => {
-    // Each camera sees the event clock through a different 32-pixel window. Outside it is white.
-    const camera = (file: string, x: number, base: number, offset: number) =>
+    // The two halves of each crop carry the low and high digits of the event frame in base 16.
+    // The bias of 16 keeps the early camera's initial negative event frames representable.
+    const camera = (file: string, x: number, base: number, offset: number) => {
+      const id = `(N+${offset}+16)`;
+      const digits = `if(lt(X,${x + 16}),mod(${id},16),floor(${id}/16))`;
       ff(
         '-f',
         'lavfi',
         '-i',
-        `nullsrc=s=96x32:r=24:d=6,geq=lum='if(between(X,${x},${x + 31}),${base}+5*mod(N+${offset}+16,16),230)':cb=128:cr=128`,
+        `nullsrc=s=96x32:r=24:d=6,geq=lum='if(between(X,${x},${x + 31}),${base}+5*${digits},230)':cb=128:cr=128`,
         '-c:v',
         'ffv1',
         file,
       );
+    };
     camera('late.mkv', 32, 30, 18);
     camera('early.mkv', 64, 125, -9);
     save('sync.txt', 'late.mkv 0.75 0\nearly.mkv -0.375 0\n');
@@ -441,7 +495,8 @@ describe.skipIf(!hasFfmpeg || noWindows)('spans.sh', () => {
       for (let frame = first; frame !== stop; frame += step, k++) {
         for (const x of [4, 27]) {
           const luma = px[k * 1536 + 16 * 32 + x] ?? 0;
-          expect(Math.abs(luma - base - 5 * (frame % 16)), `output frame ${k} at x=${x}`).toBeLessThan(2);
+          const digit = x === 4 ? frame % 16 : Math.floor((frame + 16) / 16);
+          expect(Math.abs(luma - base - 5 * digit), `output frame ${k} at x=${x}`).toBeLessThan(2);
         }
       }
     }

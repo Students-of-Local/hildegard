@@ -28,8 +28,9 @@ while read -r f a b vf || [ -n "$f" ]; do
   else got=$(ffmpeg -nostdin -v error -ss "$s" -t "$d" -i "$f" -map 0:a:0 -af aresample=48000:async=1:first_pts=0 -ac 1 -f s16le - | wc -c)
     awk -v g="$got" -v d="$d" 'BEGIN{exit !(g/96000 < d-.1)}' && { echo "FIX span $n: $f has sound for $(awk -v g="$got" 'BEGIN{printf "%.2f", g/96000}') of $d s"; bad=1; }; fi
   # Let fps see the next picture, then limit each shot before applying its filters.
-  # Cutting the input early can make tpad repeat the penultimate frame.
-  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -i "$f" "${q[@]}" -vf "setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),fps=$FPS,tpad=stop=2:stop_mode=clone,trim=end_frame=$c,${vf:+$vf,}$FIT,setsar=1,format=yuv420p" \
+  # Keep one padding frame on each side of the shot filters. Filters can change the rate
+  # or clear frame durations, so advance repeated timestamps before sampling the output clock.
+  ffmpeg -nostdin -v error -y ${l[@]+"${l[@]}"} -ss "$s" -i "$f" "${q[@]}" -vf "setpts=if(eq(N\,0)*lt(T\,0.06)\,0\,PTS),fps=$FPS,tpad=stop=1:stop_mode=clone,trim=end_frame=$c,${vf:+$vf,}$FIT,tpad=stop=1:stop_mode=clone,setpts=if(eq(N\,0)\,PTS\,max(PTS\,PREV_OUTPTS+1)),fps=$FPS,setsar=1,format=yuv420p" \
     -af "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,afade=t=in:d=0.01,afade=t=out:st=$o:d=0.01,apad" \
     -t "$d" -c:v libx264 -crf 10 -preset fast -c:a pcm_s16le "$p"
   echo "file '$p'" >> "$P.txt"
