@@ -19,6 +19,7 @@ test('measure required pixels including disconnected contacts and holes inside a
       `
 from pathlib import Path
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 def save(name, points, size=(17, 9), **options):
     im = Image.new("L", size)
     for x, y in points:
@@ -26,8 +27,17 @@ def save(name, points, size=(17, 9), **options):
     im.save(name + ".png", **options)
 edges = [(x, 4) for x in range(2, 15)]
 save("contact", edges)
-save("complete", edges + [(6, 5)])
-Path("broken.png").write_bytes(Path("complete.png").read_bytes()[:-12])
+note = PngInfo()
+note.add_text("Description", "IEND inside a text chunk")
+save("complete", edges + [(6, 5)], pnginfo=note)
+png = Path("complete.png").read_bytes()
+Path("broken.png").write_bytes(png[:-12])
+Path("duplicate.png").write_bytes(png + png[-12:])
+Path("trailing.png").write_bytes(png + b"x")
+Path("concatenated.png").write_bytes(png + png)
+mixed = Image.open("complete.png")
+mixed.putpixel((0, 0), 128)
+mixed.save("mixed.png")
 Image.new("L", (17,9), 255).save("moving.png", save_all=True, append_images=[Image.new("L", (17,9))])
 save("piers", [edges[0], edges[-1]])
 save("gap", edges[:6] + edges[7:])
@@ -60,7 +70,20 @@ Image.new('RGB', (17, 9), 'white').save('color.png')
   assert.deepEqual(run('contact', 'short', 1), { required: 13, unsupported: 1, first: [2, 4] });
   assert.deepEqual(run('piers', 'gap', 0), { required: 2, unsupported: 0, first: null });
   assert.deepEqual(run('contact', 'piers', 1), { required: 13, unsupported: 11, first: [3, 4] });
-  for (const name of ['empty', 'wrong', 'missing', 'gray', 'color', 'hidden', 'moving', 'broken']) {
+  for (const name of [
+    'empty',
+    'wrong',
+    'missing',
+    'gray',
+    'color',
+    'hidden',
+    'moving',
+    'broken',
+    'duplicate',
+    'trailing',
+    'concatenated',
+    'mixed',
+  ]) {
     run(name, 'complete', 2);
     run('contact', name, 2);
   }

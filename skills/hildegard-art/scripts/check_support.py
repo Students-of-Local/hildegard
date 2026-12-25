@@ -8,14 +8,27 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 
+def check_end(stream):
+    # Walk chunk boundaries. A suffix match accepts two images joined together,
+    # and searching for IEND can match ordinary data inside another chunk.
+    stream.seek(8)
+    while True:
+        header = stream.read(8)
+        if len(header) != 8:
+            raise ValueError("Incomplete PNG")
+        size = int.from_bytes(header[:4], "big")
+        if header[4:] == b"IEND":
+            if size or stream.read(5) != b"\xaeB\x60\x82":
+                raise ValueError("Invalid PNG end marker or trailing data")
+            return
+        stream.seek(size + 4, 1)  # Skip the chunk data and checksum.
+
+
 def mask(path):
-    # Decoding alone can succeed when the PNG is truncated after the last row.
     with path.open("rb") as stream:
         with Image.open(stream, formats=["PNG"]) as probe:
             probe.verify()
-        stream.seek(-12, 2)
-        if stream.read() != b"\0\0\0\0IEND\xaeB\x60\x82":
-            raise ValueError("Incomplete PNG or trailing data")
+        check_end(stream)
         return decode(stream)
 
 
