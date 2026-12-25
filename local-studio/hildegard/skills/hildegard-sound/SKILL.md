@@ -19,6 +19,11 @@ envelope: the scripts and recipes below are tested and yours won't be.
 
 ## Quick path
 
+For new voices and effects, follow [casting through final playback](references/delivery.md).
+Default to included ChatGPT Sound when appropriate and permitted. Else use free local options.
+Private work stays offline. Paid providers require explicit approval. No acceptable voice?
+Omit optional speech and say so. Hold required speech for a better take. Never certify an unheard mix.
+
 For a requested voice audition, [compare the same line blind](references/casting.md).
 Keep the original if a new voice loses words, intent, pronunciation or timing. Compare against Kokoro
 only for a requested draft or a user-selected baseline. Keep private speech local.
@@ -37,12 +42,11 @@ did not get.
    Preserve supplied performances and explicit controls. For the user's own recording, clean it with
    `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav voice.wav --lufs -16 --peak -1.5` (no Python allowed: copy Recipe A
    from `references/recipes.md` exactly). For generated speech, follow **Voice** below before the full render.
-   `--engine auto` tries local, Chatterbox, then Edge. It picks the first working engine and can send text off-device.
-   Use `--engine local` for private scripts. Audition Edge before using it. Reserve Kokoro for requested drafts.
-   If no suitable engine works, report what failed. Never silently switch to a system voice.
-3. **Get the effects.** For offline 5-layer procedural physical & modal cinema SFX across any genre (`heavy_impact`, `sharp_crack`, `structural_breach`, `energy_riser`, `metallic_ricochet`, `mechanical_latch`, `sub_drop`, `room_ambience`, parametric via `--pitch`, `--room-size`, `--intensity`), run `python3 -B <folder>/scripts/cinema_sfx.py --preset structural_breach --out fx1.wav`. Or record your own, search zero-key CC0 audio via **LSS** (Local Studio Search) (`lss search "<sound>" --sources sfx --json`), or for Freesound CC0 recordings:
-   `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "hand plane on oak" --seconds 3 --out fx1.wav`
-   (a free key from freesound.org). The default `tangoflux` engine is free but for personal and school work only.
+   For offline speech use an approved cached engine with networking disabled. `--engine auto` can send text
+   off-device. Reserve Kokoro for requested drafts. Never silently switch to a system voice.
+3. **Get the effects.** Follow [the delivery guide](references/delivery.md). For offline physical synthesis,
+   try `python3 -B <folder>/scripts/cinema_sfx.py --preset mechanical_latch --out fx1.wav`. Tune pitch, room and
+   intensity against a real reference. For recordings, check rights and use the original over a preview.
 4. **Get the music.** The user's own, a CC0 or properly licensed track, or one made by script with
    **hildegard-music**. Never a commercial song without a license.
 5. **Mix with a script.** Music under speech: `python3 -B <folder>/scripts/duck_mix.py voice.wav music.wav out.wav --voice-start 4 --fade-in 3 --tail 4 --fade-out 4`.
@@ -76,8 +80,8 @@ least as long as the piece. Tested: 20.0 s, -15.6 LUFS, peak -4 dBFS. For an exa
 | Clean a voice: hum, hiss, rumble, quiet passages, loudness | `python3 -B <folder>/scripts/clean_voice.py voice_raw.wav out.wav --lufs -16 --peak -1.5`; one-script version: Recipe A in `references/recipes.md` |
 | Music under speech (announcement, sermon, voice-over); the music drops 16 dB under the voice | `python3 -B <folder>/scripts/duck_mix.py`, or paste Recipe B |
 | A radio spot or intro: lines in order, a bed, a sting, an exact length | `python3 -B <folder>/scripts/spot.py`, or paste Recipe C from `references/recipes.md` |
-| Free narration (SOTA `--engine auto`, General American English `--accent en-US`, `--lexicon`) and sound effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/pronounce.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
-| Premium voices through the listener's own Puter account | open `references/puter-voice.html` in a browser |
+| Optional engines for approved speech and effects | `node <folder>/scripts/voice.mjs`, `node <folder>/scripts/pronounce.mjs`, `node <folder>/scripts/sfx.mjs`; engines, licenses and exit codes in `references/free-voice-and-sfx.md` |
+| Paid only on explicit request through the listener's own Puter account | open `references/puter-voice.html` in a browser |
 | A 3D spatial scene or a frame-clocked demo mix | `python3 -B <folder>/scripts/spatial_mix.py spec.json out.wav`; see `references/spatial-audio.md` |
 | 4-layer cinema mix (studio-EQ voice + room tone + ducked lush ambient bed + cue-locked risers/sub-hits/whooshes/ticks/shimmers, two-pass `-14 LUFS`, optional `--video` mux) | `python3 -B <folder>/scripts/cinema_mix.py mix.json out.mp4 --video silent.mp4` |
 | Measure loudness, true peak, hum and clipping | `python3 -B <folder>/scripts/measure.py out.wav` (it reads a video's sound too) |
@@ -151,18 +155,20 @@ ffmpeg -hide_banner -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | gr
 - **Consent first.** Clone or imitate only the user's own voice or one with written consent (`voice.mjs` asks for
   `--consent`). Never imitate a real person's voice otherwise; refuse and say why. Label AI voices.
 - Audition two permitted voices on the same 15-second excerpt with a name, a number, a pause and an emotional turn.
-  Check local models (`curl -fsS http://127.0.0.1:8880/v1/models` if supported), accent samples and speaker rights.
-  Compare available speakers from [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) and [Chatterbox](https://github.com/resemble-ai/chatterbox).
-- Check names against a first-party recording. Keep captions verbatim. Put only spoken forms in `names.json`,
+  For a local engine only, check available models (`curl -fsS http://127.0.0.1:8880/v1/models` if supported), accent samples and speaker rights.
+  For local rendering compare available speakers from [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) and [Chatterbox](https://github.com/resemble-ai/chatterbox).
+- Check names against a first-party recording. Keep captions verbatim. On ChatGPT Sound, request
+  the audition directly with delivery and pronunciation notes. No local server or local voice commands are needed.
+- **Local engine only.** Put only spoken forms in `names.json`,
   e.g. `{"Zoë":"Zoh-ee"}`. Inspect `node <folder>/scripts/voice.mjs --file take.txt --lexicon names.json --audit-pronunciation`.
   For each confirmed model and voice, set MODEL, VOICE and a distinct TAKE label, then run
   `node <folder>/scripts/voice.mjs --engine local --model "$MODEL" --voice "$VOICE" --file take.txt --lexicon names.json --out "$TAKE.wav"`.
 - Match playback loudness within 1 LU using `python3 -B <folder>/scripts/measure.py "$TAKE.wav"` and player gain. Shuffle labels.
   Listen dry and under the score for stress, breath, phrasing and consonants. Reject wrong names or dropped words.
-  Correct the lexicon, replay the whole sentence, then lock model, voice, speed and lexicon for the complete read.
+  Correct pronunciation, replay the sentence, then lock model, voice, speed and direction for the complete read.
 - Write for speaking: short sentences, one idea each, punctuation where a breath goes. Spell out numbers the way
   they are said.
-- Make it line by line (one `voice.mjs` run per line or paragraph), so a bad line can be redone alone.
+- Make it line by line (one take per sentence or paragraph), so a bad line can be redone alone.
 - Check narration and lyrics against the Sound section of `references/slop.md`. Generic "epic" music and robotic
   narration are the sound of slop.
 
@@ -177,14 +183,13 @@ where words are), never by an artist.
 
 ## Sound design
 
-Every shot has a sound even if nothing "happens": a room tone, wind, distant traffic. Silence reads as broken. Layer:
+Choose only the layers that serve this moment. Preserve intentional silence.
 
 1. **Ambience** for the place, continuous across cuts in the same place.
 2. **Effects** for things we see (footsteps, a door, a cup set down), in sync with the frame.
-3. **Music and voice** on top.
+3. **Music and voice** when called for.
 
-Change the ambience exactly on the cut when the place changes; overlap it a few frames (a J or L cut) to carry the
-viewer across.
+Compare a direct change of ambience with a lead or a trail. Preserve the location and perspective.
 
 ## Mix and master
 

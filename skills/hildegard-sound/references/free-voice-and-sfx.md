@@ -1,7 +1,8 @@
 # Free voice and sound effects
 
-Two scripts in this skill's `scripts/` folder make speech and sound effects at no cost, and one browser page
-reaches premium voices through the listener's own account. `<folder>` below is this skill's folder; run the
+Start with [the delivery guide](delivery.md). These optional commands do not choose the best performance.
+Check current terms for the model, speaker, host and output. No hosted fallback for offline or private inputs.
+Use paid providers only on explicit request and authorization. `<folder>` below is this skill's folder; run the
 commands from your working folder, where the audio files go. Each script prints a JSON summary with the license;
 copy its `license` and `attribution` into the credits.
 
@@ -9,38 +10,31 @@ copy its `license` and `attribution` into the credits.
 | --- | --- | --- |
 | 0 | Done | Use `out` |
 | 2 | Bad arguments | Read `error`, fix the command |
-| 3 | Engine unavailable (not installed, Space asleep, no key) | Run again with the `next` engine from the summary |
-| 4 | Remote failure (quota, Space error) | Wait and retry once, or use `next` |
+| 3 | Engine unavailable (not installed, Space asleep, no key) | Check permissions and inputs before changing engines |
+| 4 | Remote failure (quota, Space error) | Report the failure and preserve the original |
 
 ## Pick an engine
 
 | Need | Engine | Quality | License | Commercial use | Command |
 | --- | --- | --- | --- | --- | --- |
-| Best free voice automatically (recommended) | `auto` | SOTA ladder: local neural -> Chatterbox -> Edge Multilingual Neural (never degrades to robotic TTS) | Per selected engine | Per selected engine | `node <folder>/scripts/voice.mjs --engine auto --file script.txt --out vo.wav` |
+| Explicit online fallback only | `auto` | First available engine, may transmit text | Per selected engine | Per selected engine | `node <folder>/scripts/voice.mjs --engine auto --file script.txt --out vo.wav` |
 | Self-hosted local SOTA TTS server on GPU or Apple Silicon (Chatterbox, Qwen3-TTS, Orpheus 3B, F5-TTS, Dia 1.6B) | `local` | Natural studio prosody (free, offline) | Server's model license | Per model | `node <folder>/scripts/voice.mjs --engine local --url http://127.0.0.1:8880/v1/audio/speech --file script.txt --out vo.wav` |
 | Expressive free read, or your own voice | `chatterbox` | High naturalness, emotive prosody | MIT, watermarked | Yes | `node <folder>/scripts/voice.mjs --engine chatterbox --text "..." --out vo.wav` |
-| Free natural CDN multilingual voices (no local GPU) | `edge` | High naturalness (`en-US-AndrewMultilingualNeural`, `Brian`, `Ava`, `Emma`) | edge-tts LGPL-3.0; Microsoft online service terms unclear | Drafts / personal | `node <folder>/scripts/voice.mjs --engine edge --voice en-US-AndrewMultilingualNeural --text "..." --out vo.wav` |
+| Hosted synthesis, sends text online | `edge` | High naturalness (`en-US-AndrewMultilingualNeural`, `Brian`, `Ava`, `Emma`) | edge-tts LGPL-3.0; Microsoft online service terms unclear | Drafts / personal | `node <folder>/scripts/voice.mjs --engine edge --voice en-US-AndrewMultilingualNeural --text "..." --out vo.wav` |
 | Close clone of a consenting voice | `f5` | Very good clone | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/voice.mjs --engine f5 --ref me.wav --ref-text "..." --consent "my own voice" --text "..." --out vo.wav` |
 | Offline CPU-only draft fallback (explicit opt-in only) | `kokoro` | Flat CPU baseline (avoid for hero videos) | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine kokoro --file script.txt --out vo.wav` |
 | Narration with no local install (CPU fallback) | `space-kokoro` | Same model as kokoro | Apache-2.0 | Yes | `node <folder>/scripts/voice.mjs --engine space-kokoro --text "..." --out vo.wav` |
 | ElevenLabs, OpenAI, Gemini, xAI voices | Puter page | Premium | Provider terms; the listener's account pays | Per provider | Open `references/puter-voice.html` |
 | Sound effect from a prompt | `tangoflux` (default) | Good, up to 30 s | Non-commercial research only | **No** | `node <folder>/scripts/sfx.mjs --prompt "door creaks open slowly" --seconds 3 --out door.wav` |
 | Foley that follows a video | `mmaudio` | Good, synced to picture | CC-BY-NC-4.0 | **No** | `node <folder>/scripts/sfx.mjs --engine mmaudio --video clip.mp4 --prompt "footsteps on gravel" --seconds 8 --out foley.wav` |
-| Real recorded sound, safe for anything | `freesound` | Real recordings (MP3 preview quality) | CC0 | Yes | `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "rain on a tin roof" --seconds 6 --out rain.wav` |
-
-For a commercial project, use `kokoro`, `space-kokoro` or `chatterbox` for voice and `freesound` for effects.
-TangoFlux, MMAudio and F5-TTS output is for personal, school and research work.
+| Recorded preview, verify original and rights | `freesound` | Real recordings (MP3 preview quality) | CC0 | Yes | `FREESOUND_API_KEY=... node <folder>/scripts/sfx.mjs --engine freesound --prompt "rain on a tin roof" --seconds 6 --out rain.wav` |
 
 ## Quick path for a small model
 
-1. Write the script to `script.txt`, one paragraph per beat. Spell out numbers and abbreviations the way they are said.
-2. Run `node <folder>/scripts/voice.mjs --file script.txt --out vo.wav`. It uses `af_heart` at speed 1. The first run
-   installs kokoro-js into `~/.cache/hildegard-voice` and downloads the model (about 90 MB, one time).
-3. If it exits 3, run the same command with `--engine space-kokoro`. If that exits 3 or 4, use `--engine chatterbox`.
-4. Make each effect with `node <folder>/scripts/sfx.mjs --prompt "<what you hear, in plain words>" --seconds 3 --out fx1.wav`.
-   If the project is commercial, add `--engine freesound` (it needs `FREESOUND_API_KEY` in the environment).
-5. Mix with the command in [Mix voice, effects and music](#mix-voice-effects-and-music), set loudness with the
-   two-pass command below, then check with `python3 -B <folder>/scripts/measure.py mix.wav --lufs -14` before you deliver.
+1. Keep the approved script and pronunciation list. Audition a challenging line through the chosen permitted route.
+2. With a verified offline server use `--engine local` and the confirmed model and voice. Check the whole performance.
+3. For a local effect try `python3 scripts/cinema_sfx.py --preset heavy_impact --out fx.wav`. Compare with real Foley.
+4. Mix with [Mix voice, effects and music](#mix-voice-effects-and-music). Measure the encoded result and listen again.
 
 ## voice.mjs
 
@@ -114,7 +108,7 @@ node <folder>/scripts/sfx.mjs --prompt "..." --out out.wav [--seconds 4]
   preview and trims it. Get a free key at https://freesound.org/apiv2/apply. Without `FREESOUND_API_KEY` it exits 3.
 - ffmpeg must be on PATH.
 
-## Premium voices through Puter
+## Paid voices through Puter only on explicit request
 
 Puter.js runs ElevenLabs, OpenAI, Gemini, xAI, Speechify and AWS Polly voices from a web page with no API key.
 It is user-pays: whoever clicks Speak signs in to their own Puter account, and that account pays (a free monthly
