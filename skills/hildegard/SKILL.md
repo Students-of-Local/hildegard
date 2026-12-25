@@ -23,12 +23,12 @@ Follow the matching skill's Quick path. The brief wins over defaults. **HG** is 
 | A faceless YouTube documentary, animated historical documentary, narrated essay or visual history | **hildegard-film** (documentary legends craft and narrated films) and **hildegard-motion** (animated documentary scene builder) |
 | Film, interview documentary or generated video: an ad, reel, short, shot list, storyboard, animatic, video-model prompts | **hildegard-film** |
 | Software or tech demo, app walkthrough, CLI screencast, funny UI edit, product launch clip | **hildegard-video-edit**, product demo and UI capture guides |
-| Edit footage you have: cut, trim, caption, reframe, color, export | **hildegard-video-edit** |
+| Cut footage, animation or a montage, match movement, bridge shots, grade or caption | **hildegard-video-edit**. Inspect decoded cut frames with `HG/hildegard-video-edit/scripts/cut_room.py` |
 | Instrumental music, a jingle, a bed, a score, a soundscape made by script | **hildegard-music** |
 | A song for Suno, lyrics, a hymn, fixing a Suno take | `references/song-suno.md` here |
 | A music video, lyric video, visualizer, Spotify Canvas | `references/music-video.md` here, then **hildegard-motion** or **hildegard-film** |
 | A podcast episode or intro, audio documentary, audiobook | `references/podcast.md` here, then **hildegard-sound** |
-| Voice and narration, voiceover, dubbing | **hildegard-sound** (free voice: `HG/hildegard-sound/scripts/voice.mjs`) |
+| Voice and narration, voiceover, dubbing | **hildegard-sound**. For new voices and effects open `HG/hildegard-sound/references/delivery.md`. Prefer included ChatGPT Sound where permitted, otherwise free local. Keep private work offline. Paid only by explicit request. |
 | Natural speech, acting and blind listening | **hildegard-sound** (`HG/hildegard-sound/references/casting.md`) |
 | Compare local stock voices with approved phonemes | **hildegard-sound**, `HG/hildegard-sound/references/auditions.md` and `HG/hildegard-sound/scripts/audition.py` |
 | Sound design, sound effects, procedural cinema SFX, foley, cleanup, mixing, loudness | **hildegard-sound** (5-layer procedural cinema SFX: `HG/hildegard-sound/scripts/cinema_sfx.py`; CC0/Freesound: `HG/hildegard-sound/scripts/sfx.mjs`) |

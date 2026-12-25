@@ -21,6 +21,11 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
+Design [the transition and its simpler rival](references/editing-craft.md). Check the actual export.
+For example, `python3 -B <folder>/scripts/cut_room.py render.mp4 cut-review 17 42` saves neighboring frames
+and decoded times in a new folder (PyAV 19 and Pillow). Use your own zero-based marks. No viewer?
+Report measured changes and the times needing inspection. Leave motion and sound judgments open.
+
 For a silent UI proof, use [real screen capture](references/ui-edit.md) and `scripts/ui_cut.py`, then skip the sound, AAC and loudness checks below.
 Inspect every state and report the size, duration and any mismatch. The following mix and export steps apply to edits with sound.
 
@@ -41,9 +46,8 @@ If you read nothing else, do these steps.
    Long recordings (a screen, a talk, several cameras, an interview) to a short film:
    `references/long-recordings.md`. Clips into a reel with titles and music: `scripts/cut_reel.py` (below), or Recipe D in `references/recipes.md`
    when you can deliver only one bash script.
-4. **Cut on action or a look,** never mid-word. Straight cuts by default; a dissolve only where time passes. No spins,
-   glitches, flashes or zooms between shots.
-5. **Sound last.** Clean voice, music ducked under speech, then loudness in two passes (section 7).
+4. **Cut on meaning.** Keep the key word, action or reaction intact. Compare the transition with a plain cut.
+5. **Mix.** For requested sound, block cues early with **hildegard-sound**. Check speech and loudness after encoding.
 6. **Check** with `python3 -B <folder>/scripts/check_video.py` and the brief's numbers until every line says `OK`, then look at the
    sheet and read every title and caption on it.
 7. **Deliver** the file's path, its length, what you cut and why, the measured loudness, and anything you couldn't
@@ -142,7 +146,7 @@ ffmpeg -i a.mp4 -i b.mp4 -filter_complex \
  -map "[v]" -map "[a]" -c:v libx264 -crf 17 -c:a pcm_s16le dissolve.mkv
 ```
 
-No spins, glitches, flashes, zooms or wipes between shots. They are filler.
+Retain an effect only when it guides attention or changes what the audience understands. Check the transition in motion.
 
 ## 3. Grade
 
