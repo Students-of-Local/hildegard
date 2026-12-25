@@ -147,18 +147,20 @@ ffmpeg -hide_banner -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | gr
 - **Consent first.** Clone or imitate only the user's own voice or one with written consent (`voice.mjs` asks for
   `--consent`). Never imitate a real person's voice otherwise; refuse and say why. Label AI voices.
 - Audition two permitted voices on the same 15-second excerpt with a name, a number, a pause and an emotional turn.
-  Check local models (`curl -fsS http://127.0.0.1:8880/v1/models` if supported), accent samples and speaker rights.
-  Compare available speakers from [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) and [Chatterbox](https://github.com/resemble-ai/chatterbox).
-- Check names against a first-party recording. Keep captions verbatim. Put only spoken forms in `names.json`,
+  For a local engine only, check available models (`curl -fsS http://127.0.0.1:8880/v1/models` if supported), accent samples and speaker rights.
+  For local rendering compare available speakers from [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) and [Chatterbox](https://github.com/resemble-ai/chatterbox).
+- Check names against a first-party recording. Keep captions verbatim. On ChatGPT Sound, request
+  the audition directly with delivery and pronunciation notes. No local server or local voice commands are needed.
+- **Local engine only.** Put only spoken forms in `names.json`,
   e.g. `{"Zoë":"Zoh-ee"}`. Inspect `node scripts/voice.mjs --file take.txt --lexicon names.json --audit-pronunciation`.
   For each confirmed model and voice, set MODEL, VOICE and a distinct TAKE label, then run
   `node scripts/voice.mjs --engine local --model "$MODEL" --voice "$VOICE" --file take.txt --lexicon names.json --out "$TAKE.wav"`.
 - Match playback loudness within 1 LU using `python3 scripts/measure.py "$TAKE.wav"` and player gain. Shuffle labels.
   Listen dry and under the score for stress, breath, phrasing and consonants. Reject wrong names or dropped words.
-  Correct the lexicon, replay the whole sentence, then lock model, voice, speed and lexicon for the complete read.
+  Correct pronunciation, replay the sentence, then lock model, voice, speed and direction for the complete read.
 - Write for speaking: short sentences, one idea each, punctuation where a breath goes. Spell out numbers the way
   they are said.
-- Make it line by line (one `voice.mjs` run per line or paragraph), so a bad line can be redone alone.
+- Make it line by line (one take per sentence or paragraph), so a bad line can be redone alone.
 - Check narration and lyrics against the Sound section of `references/slop.md`. Generic "epic" music and robotic
   narration are the sound of slop.
 

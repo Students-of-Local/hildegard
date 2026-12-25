@@ -6,6 +6,10 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import shutil
+import tempfile
+import zipfile
 from pathlib import Path
 
 import av
@@ -19,7 +23,7 @@ def deny_open(*args):
     raise ValueError("external media references are disabled")
 
 
-def extract(frames, marks, folder, created):
+def extract(frames, marks, archive):
     wanted = {m + offset for m in marks for offset in (-1, 0, 1)}
     rows = []
     previous = None
@@ -28,19 +32,20 @@ def extract(frames, marks, folder, created):
         if index not in wanted and index + 1 not in wanted:
             previous = None
             continue
+        if frame.is_corrupt:
+            raise ValueError(f"corrupt picture at frame {index}")
         image = frame.to_image()
         if index in wanted:
-            if frame.pts is None or frame.time_base is None or frame.is_corrupt:
+            if frame.pts is None or frame.time_base is None:
                 raise ValueError(f"unusable picture or timestamp at frame {index}")
             change = None
             if previous is not None and image.size == previous.size:
                 diff = ImageChops.difference(previous, image)
                 change = sum(ImageStat.Stat(diff).mean) / 3
-            path = folder / f"frame-{index:08d}.png"
-            with path.open("xb") as png:
-                created.append(path)
+            name = f"frame-{index:08d}.png"
+            with archive.open(name, "w") as png:
                 image.save(png, format="PNG")
-            rows.append(dict(index=index, file=path.name, size=image.size,
+            rows.append(dict(index=index, file=name, size=image.size,
                              pts=frame.pts, time_base=str(frame.time_base),
                              seconds=float(frame.pts * frame.time_base), mean_abs_rgb=change))
         if index == last + 1:
@@ -51,16 +56,35 @@ def extract(frames, marks, folder, created):
     return rows
 
 
-def review(source, folder, marks):
+def review(source, output, marks):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,99}\.zip", output):
+        raise ValueError("use a plain ZIP name in the local working directory")
+    if str(source).startswith(("//", "\\")) or ".." in source.parts:
+        raise ValueError("choose a local film without redirection")
+    if os.name == "nt":
+        import ctypes
+        def device(path):
+            return os.path.isreserved(path) if hasattr(os.path, 'isreserved') else path.is_reserved()
+
+        for path in (Path.cwd(), source.absolute(), Path(output).absolute()):
+            if (path.drive.startswith("\\") or ":" in str(path)[2:]
+                    or device(path)
+                    or ctypes.windll.kernel32.GetDriveTypeW(path.anchor) not in (2, 3, 6)):
+                raise ValueError("choose local files on a local drive")
+    if os.name == "nt":
+        for path in (source.absolute(), Path.cwd()):
+            if any(p.lstat().st_file_attributes & 1024 for p in (*reversed(path.parents), path)):
+                raise ValueError("avoid reparse points")
     fmt = FORMATS.get(source.suffix.lower())
-    if not fmt or str(source).startswith(("//", "\\\\")) or not source.is_file():
+    if not fmt or source.is_symlink() or not source.is_file():
         raise ValueError("choose a local MP4, MOV, M4V, MKV or WebM film")
     if min(marks) < 0:
         raise ValueError("frame numbers start at zero")
-    created = []
-    folder.mkdir(mode=0o700)
-    try:
-        with source.open("rb") as wire:
+    if os.path.lexists(output):
+        raise ValueError("output already exists")
+    # Never create intermediate output paths or unlink anything by a caller-supplied name.
+    with tempfile.SpooledTemporaryFile(max_size=8 << 20, dir=".") as packet:
+        with zipfile.ZipFile(packet, "w") as archive, source.open("rb") as wire:
             before = os.fstat(wire.fileno())
             digest = hashlib.sha256()
             for block in iter(lambda: wire.read(1024 * 1024), b""):
@@ -74,32 +98,28 @@ def review(source, folder, marks):
                 if video is None:
                     raise ValueError("no movie stream")
                 stream = video.index
-                rows = extract(film.decode(video), marks, folder, created)
+                rows = extract(film.decode(video), marks, archive)
             after = source.stat()
             if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
                     or before.st_size != after.st_size):
                 raise ValueError("source changed during decoding")
-        result = dict(source=source.name, sha256=digest.hexdigest(), stream=stream,
-                      marks=sorted(marks), frames=rows)
-        report = folder / "report.json"
-        with report.open("x", encoding="utf-8") as out:
-            created.append(report)
-            json.dump(result, out, indent=2, allow_nan=False)
-        return report
-    except BaseException:
-        for path in created:
-            path.unlink(missing_ok=True)
-        folder.rmdir()
-        raise
+            result = dict(source=source.name, sha256=digest.hexdigest(), stream=stream,
+                          marks=sorted(marks), frames=rows)
+            archive.writestr("report.json", json.dumps(result, indent=2, allow_nan=False))
+        packet.seek(0)
+        flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+        with os.fdopen(os.open(output, flags, 0o600), "wb") as out:
+            shutil.copyfileobj(packet, out)
+    return output
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("new_folder", type=Path)
+    parser.add_argument("new_zip")
     parser.add_argument("frames", type=int, nargs="+", help="zero-based presentation frame numbers")
     args = parser.parse_args()
     try:
-        print(review(args.source, args.new_folder, set(args.frames)))
+        print(review(args.source, args.new_zip, set(args.frames)))
     except (OSError, ValueError, av.FFmpegError) as error:
         parser.error(str(error))
