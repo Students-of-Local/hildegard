@@ -2,6 +2,10 @@
 
 Name what the audience should anticipate, what actually happens and what they need time to absorb. Mark the shortest honest proof in the source. Edit a plain version first. Make a rival that changes one thing. Compare the same passage at delivery size, once muted and once with the mix. Keep the clearer result. A still question, an interrupted gesture or an answer shown first can each open a film.
 
+## Find the right comparison
+
+Start with supplied references. When public search is allowed, use LSS to find the original creator, production notes or raw footage. Search by mechanism and viewpoint, such as a dolly past a foreground column or a hand rotating a tool. Compare with a different medium, such as a [Blender production](https://studio.blender.org/films/). Mark the version and timestamps where direction, depth or focus changes. Distinguish what is visible from an inferred technique. Record source and reuse rights. Study the idea, then test it with original material.
+
 ## Choose a bridge
 
 - **Movement.** Mark approach, contact, load and release. Match the phase across cameras. Compare the object's displacement on each side of the join. A repeated contact feels like a bounce. A missing one loses weight. A reverse angle may invert screen direction. Show the turn or give the viewer a landmark.
