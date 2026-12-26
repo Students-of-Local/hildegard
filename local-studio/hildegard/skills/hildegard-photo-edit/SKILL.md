@@ -199,6 +199,7 @@ saturation boost, a product photo keeps its true colour and shape.
 To change a photo with words (a new sky, another colour, an object removed) rather than by hand, use the image editor
 or model your user has. It draws a new image from the photo, so use the tools above when the pixels must stay exactly
 yours. A real person is changed only with their consent, and never so they appear to do what they didn't.
+For a new picture rather than an edit, use **hildegard-art**.
 
 ## Bring a photo to life
 

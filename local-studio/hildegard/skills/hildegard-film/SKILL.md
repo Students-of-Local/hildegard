@@ -17,6 +17,7 @@ For a plan only, stop after planning on either route. Plan from the supplied mat
 For an interview documentary plan, return the story,
 the event timeline, proposed quotes with source credits, and gaps to verify. Mark unverified quotes
 as candidates. Stop before downloading, recording, generating footage or rendering.
+Mark every internal cut in an answer and check its meaning against the full take.
 
 For a faceless documentary, narrated essay or visual history, start with
 [narrated films](references/narrated-films.md). Use the interview kit only for the recorded
