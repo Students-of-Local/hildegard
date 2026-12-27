@@ -51,7 +51,7 @@ Inspect the entire transition at normal speed and frame by frame. Cover the midd
 
 Use LSS to find the current placement rules in the destination's own help center. Look up “How to share and watch videos on X” or YouTube's “Video resolution & aspect ratios” for those destinations. Record the primary URL, date, placement and device. Match the upload format, then check the actual player with its overlays. A center crop below is a stress test. Some players fit or pad instead. Leave any unseen placement open.
 
-Copy `sha256` from the first review of this exact encode. In `picture.json`, mark the subject as left, top, width and height in upright display pixels. Choose one to four preview sizes up to 1024 pixels per side. For a moving target, repeat over short intervals with new boxes. This example compares a source-approved line with a faulty transcription of what the film actually shows.
+Copy `sha256` from the first review of this exact encode. Open the frame’s `display_file` at `display_size`. The original `file` can still be sideways. If the upright reference is unavailable or the pixels are non-square, normalize a copy first and start over. In `picture.json`, mark the subject as left, top, width and height in upright display pixels. Choose one to four preview sizes up to 1024 pixels per side. For a moving target, repeat over short intervals with new boxes. This example compares a source-approved line with a faulty transcription of what the film actually shows.
 
 ```json
 {

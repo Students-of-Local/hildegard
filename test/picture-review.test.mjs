@@ -41,12 +41,12 @@ with tempfile.TemporaryDirectory() as tmp:
             mux.mux(v.encode())
         return dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(), subject=[64,96,64,64],
                     previews=[[128,192],[128,64]], approved=approved, seen=seen)
-    def run(plan, target, error=None, *, study=True):
+    def run(plan, target, error=None, *, study=True, wire=None, marks=("1","2","3")):
         original = source.read_bytes()
         dest = root/target
         old = dest.read_bytes() if dest.exists() else None
-        r = subprocess.run([sys.executable, "-I", sys.argv[1], source, target, "1", "2", "3", "--picture"],
-                           cwd=root, input=json.dumps(plan).encode(), capture_output=True, timeout=12)
+        r = subprocess.run([sys.executable, "-I", sys.argv[1], source, target, *marks, "--picture"],
+                           cwd=root, input=wire or json.dumps(plan).encode(), capture_output=True, timeout=12)
         assert source.read_bytes() == original
         if error:
             assert r.returncode == 2 and error in r.stderr.decode(), r.stderr
@@ -79,6 +79,15 @@ with tempfile.TemporaryDirectory() as tmp:
     run(bad,"before.zip","already exists")
     fixed = encode(True)
     run(bad,"stale.zip","source digest")
+    # An editor picks the subject in the first ZIP, without a precomputed transform.
+    subprocess.run([sys.executable,"-I",sys.argv[1],source,"first.zip","2"],cwd=root,check=True)
+    with zipfile.ZipFile(root/"first.zip") as z:
+        first = json.loads(z.read("report.json"))
+        ref = first["frames"][1]
+        assert ref["size"] == [384,256] and ref["display_size"] == [256,384]
+        face = Image.open(io.BytesIO(z.read(ref["display_file"])))
+        left,top,right,bottom = face.crop((0,0,256,180)).getbbox()
+        fixed.update(sha256=first["sha256"],subject=[left,top,right-left,bottom-top])
     data, row = run(fixed,"after.zip")
     assert row["subject_mean_abs_rgb"] == 85 and row["outside_mean_abs_rgb"] == 0
     assert data["claim_differences"] == [] and data["review_required"]
@@ -87,8 +96,13 @@ with tempfile.TemporaryDirectory() as tmp:
     run(dict(fixed,seen=[["rate",8,"late"]]),"unseen.zip","observation")
     missing,_ = run(dict(fixed,seen=[]),"missing.zip")
     assert {d["id"] for d in missing["claim_differences"]} == set(approved)
+    wire = json.dumps(fixed).encode().ljust(65536)
+    run(fixed,"limit.zip",wire=wire)
+    run(fixed,"excess.zip","64 KiB",wire=wire+b" ")
+    run(fixed,"dupe.zip","duplicate picture key",wire=b'{"seen":[],'+wire[1:].rstrip())
+    run(fixed,"marks.zip","24 marks",marks=list(map(str,range(25))))
     # A text-free horizontal study. Restage the subject itself for a narrow crop.
-    for x, coverage in [(0,0), (160,1)]:
+    for x, coverage in [(0,0), (96,0), (160,1)]:
         with av.open(str(source), "w") as mux:
             v = mux.add_stream("png",rate=25)
             v.width, v.height, v.pix_fmt = 384,256,"rgb24"
@@ -106,6 +120,34 @@ with tempfile.TemporaryDirectory() as tmp:
         assert row["rotation_ccw"] == 0 and row["subject_mean_abs_rgb"] == row["outside_mean_abs_rgb"] == 0
         assert [item["subject_fraction"] for item in row["previews"]] == [1,coverage]
         assert data["review_required"]
+        with zipfile.ZipFile(root/f"hold-{x}.zip") as z:
+            narrow = Image.open(io.BytesIO(z.read(row["previews"][1]["file"])))
+            assert bool(narrow.getbbox()) == bool(coverage)
+        if x == 96:
+            # Crop edges at 128.5 and 255.5. No excluded blue pixels may bleed in.
+            slim = dict(brief,previews=[[127,256]])
+            _, alt = run(slim,"fraction.zip",study=False)
+            with zipfile.ZipFile(root/"fraction.zip") as z:
+                view = alt["previews"][0]
+                assert view["subject_fraction"] == 0
+                assert Image.open(io.BytesIO(z.read(view["file"]))).getbbox() is None
+    for sar in (1,2):
+        with av.open(str(source),"w") as mux:
+            v = mux.add_stream("png",rate=25)
+            v.width,v.height,v.pix_fmt = 96,64,"rgb24"
+            v.codec_context.sample_aspect_ratio = v.sample_aspect_ratio = Fraction(sar,1)
+            for _ in range(24):
+                mux.mux(v.encode(av.VideoFrame.from_image(Image.new("RGB",(96,64),"green"))))
+            mux.mux(v.encode())
+        packet = dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                      subject=[0,0,32,32],previews=[[48,32]])
+        if sar == 2:
+            run(packet,"anamorphic.zip","non-square")
+        else:
+            subprocess.run([sys.executable,"-I",sys.argv[1],source,"all.zip",*map(str,range(24)),
+                            "--picture"],cwd=root,input=json.dumps(packet).encode(),check=True)
+            with zipfile.ZipFile(root/"all.zip") as z:
+                assert len(json.loads(z.read("report.json"))["frames"]) == 24
 
 `;
   const result = spawnSync(

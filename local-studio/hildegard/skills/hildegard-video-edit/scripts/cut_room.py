@@ -5,6 +5,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -106,7 +107,12 @@ def picture(row, image, diff, plan, archive):
         visible_h = max(0, min(y+h, H-top) - max(y, top))
         name = f"preview-{row['index']:08d}-{i}.png"
         with archive.open(name, "w") as png:
-            image.resize((pw, ph), box=box).save(png, format="PNG")
+            # A resize filter can reach beyond its box. Isolate intersecting
+            # pixels first, then retain the exact fractional inset on each edge.
+            l, t = math.floor(left), math.floor(top)
+            region = image.crop((l, t, math.ceil(W-left), math.ceil(H-top)))
+            inset = (left-l, top-t, W-left-l, H-top-t)
+            region.resize((pw, ph), box=inset).save(png, format="PNG")
         row["previews"].append(dict(file=name, size=[pw, ph], crop_ltrb=box,
                                     subject_fraction=visible_w*visible_h/(w*h)))
 
@@ -141,6 +147,19 @@ def extract(frames, marks, archive, plan=None):
             if plan:
                 rows[-1].update(coded_size=(frame.width, frame.height), rotation_ccw=frame.rotation % 360)
                 picture(rows[-1], image, diff, plan, archive)
+            else:
+                # Keep the original coded frame and its measurements intact.
+                try:
+                    upright = displayed(frame)
+                except ValueError:
+                    rows[-1].update(display_file=None, display_size=None)
+                else:
+                    reference = name
+                    if frame.rotation % 360:
+                        reference = f"display-{index:08d}.png"
+                        with archive.open(reference, "w") as png:
+                            upright.save(png, format="PNG")
+                    rows[-1].update(display_file=reference, display_size=upright.size)
         if index == last + 1:
             break
         previous = image
