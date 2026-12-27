@@ -5,10 +5,13 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
 import stat
+import struct
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -24,7 +27,97 @@ def deny_open(*args):
     raise ValueError("external media references are disabled")
 
 
-def extract(frames, marks, archive):
+def picture_plan(marks):
+    def unique(items):
+        if len(dict(items)) != len(items):
+            raise ValueError("duplicate picture key")
+        return dict(items)
+
+    raw = sys.stdin.buffer.read(65537)
+    if len(raw) > 65536 or len(marks) > 24:
+        raise ValueError("limit the picture brief to 64 KiB and 24 marks")
+    plan = json.loads(raw, object_pairs_hook=unique)
+    keys = {"sha256", "subject", "previews"}
+    if not isinstance(plan, dict) or set(plan) not in (keys, keys | {"approved", "seen"}):
+        raise ValueError("supply sha256, subject and previews, optionally both approved and seen")
+    sizes = plan["previews"]
+    if (not isinstance(sizes, list) or not 1 <= len(sizes) <= 4
+            or not all(isinstance(p, list) and len(p) == 2
+                       and all(type(n) is int and 1 <= n <= 1024 for n in p) for p in sizes)):
+        raise ValueError("supply one to four preview sizes up to 1024 pixels per side")
+    box = plan["subject"]
+    if not isinstance(box, list) or len(box) != 4 or not all(type(n) is int for n in box):
+        raise ValueError("subject needs four integer coordinates")
+    return plan
+
+
+def compare_claims(plan, rows):
+    approved, seen = plan.get("approved", {}), plan.get("seen", [])
+    def text(value):
+        return isinstance(value, str) and bool(value.strip())
+    if (not isinstance(approved, dict) or not isinstance(seen, list)
+            or not all(text(k) and text(v) for k, v in approved.items())):
+        raise ValueError("use named, approved lines and a list of observations")
+    times = {r["index"]: r["seconds"] for r in rows}
+    observed, changes = set(), []
+    for entry in seen:
+        if not isinstance(entry, list) or len(entry) != 3:
+            raise ValueError("each observation needs id, frame and transcript")
+        key, at, line = entry
+        if (not text(key) or type(at) is not int or at not in times or not text(line)
+                or (key, at) in observed):
+            raise ValueError("use one observation per claim per saved frame")
+        observed.add((key, at))
+        if key not in approved or approved[key].split() != line.split():
+            changes.append(dict(id=key, frame=at, seconds=times[at], seen=line, approved=approved.get(key)))
+    changes.sort(key=lambda c: c["frame"])
+    missing = approved.keys() - {k for k, _ in observed}
+    return changes + [dict(id=k, frame=None, seen=None, approved=approved[k]) for k in sorted(missing)]
+
+
+def displayed(frame):
+    # PyAV reports counterclockwise rotation. Reject a reflection, shear or non-cardinal angle.
+    angle = frame.rotation % 360
+    for side in frame.side_data.values():
+        if side.type.name == "DISPLAYMATRIX":
+            a, b, u, c, d, v, _, _, w = struct.unpack("=9i", bytes(side))
+            if (angle % 90 or (a, b, u, v, w) != (d, -c, 0, 0, 1 << 30)
+                    or sorted((abs(a), abs(b))) != [0, 65536]):
+                raise ValueError("normalize the display matrix on a copy first")
+    image = frame.to_image()
+    return image.rotate(angle, expand=True) if angle else image
+
+
+def picture(row, image, diff, plan, archive):
+    W, H = image.size
+    x, y, w, h = plan["subject"]
+    if not (0 <= x < x+w <= W and 0 <= y < y+h <= H):
+        raise ValueError("subject outside the displayed frame")
+    inside = outside = None
+    if diff is not None:
+        inside = sum(ImageStat.Stat(diff.crop((x, y, x+w, y+h))).mean) / 3
+        if W*H > w*h:
+            outside = max(0, (row["mean_abs_rgb"]*W*H - inside*w*h) / (W*H - w*h))
+    row.update(subject_mean_abs_rgb=inside, outside_mean_abs_rgb=outside, previews=[])
+    for i, (pw, ph) in enumerate(plan["previews"]):
+        left = max(0, (W - H*pw/ph) / 2)
+        top = max(0, (H - W*ph/pw) / 2)
+        box = (left, top, W-left, H-top)
+        visible_w = max(0, min(x+w, W-left) - max(x, left))
+        visible_h = max(0, min(y+h, H-top) - max(y, top))
+        name = f"preview-{row['index']:08d}-{i}.png"
+        with archive.open(name, "w") as png:
+            # A resize filter can reach beyond its box. Isolate intersecting
+            # pixels first, then retain the exact fractional inset on each edge.
+            l, t = math.floor(left), math.floor(top)
+            region = image.crop((l, t, math.ceil(W-left), math.ceil(H-top)))
+            inset = (left-l, top-t, W-left-l, H-top-t)
+            region.resize((pw, ph), box=inset).save(png, format="PNG")
+        row["previews"].append(dict(file=name, size=[pw, ph], crop_ltrb=box,
+                                    subject_fraction=visible_w*visible_h/(w*h)))
+
+
+def extract(frames, marks, archive, plan=None):
     wanted = {m + offset for m in marks for offset in (-1, 0, 1)}
     rows = []
     previous = None
@@ -35,11 +128,13 @@ def extract(frames, marks, archive):
             continue
         if frame.is_corrupt:
             raise ValueError(f"corrupt picture at frame {index}")
-        image = frame.to_image()
+        image = displayed(frame) if plan else frame.to_image()
+        if plan and rows and (image.size != rows[0]["size"] or frame.rotation % 360 != rows[0]["rotation_ccw"]):
+            raise ValueError("display geometry changed during the review")
         if index in wanted:
             if frame.pts is None or frame.time_base is None:
                 raise ValueError(f"unusable picture or timestamp at frame {index}")
-            change = None
+            diff = change = None
             if previous is not None and image.size == previous.size:
                 diff = ImageChops.difference(previous, image)
                 change = sum(ImageStat.Stat(diff).mean) / 3
@@ -49,6 +144,22 @@ def extract(frames, marks, archive):
             rows.append(dict(index=index, file=name, size=image.size,
                              pts=frame.pts, time_base=str(frame.time_base),
                              seconds=float(frame.pts * frame.time_base), mean_abs_rgb=change))
+            if plan:
+                rows[-1].update(coded_size=(frame.width, frame.height), rotation_ccw=frame.rotation % 360)
+                picture(rows[-1], image, diff, plan, archive)
+            else:
+                # Keep the original coded frame and its measurements intact.
+                try:
+                    upright = displayed(frame)
+                except ValueError:
+                    rows[-1].update(display_file=None, display_size=None)
+                else:
+                    reference = name
+                    if frame.rotation % 360:
+                        reference = f"display-{index:08d}.png"
+                        with archive.open(reference, "w") as png:
+                            upright.save(png, format="PNG")
+                    rows[-1].update(display_file=reference, display_size=upright.size)
         if index == last + 1:
             break
         previous = image
@@ -71,7 +182,7 @@ def open_film(source):
         raise
 
 
-def review(source, output, marks):
+def review(source, output, marks, plan=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,99}\.zip", output):
         raise ValueError("use a plain ZIP name in the local working directory")
     if str(source).startswith(("//", "\\")) or ".." in source.parts:
@@ -104,6 +215,8 @@ def review(source, output, marks):
             digest = hashlib.sha256()
             for block in iter(lambda: wire.read(1024 * 1024), b""):
                 digest.update(block)
+            if plan and plan["sha256"] != digest.hexdigest():
+                raise ValueError("source digest mismatch, inspect the new encode")
             wire.seek(0)
             # Force the demuxer on an open file. Never autodetect a playlist or open a second input.
             with av.open(wire, format=fmt, io_open=deny_open,
@@ -113,13 +226,18 @@ def review(source, output, marks):
                 if video is None:
                     raise ValueError("no movie stream")
                 stream = video.index
-                rows = extract(film.decode(video), marks, archive)
+                if plan and video.sample_aspect_ratio not in (None, 0, 1):
+                    raise ValueError("normalize non-square pixels on a copy first")
+                rows = extract(film.decode(video), marks, archive, plan)
             after = source.lstat()
             if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
                     or before.st_size != after.st_size):
                 raise ValueError("source changed during decoding")
             result = dict(source=source.name, sha256=digest.hexdigest(), stream=stream,
                           marks=sorted(marks), frames=rows)
+            if plan:
+                result.update(picture=plan, claim_differences=compare_claims(plan, rows),
+                              review_required="Inspect the cut in motion. Verify transcripts, meaning and legibility.")
             archive.writestr("report.json", json.dumps(result, indent=2, allow_nan=False))
         packet.seek(0)
         flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
@@ -133,8 +251,10 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("new_zip")
     parser.add_argument("frames", type=int, nargs="+", help="zero-based presentation frame numbers")
+    parser.add_argument("--picture", action="store_true", help="read a subject and preview brief from stdin")
     args = parser.parse_args()
     try:
-        print(review(args.source, args.new_zip, set(args.frames)))
-    except (OSError, ValueError, av.FFmpegError) as error:
+        marks = set(args.frames)
+        print(review(args.source, args.new_zip, marks, picture_plan(marks) if args.picture else None))
+    except (OSError, ValueError, RecursionError, av.FFmpegError) as error:
         parser.error(str(error))

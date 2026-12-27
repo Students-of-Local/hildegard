@@ -1,6 +1,8 @@
 # Launch films and mixed-media motion
 
-A launch film or high-craft tech promo fails when it looks like a slideshow. The strongest product and open-source launch videos weave multiple media types onto one tight rhythmic clock: real software UI or terminal captures, 3D product or hero shots, kinetic browser/canvas motion graphics, brief illustrated or narrative reaction cuts, and a clean minimal end-card.
+Choose the medium that lets the viewer see the promised change. A continuous take may carry the whole piece.
+If the brief calls for abstraction, let a change in form, light or timing do the work. For claims about a product,
+show the actual action and result. Label reconstructions and keep them distinct from evidence.
 
 ## 1. Choose the right renderer per shot
 
@@ -16,13 +18,22 @@ Never force every shot through one tool:
 
 Normalize every shot to one target resolution (`1920x1080` or `2560x1440` landscape, `1080x1920` vertical) and one delivery frame rate (`24` fps for filmic mixed-media, `30` fps for social/vertical demos, `60` fps for smooth interactive UI/canvas showcases) before final assembly.
 
-## 2. Pacing and rhythm numbers
+## 2. Let the shot decide its timing
 
-- **Hook in the first 1.5 seconds:** Never open with a slow black fade-in or a 4-second logo hold. Put a strong visual reveal, a live UI action, or a crisp pattern-interrupt cut inside the first 1.2 to 1.6 seconds.
-- **Cut cadence:** High-energy mixed-media launch reels average 1.5 to 3.0 seconds per shot, alternating shot scale (wide stage -> tight UI/detail close-up -> reaction or typography hit). Hold longer (4 to 10 s) only when continuous on-screen interaction, shader motion, or cursor-led proof actively carries the viewer's eye.
-- **Zero dead air:** Trim typing pauses, blank loading spinners, and static holds beyond reading time (`max(1.2, 0.25 * words)` seconds).
-- **Audio-visual lock:** Derive cuts from the music beat grid (`frames_per_beat = fps * 60 / bpm`). Place percussive SFX hits 1 frame after the visual impact (a click, snap, or text slam lands on frame `k`; its sound transient hits on frame `k + 1`).
-- **End-card restraint:** End on a single dark or brand-solid frame with the logo/product name and at most one actionable line (for example a single install command or URL), held steady for 1.5 to 2.5 seconds.
+Compare two openings using the same material. In one, let viewers anticipate the change. In the other, show
+the outcome and then reveal the cause. Mute both and remove decorative movement. Keep the version where a
+fresh viewer can locate the event and recall the essential point. With no viewer, leave comprehension open.
+
+Try a stationary camera against one move that reveals a relationship. Mark the anchor and two framings.
+For a smooth departure and landing, clamp normalized time `u` to [0,1] and interpolate with `u*u*(3-2*u)`.
+For continuous travel match velocity across the seam instead of easing to a stop twice. Plot the subject's
+screen position over the move. Step through the fastest section and the settle in each crop. Watch for an
+edge cutting a hand, a label crossing the focus of attention or a camera still drifting as the answer arrives.
+
+Let the intended gesture, room sound, speech or silence set the rhythm. Test an accent against no accent.
+Bring a label in with its subject. Keep a rate's units, denominator, population and scope visible together.
+Retain the distinction between a measured result and a hypothesis. Check the encoded phone view at speed.
+Give the viewer time to finish reading or simplify the wording without losing qualifications.
 
 ## 3. Deterministic web/canvas rendering with `render_web.mjs`
 
@@ -59,5 +70,5 @@ node <folder>/scripts/render_web.mjs scene.html shot.mp4 --seconds 4 --fps 60 --
 
 Rules for `render_web.mjs` scenes:
 - Never use `Date.now()`, `performance.now()`, unseeded `Math.random()`, CSS `transition`/`animation`, or `requestAnimationFrame` loops; `--verify-determinism` fails immediately if any probe frame drifts by a single byte.
-- Keep text inside the 5% safe margin, hold readable lines for at least `max(1.2, 0.25 * words)` seconds, and keep contrast at 4.5:1 for small text (3:1 for large display type).
-- Open `sheet.jpg` and inspect every frame before assembling the final cut, then verify the finished export with `python3 -B <folder>/scripts/check_sync.py --video final.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0`.
+- Check readable contrast and sight lines against the actual imagery. Verify destination dimensions and active controls against the current platform guidance. Compare a small preview and the full release.
+- Inspect `sheet.jpg`, then replay the encoded film. For continuous motion with a mastered mix, run `python3 -B <folder>/scripts/check_sync.py --video final.mp4 --max-freeze 0.5 --post-aac-lufs -14 --post-aac-peak -2.0` with the requested limits. For a deliberate hold use `--static` in place of the freeze check. Omit audio limits on silent cuts.
