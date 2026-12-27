@@ -47,6 +47,9 @@ then play at speed and muted. Check flicker and type at thumbnail size and final
 
 ## Launch spots and comprehension
 
+For a custom release, [compare camera paths and opening cuts](references/launch-film.md).
+Protect the approved material through revisions. Test the encoded crop and the timing of each qualifier.
+
 For a hype video, [cut a 12-second spot](references/hype.md) with `scripts/reel.py`. It pairs an original score
 and ink animation with the product in use. Change the type, timing and artwork to suit the brief.
 

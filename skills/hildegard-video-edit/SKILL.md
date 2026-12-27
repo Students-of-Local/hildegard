@@ -13,7 +13,9 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
-Design [the transition and its simpler rival](references/editing-craft.md). Check the actual export.
+For short films and social cuts, [test the opening, voice and camera path](references/editing-craft.md).
+Keep a list of required claims and deliverables across revisions. On the encoded export, use the guide's
+`--picture` review to compare subject and background changes, crops and transcribed claims.
 For example, `python3 scripts/cut_room.py render.mp4 cut-review.zip 17 42` saves neighboring frames
 and decoded times in a new ZIP in the local working directory (PyAV 19 and Pillow). Use your own zero-based marks. No viewer?
 Report measured changes and the times needing inspection. Leave motion and sound judgments open.

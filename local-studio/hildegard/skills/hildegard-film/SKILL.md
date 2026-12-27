@@ -72,6 +72,13 @@ cut and the sound plan, and what to set in the tool (aspect, length, seed).
 
 ## Make the promise visible
 
+For a short film, track the brief through each recut. Keep the approved look, takes, sound, source credits
+and every requested version. Verify that the opening works with the title removed. Compare a held frame
+to a move that begins on a cue and settles before the detail needs reading. Preserve quiet when it carries
+the scene. At each rate, show the population, denominator, units and scope together. Keep hypotheses
+labeled. A later explanation cannot repair a misleading first impression. Verify facts against their sources
+and inspect both the full frame and the destination crop on a phone. Leave unseen checks open.
+
 For a hype video, name the audience, desired feeling, platform and next action. Open at the point of change.
 Build anticipation with a sound or incomplete shape, escalate one beat at a time, then show the real action and
 its result. End on the benefit, terms and one legible invitation. In **hildegard-motion**, use the launch example
