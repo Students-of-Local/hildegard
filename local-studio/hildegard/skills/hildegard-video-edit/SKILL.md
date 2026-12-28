@@ -21,7 +21,9 @@ default here. Work on copies and never overwrite the user's originals; write to 
 
 ## Quick path
 
-Design [the transition and its simpler rival](references/editing-craft.md). Check the actual export.
+When shaping a film, [test the whole cut](references/editing-craft.md) before polishing a transition.
+Try losing a beautiful shot. What can the viewer no longer understand, anticipate or feel?
+Compare the join with a simpler rival and check the actual export.
 For example, `python3 -B <folder>/scripts/cut_room.py render.mp4 cut-review.zip 17 42` saves neighboring frames
 and decoded times in a new ZIP in the local working directory (PyAV 19 and Pillow). Use your own zero-based marks. No viewer?
 Report measured changes and the times needing inspection. Leave motion and sound judgments open.

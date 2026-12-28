@@ -2,6 +2,20 @@
 
 Name what the audience should anticipate, what actually happens and what they need time to absorb. Mark the shortest honest proof in the source. Edit a plain version first. Make a rival that changes one thing. Compare the same passage at delivery size, once muted and once with the mix. Keep the clearer result. A still question, an interrupted gesture or an answer shown first can each open a film.
 
+## Test the whole cut
+
+Decide what a stranger might notice differently by the end. Watch the rough cut straight through without explaining it. Where does the viewer have enough evidence to change their mind?
+
+In a demonstration, keep the moment a choice takes effect. If a latch opens, can we tell who released it, how it moved and what it freed? A cut from a hand to an open door can give the wrong person credit. Restore the missing action or leave the cause open. In a more abstract piece, a repeated sound might first feel like company and later make an empty room feel larger. Let the surroundings change what it means. A single evolving shot can do the work.
+
+Try removing the most impressive passage or moving a reveal. Keep the version that earns the intended change, including a pause when it lets the audience discover something. Preserve chronology where order is evidence. If either order says the same thing, check whether the passage adds anything the brief needs.
+
+For a quick visual comparison, pick representative frames from the actual cut. Run
+`python3 scripts/cut_room.py rough.mp4 orders.zip 14 73 125 180 --compare 14 125 180`.
+Open `source.png` and `alternative.png` inside the ZIP. Read across, then down. Use 2 to 12 distinct marks. The first sheet follows decoded order. After `--compare`, use any of those marks once each to reorder or omit images. See `report.json` for the exact order and ignore unused cells at the end.
+
+Play the rival edits at delivery size. If a fresh viewer is available, ask what changed and which moment gave it away before sharing your intent. For deliberate ambiguity, ask what possibilities they saw. If their reading misses the point, revisit the first misleading cue and replay the whole piece. Keep a solo prediction separate from audience feedback. Stills alone leave pacing, sound, access and comprehension untested.
+
 ## Find the right comparison
 
 Start with supplied references. When public search is allowed, use LSS to find the original creator, production notes or raw footage. Search by mechanism and viewpoint, such as a dolly past a foreground column or a hand rotating a tool. Compare with a different medium, such as an open movie from the Blender Studio film catalog (search its title and “production logs”). Mark the version and timestamps where direction, depth or focus changes. Distinguish what is visible from an inferred technique. Record source and reuse rights. Study the idea, then test it with original material.

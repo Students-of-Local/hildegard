@@ -74,6 +74,49 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
     refused(run(source, "1", target=r"\\server\share\review.zip"), "plain ZIP name")
     refused(run(source, "1", target="../other.zip"), "plain ZIP name")
     refused(run(source, "1", target="audio:track.zip"), "plain ZIP name")
+    # A nonsquare source with a square subject catches stretching and misordered frames.
+    sequence = root/"sequence.mkv"
+    with av.open(str(sequence), "w") as mux:
+        stream = mux.add_stream("ffv1", rate=24)
+        stream.width, stream.height, stream.pix_fmt = 640, 320, "bgr0"
+        for i in range(13):
+            picture = Image.new("RGB", (640, 320), "black")
+            picture.paste((40 + i*15, 190, 70), (240,80,400,240))
+            mux.mux(stream.encode(av.VideoFrame.from_image(picture)))
+        mux.mux(stream.encode())
+    for rival in ([9,2,6], [2,9], [6]):
+        output = root/("order%d.zip" % len(rival))
+        proc = run(sequence, "9", "2", "6", "--compare", *map(str, rival), target=output.name)
+        assert proc.returncode == 0, proc.stderr
+        with zipfile.ZipFile(output) as archive:
+            report = json.loads(archive.read("report.json"))
+            assert report["marks"] == [2,6,9]
+            assert report["sheets"] == {"source.png": [2,6,9], "alternative.png": rival}
+            for name, order in report["sheets"].items():
+                sheet = Image.open(io.BytesIO(archive.read(name)))
+                assert sheet.width == len(order)*2*sheet.height
+                for n, mark in enumerate(order):
+                    cell = sheet.crop((2*n*sheet.height, 0, 2*(n+1)*sheet.height, sheet.height))
+                    assert cell.getpixel((cell.width//2, cell.height//2)) == (40+mark*15,190,70)
+                    mask = cell.getchannel("G").point(lambda v: 255 if v > 95 else 0)
+                    x0,y0,x1,y1 = mask.getbbox()
+                    assert abs((x1-x0) - (y1-y0)) <= 1
+        prior = output.read_bytes()
+        again = run(sequence, "9", "2", "6", "--compare", "9", target=output.name)
+        assert again.returncode == 2 and b"already exists" in again.stderr and output.read_bytes() == prior
+    ordered = list(range(12))
+    output = root/"two-rows.zip"
+    proc = run(sequence, *map(str, ordered), "--compare", *map(str, reversed(ordered)), target=output.name)
+    assert proc.returncode == 0, proc.stderr
+    with zipfile.ZipFile(output) as archive:
+        sheet = Image.open(io.BytesIO(archive.read("alternative.png")))
+        w, h = sheet.width//6, sheet.height//2
+        assert [sheet.getpixel(((i%6)*w+w//2, (i//6)*h+h//2))[0] for i in ordered] == [
+            40 + 15 * index for index in reversed(ordered)]
+    for marks, rival in [([2], [2]), ([2,2,9], [9]), ([2,9], [9,9]), ([9,2], [2,9]),
+                         ([2,9], [3]), ([2,9], [14]), (range(13), [1]), ([2,9], [])]:
+        refused(run(sequence, *map(str, marks), "--compare", *map(str, rival)), "error:")
+    refused(run(sequence, "2", "13", "--compare", "2"), "outside the decoded video")
     tool = runpy.run_path(sys.argv[1])
     with patch("pathlib.Path.stat", side_effect=AssertionError):
         try:
@@ -163,6 +206,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
     with zipfile.ZipFile(dest) as archive:
         data = json.loads(archive.read("report.json"))
         pixels = [Image.open(io.BytesIO(archive.read(r["file"]))).getpixel((0,0))[0] for r in data["frames"]]
+    assert "sheets" not in data
     assert data["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
     rows = data["frames"]
     assert [r["index"] for r in rows] == [0,1,2,4,5]
