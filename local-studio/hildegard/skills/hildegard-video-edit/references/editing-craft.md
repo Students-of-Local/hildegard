@@ -12,7 +12,7 @@ Try removing the most impressive passage or moving a reveal. Keep the version th
 
 For a quick visual comparison, pick representative frames from the actual cut. Run
 `python3 -B <folder>/scripts/cut_room.py rough.mp4 orders.zip 14 73 125 180 --compare 14 125 180`.
-Open `source.png` and `alternative.png` inside the ZIP. Read across, then down. Use 2 to 12 distinct marks. The first sheet follows decoded order. After `--compare`, use any of those marks once each to reorder or omit images. See `report.json` for the exact order and ignore unused cells at the end.
+Open `source.png` and `alternative.png` inside the ZIP. Read across, then down. Use 2 to 12 distinct marks. The first sheet follows decoded order. After `--compare`, use any of those marks once each to reorder or omit images. See `report.json` for the exact order and ignore unused cells at the end. Sheets use the stream’s sample aspect ratio when available and assume square pixels otherwise. Individual PNGs preserve the stored raster.
 
 Play the rival edits at delivery size. If a fresh viewer is available, ask what changed and which moment gave it away before sharing your intent. For deliberate ambiguity, ask what possibilities they saw. If their reading misses the point, revisit the first misleading cue and replay the whole piece. Keep a solo prediction separate from audience feedback. Stills alone leave pacing, sound, access and comprehension untested.
 

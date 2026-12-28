@@ -38,7 +38,7 @@ def add_sheet(archive, name, order, pictures):
         board.save(out, format="PNG")
 
 
-def extract(frames, marks, archive, pictures=None):
+def extract(frames, marks, archive, pictures=None, sample_aspect=None):
     wanted = {m + offset for m in marks for offset in (-1, 0, 1)}
     rows = []
     previous = None
@@ -51,9 +51,12 @@ def extract(frames, marks, archive, pictures=None):
             raise ValueError(f"corrupt picture at frame {index}")
         image = frame.to_image()
         if pictures is not None and index in marks:
-            thumb = image.copy()
-            thumb.thumbnail((288, 224))
-            pictures[index] = thumb
+            # Only the sheet uses square display pixels. Preserve the decoded raster below.
+            sar = sample_aspect if sample_aspect and sample_aspect > 0 else 1
+            width = image.width * sar
+            scale = min(1, 288 / width, 224 / image.height)
+            size = (max(1, round(width * scale)), max(1, round(image.height * scale)))
+            pictures[index] = image.resize(size, Image.Resampling.LANCZOS)
         if index in wanted:
             if frame.pts is None or frame.time_base is None:
                 raise ValueError(f"unusable picture or timestamp at frame {index}")
@@ -141,7 +144,8 @@ def review(source, output, marks, compare=None):
                     raise ValueError("no movie stream")
                 stream = video.index
                 pictures = {} if compare is not None else None
-                rows = extract(film.decode(video), marks, archive, pictures)
+                sar = video.sample_aspect_ratio if pictures is not None else None
+                rows = extract(film.decode(video), marks, archive, pictures, sar)
             after = source.lstat()
             if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
                     or before.st_size != after.st_size):

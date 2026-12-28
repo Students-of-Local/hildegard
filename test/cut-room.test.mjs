@@ -95,6 +95,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
             for name, order in report["sheets"].items():
                 sheet = Image.open(io.BytesIO(archive.read(name)))
                 assert sheet.width == len(order)*2*sheet.height
+                assert sheet.width <= len(order)*288 and sheet.height <= 224
                 for n, mark in enumerate(order):
                     cell = sheet.crop((2*n*sheet.height, 0, 2*(n+1)*sheet.height, sheet.height))
                     assert cell.getpixel((cell.width//2, cell.height//2)) == (40+mark*15,190,70)
@@ -113,7 +114,39 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as listener:
         w, h = sheet.width//6, sheet.height//2
         assert [sheet.getpixel(((i%6)*w+w//2, (i//6)*h+h//2))[0] for i in ordered] == [
             40 + 15 * index for index in reversed(ordered)]
-    for marks, rival in [([2], [2]), ([2,2,9], [9]), ([2,9], [9,9]), ([9,2], [2,9]),
+    # Store a display-square landmark flush with the right edge of a nonsquare raster.
+    for width, height, sar, side, expected in [(720,576,Fraction(16,15),150,(288,216)),
+                                                (360,640,Fraction(1),160,(126,224))]:
+        path = root/("shape%d.mov" % width)
+        with av.open(str(path), "w") as mux:
+            stream = mux.add_stream("png", rate=24)
+            stream.width, stream.height, stream.pix_fmt = width, height, "rgb24"
+            stream.codec_context.sample_aspect_ratio = sar
+            for color in ("red", "lime"):
+                picture = Image.new("RGB", (width,height), "black")
+                picture.paste(color, (width-side,height-160,width,height))
+                mux.mux(stream.encode(av.VideoFrame.from_image(picture)))
+            mux.mux(stream.encode())
+        with av.open(str(path)) as movie:
+            assert movie.streams.video[0].sample_aspect_ratio == sar
+        for rival in ([1,0], [1]):
+            output = root/("shapes%d-%d.zip" % (width,len(rival)))
+            proc = run(path, "1", "0", "--compare", *map(str, rival), target=output.name)
+            assert proc.returncode == 0, proc.stderr
+            with zipfile.ZipFile(output) as archive:
+                raw = Image.open(io.BytesIO(archive.read("frame-00000000.png")))
+                assert raw.size == (width,height) and raw.getbbox() == (width-side,height-160,width,height)
+                for name, order in [("source.png", [0,1]), ("alternative.png", rival)]:
+                    sheet = Image.open(io.BytesIO(archive.read(name)))
+                    w,h = expected
+                    assert sheet.size == (w*len(order),h), (sheet.size, expected, sar)
+                    for n, mark in enumerate(order):
+                        cell = sheet.crop((n*w,0,(n+1)*w,h))
+                        mask = cell.getchannel(mark).point(lambda v: 255 if v >= 128 else 0)
+                        x0,y0,x1,y1 = mask.getbbox()
+                        assert (x1,y1) == (w,h) and abs((x1-x0) - (y1-y0)) <= 1
+    refused(run(sequence, "2", "--compare", "2"), "2 to 12 distinct source frames")
+    for marks, rival in [([2,2,9], [9]), ([2,9], [9,9]), ([9,2], [2,9]),
                          ([2,9], [3]), ([2,9], [14]), (range(13), [1]), ([2,9], [])]:
         refused(run(sequence, *map(str, marks), "--compare", *map(str, rival)), "error:")
     refused(run(sequence, "2", "13", "--compare", "2"), "outside the decoded video")
