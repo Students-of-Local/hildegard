@@ -15,6 +15,8 @@ First write `spec.json` in your working folder for the subsystems in the brief a
 
 Build interactive 3D scenes, browser games, procedural VFX, and spatial game audio with deterministic math, local assets,
 and real-GPU verification.
+For a study quiz, hop to **Aquinas** (`game`).
+For a site or web app, hop to **Kolbe** (`kolbe-web`).
 
 Use Three.js, Web Audio, local GLB models (**hildegard-3d**), local audio
 (**hildegard-music** and **hildegard-sound**), and run `python3 -B <folder>/scripts/check_game.py spec.json` (pure Python 3 stdlib,
