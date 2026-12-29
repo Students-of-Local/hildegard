@@ -32,6 +32,13 @@ leave out `"av>=12"` when `ffmpeg` is on PATH); do not install for the user. The
 tests pass on Python 3.10 through 3.13. Fonts download once from Google Fonts (pinned, checked, cached) the first time a
 template needs them.
 
+## Explain a difficult idea through action
+
+For a mechanism, thought experiment or visual argument, start with
+[what the viewer can predict](references/visual-reasoning.md) before choosing a template.
+Stage the consequence in the scene. When the timing of a clue matters, use
+`scripts/check_reveal.py` on a pair of lossless renders. The guide includes a short worked example.
+
 ## Cut to a voice, beat or game event
 
 For custom edits skip the template steps. Mark the stressed syllable or contact frame. Keep a face anchored
