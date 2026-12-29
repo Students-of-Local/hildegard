@@ -55,7 +55,9 @@ python3 -B <folder>/scripts/check_reveal.py shot.mkv hidden.mkv --first 24 --hol
 ```
 
 Frame numbers start at zero. The box includes the left and top edges and excludes the right and bottom.
-The check compares decoded RGB values exactly. Before the cue the frames must match everywhere.
+The check compares 8-bit RGB samples exactly. It accepts decoded rgb24, bgr24, bgr0 and rgb0.
+It rejects higher precision, alpha and YUV. For those masters use a native sample comparison.
+Converting to 8-bit first could hide a change. Before the cue the frames must match everywhere.
 During the hold each frame must reach the pixel count. Afterward the cue may remain or disappear.
 Outside the box the frames must always match. For a moving clue, split the test into shots or choose a
 box covering its path. Align timestamps and cut lengths before comparing.

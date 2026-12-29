@@ -7,6 +7,7 @@ import { test } from 'node:test';
 test('compare every reveal frame against a synchronized lossless control', () => {
   const python = process.env.HILDEGARD_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
   const fixture = `
+import numpy as np
 import av, runpy, subprocess, sys, tempfile
 from fractions import Fraction
 from pathlib import Path
@@ -27,6 +28,26 @@ for control, reason in [(frame(2,25,0),"timestamps"), (frame(None,25,0),"missing
     try: compare([frame(2,50,3)], [control], 0, 1, (0,0,3,1), 3)
     except ValueError as e: assert reason in str(e), e
     else: raise AssertionError(reason)
+
+def reject(shot, control, reason):
+    try: compare(shot, control, 1, 2, (0,0,4,1), 1)
+    except ValueError as e: assert reason in str(e), e
+    else: raise AssertionError(reason)
+
+base = [frame(i,25,0) for i in range(3)]
+shown = [frame(i,25,n) for i,n in enumerate([0,2,3])]
+assert "minimum 2/4" in compare(shown, base, 1, 2, (0,0,4,1), 1)
+reject(shown[:2], base[:2], "only 2 frames")
+for last in (0,1):
+    reject(shown[:2]+[frame(last,25,3)], base[:2]+[frame(last,25,0)], "non-increasing")
+def precise(value):
+    data = np.zeros((16,16,3), dtype=np.uint16)
+    data[0,0,0] = value
+    f = av.VideoFrame.from_ndarray(data,format="rgb48le")
+    f.time_base, f.pts = Fraction(1,25), 0
+    return f
+for a,b in [(precise(1),precise(0)), (base[0],precise(1)), (precise(1),base[0])]:
+    reject([a]+shown[1:], [b]+base[1:], "unsupported pixel format")
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -49,13 +70,14 @@ with tempfile.TemporaryDirectory() as tmp:
         return path
     for size in [(32,18),(18,32)]:
         control = render("hidden.mkv",[0]*5,size)
-        def check(cues, why=None, shift=0):
-            shot = render("shown.mkv",cues,size,shift)
+        def check(cues, why=None, shift=0, dimensions=None):
+            shot = render("shown.mkv",cues,dimensions or size,shift)
             r = subprocess.run([sys.executable,tool,str(shot),str(control),"--first","2","--hold","2",
                                 "--box","5","4","8","5","--pixels","3"],capture_output=True,text=True)
             if why is None: assert r.returncode==0 and "5 frames compared, minimum 3/3" in r.stdout, r
             else: assert r.returncode!=0 and why in r.stderr, r
         check([0,0,3,3,0])
+        check([0,0,3,3,0],"dimensions",dimensions=size[::-1])
         check([0,1,3,3,0],"frame 1: early change")
         check([0,0,0,3,3],"frame 2: only 0")
         check([0,0,3,0,3],"frame 3: only 0")
@@ -68,7 +90,7 @@ print("paired controls passed")
 `;
   const result = spawnSync(
     python,
-    ['-B', '-c', fixture, resolve('skills/hildegard-motion/scripts/check_reveal.py')],
+    ['-E', '-B', '-c', fixture, resolve('skills/hildegard-motion/scripts/check_reveal.py')],
     {
       encoding: 'utf8',
     },

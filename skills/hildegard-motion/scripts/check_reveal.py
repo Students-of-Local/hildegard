@@ -32,6 +32,9 @@ def compare(shot, control, first, hold, box, pixels):
             size = (a.width, a.height)
         if size != (a.width, a.height) or size != (b.width, b.height) or right > a.width or bottom > a.height:
             raise ValueError(f"frame {i}: dimensions or box mismatch")
+        for frame in (a, b):
+            if frame.format.name not in {"rgb24", "bgr24", "bgr0", "rgb0"}:
+                raise ValueError(f"frame {i}: unsupported pixel format {frame.format.name}, use 8-bit RGB without alpha")
         changed = np.any(a.to_ndarray(format="rgb24") != b.to_ndarray(format="rgb24"), axis=2)
         total = int(changed.sum())
         inside = int(changed[top:bottom, left:right].sum())
