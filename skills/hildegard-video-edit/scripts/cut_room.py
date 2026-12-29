@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 import av
-from PIL import ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 
 FORMATS = {".mp4": "mov", ".mov": "mov", ".m4v": "mov", ".mkv": "matroska", ".webm": "matroska"}
@@ -24,7 +24,21 @@ def deny_open(*args):
     raise ValueError("external media references are disabled")
 
 
-def extract(frames, marks, archive):
+def add_sheet(archive, name, order, pictures):
+    width = max(pic.width for pic in pictures.values())
+    height = max(pic.height for pic in pictures.values())
+    rows = 1 if len(order) <= 6 else 2
+    columns = (len(order) + rows - 1) // rows
+    board = Image.new("RGB", (columns * width, rows * height), "#383838")
+    for i, mark in enumerate(order):
+        pic = pictures[mark]
+        board.paste(pic, ((i % columns) * width + (width - pic.width) // 2,
+                          (i // columns) * height + (height - pic.height) // 2))
+    with archive.open(name, "w") as out:
+        board.save(out, format="PNG")
+
+
+def extract(frames, marks, archive, pictures=None, sample_aspect=None):
     wanted = {m + offset for m in marks for offset in (-1, 0, 1)}
     rows = []
     previous = None
@@ -36,6 +50,13 @@ def extract(frames, marks, archive):
         if frame.is_corrupt:
             raise ValueError(f"corrupt picture at frame {index}")
         image = frame.to_image()
+        if pictures is not None and index in marks:
+            # Only the sheet uses square display pixels. Preserve the decoded raster below.
+            sar = sample_aspect if sample_aspect and sample_aspect > 0 else 1
+            width = image.width * sar
+            scale = min(1, 288 / width, 224 / image.height)
+            size = (max(1, round(width * scale)), max(1, round(image.height * scale)))
+            pictures[index] = image.resize(size, Image.Resampling.LANCZOS)
         if index in wanted:
             if frame.pts is None or frame.time_base is None:
                 raise ValueError(f"unusable picture or timestamp at frame {index}")
@@ -71,7 +92,16 @@ def open_film(source):
         raise
 
 
-def review(source, output, marks):
+def review(source, output, marks, compare=None):
+    selected = set(marks)
+    if compare is not None:
+        if not 2 <= len(marks) <= 12 or len(selected) != len(marks):
+            raise ValueError("select 2 to 12 distinct source frames for comparison")
+        if not compare or len(set(compare)) != len(compare) or not selected.issuperset(compare):
+            raise ValueError("use distinct selected frame numbers in the alternative")
+        if compare == sorted(selected):
+            raise ValueError("reorder or omit at least one frame")
+    marks = selected
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_ -]{0,99}\.zip", output):
         raise ValueError("use a plain ZIP name in the local working directory")
     if str(source).startswith(("//", "\\")) or ".." in source.parts:
@@ -113,13 +143,19 @@ def review(source, output, marks):
                 if video is None:
                     raise ValueError("no movie stream")
                 stream = video.index
-                rows = extract(film.decode(video), marks, archive)
+                pictures = {} if compare is not None else None
+                sar = video.sample_aspect_ratio if pictures is not None else None
+                rows = extract(film.decode(video), marks, archive, pictures, sar)
             after = source.lstat()
             if (not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns
                     or before.st_size != after.st_size):
                 raise ValueError("source changed during decoding")
             result = dict(source=source.name, sha256=digest.hexdigest(), stream=stream,
                           marks=sorted(marks), frames=rows)
+            if compare is not None:
+                result["sheets"] = {"source.png": sorted(marks), "alternative.png": compare}
+                for name, order in result["sheets"].items():
+                    add_sheet(archive, name, order, pictures)
             archive.writestr("report.json", json.dumps(result, indent=2, allow_nan=False))
         packet.seek(0)
         flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
@@ -133,8 +169,10 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("new_zip")
     parser.add_argument("frames", type=int, nargs="+", help="zero-based presentation frame numbers")
+    parser.add_argument("--compare", type=int, nargs="+", action="extend",
+                        help="test another order or omission of the selected frames")
     args = parser.parse_args()
     try:
-        print(review(args.source, args.new_zip, set(args.frames)))
+        print(review(args.source, args.new_zip, args.frames, args.compare))
     except (OSError, ValueError, av.FFmpegError) as error:
         parser.error(str(error))
